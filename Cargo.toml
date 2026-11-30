@@ -1,0 +1,18 @@
+[package]
+name = "nl2kif"
+version = "2026.11.29"
+edition = "2021"
+rust-version = "1.82"
+description = "Translates restricted English into SUO-KIF, the logic of the SUMO ontology (a Rust port of NL2KIF)"
+
+[[bin]]
+name = "nl2kif"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+debug = false
+lto = true
+codegen-units = 1

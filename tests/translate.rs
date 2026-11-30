@@ -1,0 +1,137 @@
+//! Tests of the translate command (the translate module): its options, standard input and
+//! the .kif output, sigma-rs validation and contradiction checks with the mock sigma-rs,
+//! questions, and simplifying with a local model or Frontier model LLM (the mock servers of tools/).
+mod common;
+use common::*;
+
+#[test]
+fn translate() {
+    let dir = TempDir::new("main");
+    let log = dir.file("t.log");
+    let output = run(&["translate", sumo_grammar(), "--no-transcript", "--log", &log, "-n", "2", "--tense", "now", "John walks."]);
+    assert_eq!(0, output.exit, "{}", output);
+    contains_all(&output.out, &["  1 => ", "  2 => ", "(during Now (WhenFn ?W))"]);
+    assert!(std::path::Path::new(&log).exists());
+}
+
+#[test]
+fn translate_stdin_kif_out() {
+    let dir = TempDir::new("main");
+    let kif = dir.file("out.kif");
+    let output = run_input("My wheel is a part of my car.\nThe glorp flies.\n", &["translate", sumo_grammar(), "--no-transcript", "--log", &dir.file("t.log"), "--kif-out", &kif, "--source", "a unit test", "--process-types", "none"]);
+    assert_eq!(0, output.exit, "{}", output);
+    contains_all(&output.out, &["=> (part MyWheel MyCar)"]);
+    contains_all(&std::fs::read_to_string(&kif).unwrap(), &["; source: a unit test", "(part MyWheel MyCar)", "glorp"]);
+}
+
+#[test]
+fn translate_strict() {
+    let dir = TempDir::new("main");
+    let log = dir.file("t.log");
+    let loose = run(&["translate", sumo_grammar(), "--no-transcript", "--log", &log, "Zorbania is a part of my car."]);
+    let strict = run(&["translate", sumo_grammar(), "--no-transcript", "--log", &log, "--strict", "Zorbania is a part of my car."]);
+    contains_all(&loose.out, &["Zorbania"]);
+    assert!(!strict.out.contains("=> (part Zorbania"), "{}", strict);
+}
+
+#[test]
+fn translate_options() {
+    // the options not covered by the other tests: -t, --named-individuals, --tense clock and --now,
+    // --process-types FILE, --llm-prompt, --llm-attempts, --llm-timeout, --transcript, --no-ask
+    let dir = TempDir::new("main");
+    let terms = dir.file("terms.kif");
+    std::fs::write(&terms, "(termFormat EnglishLanguage Zorblet \"zorblet\")\n(subclass Zorblet Device)\n").unwrap();
+    let transcript = dir.file("transcript.txt");
+    let output = run(&["translate", sumo_grammar(), "--log", &dir.file("t.log"), "-t", &terms, "--named-individuals", "--tense", "clock", "--now", "2026-11-25T16:23", "--process-types", "data/ProcessTypes.csv", "--llm", "command:echo Kim walked to a store.", "--llm-prompt", "data/simplify-prompt.txt", "--llm-attempts", "1", "--llm-timeout", "30", "--transcript", &transcript, "--no-ask", "Kim walked yesterday.", "The zorblet is red."]);
+    assert_eq!(0, output.exit, "{}", output);
+    contains_all(&output.out, &["Kim", "Zorblet"]);
+    contains_all(&std::fs::read_to_string(&transcript).unwrap(), &["--tense clock --now 2026-11-25T16:23", "--named-individuals", "Kim walked yesterday."]);
+}
+
+#[test]
+fn translate_unknown_option() {
+    let output = run(&["translate", sumo_grammar(), "--no-transcript", "--bogus", "John walks."]);
+    assert_eq!(2, output.exit, "{}", output);
+    contains_all(&output.err, &["translate: unknown option --bogus"]);
+}
+
+#[test]
+fn translate_validate() {
+    let dir = TempDir::new("main");
+    let output = run(&["translate", &tiny_grammar(), "--no-transcript", "--log", &dir.file("t.log"), "--process-types", "none", "--validate", "--sigma", mock_sigma(), "--sigma-db", &dir.file("db"), "My wheel is a part of my car."]);
+    assert_eq!(0, output.exit, "{}", output);
+    contains_all(&output.out, &["(part MyWheel MyCar)", "{sigma-rs: 0 errors, 0 warnings}"]);
+}
+
+#[test]
+fn translate_check_consistency() {
+    // --check-consistency, --prover, --prover-timeout, --validate-candidates, --sigma-arg, --vampire,
+    // --vampire-options, --no-vampire-qa; a question answered from the session's statements
+    let dir = TempDir::new("main");
+    let db = dir.file("db");
+    let output = run(&["translate", &tiny_grammar(), "--no-transcript", "--log", &dir.file("t.log"), "--process-types", "none", "--validate", "--validate-candidates", "3", "--check-consistency", "--prover", "vampire", "--prover-timeout", "20", "--sigma", mock_sigma(), "--sigma-arg", "--db", "--sigma-arg", &db, "--vampire", mock_vampire(), "--vampire-options", "--question_answering answer_literal", "My wheel is a part of my car.", "What is a part of my car?"]);
+    assert_eq!(0, output.exit, "{}", output);
+    contains_all(&output.out, &["consistency: no contradiction found", "answer: MyWheel"]);
+    let without = run(&["translate", &tiny_grammar(), "--no-transcript", "--log", &dir.file("t.log"), "--process-types", "none", "--validate", "--sigma", mock_sigma(), "--sigma-db", &db, "--no-vampire-qa", "My wheel is a part of my car.", "Is my wheel a part of my car?"]);
+    contains_all(&without.out, &["answer: yes"]);
+}
+
+#[test]
+fn translate_llm() {
+    let dir = TempDir::new("main");
+    let output = run(&["translate", sumo_grammar(), "--no-transcript", "--log", &dir.file("t.log"), "--llm", "command:echo John walks to a store.", "--simplify", "always", "John, who is tall, strolls to the shop."]);
+    assert_eq!(0, output.exit, "{}", output);
+    contains_all(&output.out, &["(instance ?W Walking)"]);
+}
+
+#[test]
+fn translate_local_llm_server() {
+    // --llm ollama:MODEL and openai:MODEL with --llm-url: the mock server's canned rewrites
+    let dir = TempDir::new("main");
+    let mock = mock_llm();
+    for kind in ["ollama", "openai"] {
+        let output = run(&["translate", sumo_grammar(), "--no-frontier", "--no-transcript", "--log", &dir.file("t.log"), "--llm", &format!("{}:test", kind), "--llm-url", &mock.url, "Narendra Modi, India's prime minister, quickly approved the controversial bill."]);
+        assert_eq!(0, output.exit, "{}", output);
+        contains_all(&output.out, &["simplified: Narendra Modi approved the bill quickly."]);
+    }
+}
+
+#[test]
+fn translate_frontier() {
+    let dir = TempDir::new("main");
+    let home = authorized_home(&dir.0.join("home"));
+    let input = "John, who is tall, strolls to the shop.\nMary, who is short, strolls to the shop.\nBob, who is old, strolls to the shop.\nKim, who is young, strolls to the shop.\nAnn, who is happy, strolls to the shop.\n";
+    let mock = mock_frontier("0.55,0.8,0.92,0.97", false, None);
+    let output = run_at(&home, Some(&mock.url), input, &["translate", sumo_grammar(), "--no-transcript", "--log", &dir.file("t.log"), "--simplify", "always", "--llm", "command:echo Mary walks to a store."]);
+    assert_eq!(0, output.exit, "{}", output);
+    let all = format!("{}{}", output.out, output.err);
+    contains_all(&all, &["simplifying with Frontier model LLM ", "notice: 50% of Frontier model LLM's token budget", "notice: 75% of Frontier model LLM's token budget", "notice: 90% of Frontier model LLM's token budget", "so the local model is used instead"]);
+    contains_all(&output.out, &["simplified: John walks to a store.", "simplified: Mary walks to a store."]);
+}
+
+#[test]
+fn translate_no_frontier() {
+    let dir = TempDir::new("main");
+    let home = authorized_home(&dir.0.join("home"));
+    let log = dir.file("t.log");
+    let args = ["translate", sumo_grammar(), "--no-transcript", "--log", &log, "--simplify", "always", "--llm", "command:echo Mary walks to a store.", "Bob, who is old, strolls to the shop."];
+    let mut no_frontier = args.to_vec();
+    no_frontier.push("--no-frontier");
+    let local = run_at(&home, None, "", &no_frontier);
+    contains_all(&local.out, &["simplified: Mary walks to a store."]);
+    assert!(!local.err.contains("Frontier model LLM"), "{}", local);
+    let unauthorized = run(&args);
+    contains_all(&unauthorized.err, &["note: FrontierLlm is not used because it is not authorized"]);
+    contains_all(&unauthorized.out, &["simplified: Mary walks to a store."]);
+}
+
+#[test]
+fn frontier_options() {
+    // --frontier, --frontier-model and --frontier-url
+    let dir = TempDir::new("main");
+    let home = authorized_home(&dir.0.join("home"));
+    let mock = mock_frontier("0.1", false, None);
+    let output = run_at(&home, None, "", &["translate", sumo_grammar(), "--no-transcript", "--log", &dir.file("t.log"), "--frontier", "--frontier-model", "other-test-model", "--frontier-url", &mock.url, "--simplify", "always", "Bob, who is old, strolls to the shop."]);
+    assert_eq!(0, output.exit, "{}", output);
+    contains_all(&format!("{}{}", output.out, output.err), &["simplifying with Frontier model LLM other-test-model", "simplified: John walks to a store."]);
+}

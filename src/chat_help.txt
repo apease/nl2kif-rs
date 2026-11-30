@@ -1,0 +1,13 @@
+Make a statement to assert it, or ask a question ending in "?".
+  John owns a car.                 translated, checked by sigma-rs, asserted, then checked
+                                   for contradictions with SUMO in the background
+  Does John own a car?             yes / no / I don't know, with the proof in a file
+  Who owns a car?   What does John own?   Which man owns a car?   Where is the book?
+Commands:
+  /facts          the statements asserted so far, with their numbers
+  /retract N      withdraw statement N        /forget   withdraw them all
+  /timeout S      the prover's time limit     /proofs   where proofs are written
+  /drs            the discourse: each statement's DRS and its referents
+  /quit           leave (Ctrl-D too)
+Pronouns (he, she, it, they, his, her, its, their) refer back to the people and things of
+earlier statements: by gender, number, SUMO's types, tense and how recently they were mentioned.

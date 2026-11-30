@@ -1,0 +1,55 @@
+//! Tests of the Parser module's command line.
+mod common;
+use common::*;
+
+#[test]
+fn help() {
+    let help = run(&["Parser", "-h"]);
+    contains_all(&help.out, &["Parser class", " p <grammar> \"<sentence>\"", " t <grammar> <ProcessTypes.csv> \"<sentence>\"", " n <grammar> \"<sentence>\"", " u <grammar> \"<sentence>\"", " a <grammar> \"<sentence>\"", " b <grammar> <ProcessTypes.csv> <sentences.txt> <out.txt>"]);
+    assert_eq!(help.out, run(&["Parser"]).out);
+}
+
+#[test]
+fn readings() {
+    let output = run(&["Parser", "-p", sumo_grammar(), "My wheel is a part of my car."]);
+    assert!(output.out.starts_with("(part MyWheel MyCar)   [score "), "{}", output);
+}
+
+#[test]
+fn no_reading() {
+    let output = run(&["Parser", "-p", sumo_grammar(), "Glorp the florb wug."]);
+    assert!(output.out.starts_with("(no reading)"), "{}", output);
+}
+
+#[test]
+fn process_types() {
+    contains_all(&run(&["Parser", "-t", sumo_grammar(), "data/ProcessTypes.csv", "John walks to a store."]).out, &["(destination ?W ?S)", "rejected: "]);
+}
+
+#[test]
+fn tense_now() {
+    contains_all(&run(&["Parser", "-n", sumo_grammar(), "John walked."]).out, &["(earlier (WhenFn ?W) Now)"]);
+    assert!(!run(&["Parser", "-p", sumo_grammar(), "John walked."]).out.contains("Now"));
+}
+
+#[test]
+fn unknown_words() {
+    assert_eq!("[glorp]\n", run(&["Parser", "-u", sumo_grammar(), "The glorp flies."]).out);
+}
+
+#[test]
+fn adverb() {
+    assert_eq!("John throws the ball quickly\n", run(&["Parser", "-a", sumo_grammar(), "John quickly throws the ball."]).out);
+    assert_eq!("(no adverb before a verb)\n", run(&["Parser", "-a", sumo_grammar(), "John throws the ball."]).out);
+}
+
+#[test]
+fn batch() {
+    let dir = TempDir::new("parser");
+    let sentences = dir.file("sentences.txt");
+    std::fs::write(&sentences, "My wheel is a part of my car.\nJohn walks to a store.\n").unwrap();
+    let out = dir.file("out.txt");
+    let output = run(&["Parser", "-b", sumo_grammar(), "data/ProcessTypes.csv", &sentences, &out]);
+    assert_eq!(0, output.exit, "{}", output);
+    contains_all(&std::fs::read_to_string(&out).unwrap(), &["== My wheel is a part of my car.", "(part MyWheel MyCar)", "== John walks to a store."]);
+}

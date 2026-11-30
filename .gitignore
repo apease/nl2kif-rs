@@ -1,0 +1,8 @@
+# the build and generated output
+/target
+status.html
+selftest.html
+translation.log
+nl2kif-rs.zip
+*.kif.tmp
+sumo-dev.grammar
