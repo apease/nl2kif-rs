@@ -5,6 +5,10 @@ edition = "2021"
 rust-version = "1.82"
 description = "Translates restricted English into SUO-KIF, the logic of the SUMO ontology (a Rust port of NL2KIF)"
 
+[lib]
+name = "nl2kif"
+path = "src/lib.rs"
+
 [[bin]]
 name = "nl2kif"
 path = "src/main.rs"

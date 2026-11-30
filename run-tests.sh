@@ -32,7 +32,7 @@ modules() {
   for f in src/*.rs src/*/mod.rs; do
     [ -f "$f" ] || continue
     m="${f#src/}"; m="${m%/mod.rs}"; m="${m%.rs}"
-    [ "$m" = main ] || echo "$m"
+    [ "$m" = main ] || [ "$m" = lib ] || echo "$m"
   done | sort -u
 }
 in_source() { grep -rqs '#\[cfg(test)\]' "src/$1.rs" "src/$1/"; }

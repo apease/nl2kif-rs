@@ -1,43 +1,9 @@
-//! NL2KIF in Rust: translates restricted English into SUO-KIF, the logic of the SUMO
-//! ontology, and answers questions with a theorem prover. A port of the Java NL2KIF.
-//!
-//! The binary runs NL2KIF's commands (`nl2kif build ...`, `nl2kif translate ...`), and the
+//! The nl2kif program: NL2KIF's commands (`nl2kif build ...`, `nl2kif translate ...`), and the
 //! command line of each module, named as the Java classes were (`nl2kif Parser -p ...`,
-//! `nl2kif Tokenizer -t ...`): `nl2kif CLASS -h` prints a module's options.
+//! `nl2kif Tokenizer -t ...`): `nl2kif CLASS -h` prints a module's options. The modules are
+//! in the nl2kif library (src/lib.rs).
 
-pub mod alt_formats;
-pub mod answerer;
-pub mod chat;
-pub mod discourse;
-pub mod frontier;
-pub mod grammar;
-pub mod http;
-pub mod jre;
-pub mod json;
-pub mod kb_files;
-pub mod kif_compare;
-pub mod kif_out;
-pub mod kif_reader;
-pub mod llm_client;
-pub mod main_cmd;
-pub mod named_entities;
-pub mod parser;
-pub mod process_types;
-pub mod progress;
-pub mod questions;
-pub mod sigma_rs;
-pub mod sigma_sync;
-pub mod simplifier;
-pub mod status_page;
-pub mod taxonomy;
-pub mod template;
-pub mod test_status;
-pub mod tokenizer;
-pub mod transcript;
-pub mod translate;
-pub mod vampire_qa;
-pub mod word_net;
-
+use nl2kif::*;
 use std::io::Write;
 
 /// A module's command line: its arguments, and the exit status or an error message.

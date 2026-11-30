@@ -1,7 +1,7 @@
 SUMO-GRAMMAR	1
-# English -> SUO-KIF state transition grammar: 11470 states, 1828 templates, 162285 term phrases, 58115 taxonomy terms
+# English -> SUO-KIF state transition grammar: 11470 states, 1828 templates, 162286 term phrases, 58116 taxonomy terms
 KBOPTION	development	false
-KBOPTION	sumodir	/home/claude/ontologyportal/sumo
+KBOPTION	sumodir	/home/apease/.nl2kif/sumo
 KBFILE	sumo	Anatomy.kif	f4746ca7
 KBFILE	sumo	Animals.kif	9f8de8cc
 KBFILE	sumo	ArabicCulture.kif	8ccfcd7e
@@ -14,7 +14,7 @@ KBFILE	sumo	Cellular&TelephoneArchitecture.kif	c0f0168a
 KBFILE	sumo	ClimateStatecraft.kif	d8388755
 KBFILE	sumo	Communications.kif	7662fca5
 KBFILE	sumo	ComputerInput.kif	9d44c253
-KBFILE	sumo	ComputingBrands.kif	8b2e498a
+KBFILE	sumo	ComputingBrands.kif	b4dbb1e7
 KBFILE	sumo	CountriesAndRegions.kif	3f488bba
 KBFILE	sumo	DARPA_ARC.kif	fc74a45
 KBFILE	sumo	DateTime.kif	a2f8907
@@ -29017,6 +29017,7 @@ TERM	Offering	upgrade	0.1361
 TERM	ComputerProgram	upgrade	0.2041
 TERM	LandArea	upgrade	0.4082
 TERM	SoftwareUpgrading	software upgrade	1
+TERM	SoftwarePatching	software patching	1
 TERM	softwareVersion	software version	1
 TERM	VersionAttribute	version atribute	1
 TERM	PreviousVersion	previous version	1
@@ -318909,6 +318910,7 @@ SUBCLASS	LaptopScreenPart	Device
 SUBCLASS	LaptopKeyboardPart	Device
 SUBCLASS	MountingADevice	ComputerProcess
 SUBCLASS	SoftwareUpgrading	SoftwareInstallation
+SUBCLASS	SoftwarePatching	SoftwareUpgrading
 SUBCLASS	LoggingIn	UserDirectAction
 SUBCLASS	UserPasswordLogin	LoggingIn
 SUBCLASS	LoginFailure	UserDirectAction
