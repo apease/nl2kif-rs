@@ -1,0 +1,105 @@
+classDiagram
+  direction TB
+  class Grammar {
+    -states Vec~State~
+    -lexicon JMap~String,Vec~String~~
+    -priors HashMap~String,f64~
+    -wordnet HashMap~char,HashMap~String,Vec~WnSense~~~
+    -exceptions HashMap~char,HashMap~String,Vec~String~~~
+    -templates Vec~Template~
+    +taxonomy Taxonomy
+    +load(&Path)$ Result~Grammar,String~
+    +from_reader(&KifReader)$ Grammar
+    +save(&self, &Path) Result~(),String~
+    +add_all(&mut self, &KifReader)
+    +add_template(&mut self, Template) bool
+    +add_term_prior(&mut self, symbol, phrase, f64)
+    +prefer_term(&mut self, symbol, phrase, f64)
+    +lookup_term(&self, key) &[String]
+    +word_net_senses(&self, char, lemma) &[WnSense]
+    +exception_bases(&self, char, form) &[String]
+    +add_default_phrases(&mut self) usize
+    +compute_reach(&mut self)
+    +root(&self) usize
+    +state(&self, usize) &State
+    +templates(&self) &[Template]
+    +describe(&self) String
+  }
+  class State {
+    +id usize
+    +edges JMap~String,usize~
+    +accepts Vec~Rc~Accept~~
+    +reaches_function bool
+    +reaches_relation bool
+    +is_accepting() bool
+    +has_arg_edge() bool
+  }
+  class Accept {
+    +relation String
+    +negated bool
+    +arity usize
+    +template String
+    +wordless bool
+    +is_function() bool
+  }
+  class WnSense {
+    +term String
+    +mark char
+    +prior f64
+    +frames u64
+    +complement() bool
+  }
+  class Template {
+    +language String
+    +relation String
+    +source String
+    +new(language, relation, source)$ Template
+    +expand(negated bool) Vec~Element~
+    +arity() usize
+    +has_negated_form() bool
+    +is_function() bool
+    +is_supported() bool
+  }
+  class Element {
+    +word Option~String~
+    +arg usize
+    +suffix String
+    +delim Option~String~
+    +is_arg() bool
+    +is_list() bool
+    +label() String
+  }
+  class Taxonomy {
+    -ancestor_cache RefCell~HashMap~
+    -classes_cache RefCell~HashMap~
+    +superclasses(cls) Rc~JSet~String~~
+    +classes_of(term) Rc~JSet~String~~
+    +is_subclass(cls, ancestor) bool
+    +is_instance(term, cls) bool
+    +domain(rel, arg) Option~String~
+    +range(function) Option~String~
+    +fit(rel, arg, constant, instance_of, class_under) i32
+  }
+  class KifReader {
+    +new(impl Fn(&str) -> bool)$ KifReader
+    +english()$ KifReader
+    +read(&mut self, &Path) Result
+    +read_string(&mut self, text, source)
+    +templates Vec~Template~
+    +terms Vec~TermFormat~
+    +warnings Vec~String~
+  }
+  class word_net {
+    <<module>>
+    +load(&Path, &mut Grammar)$ Result~Stats,String~
+  }
+  Grammar *-- "1..*" State : arena
+  State --> "0..*" State : edges[label] = index
+  State o-- "0..*" Accept : Rc
+  Grammar *-- "1" Taxonomy
+  Grammar *-- "0..*" Template
+  Grammar *-- "0..*" WnSense
+  Template ..> Element : expand()
+  KifReader ..> Template : creates
+  Grammar ..> KifReader : add_all
+  word_net ..> Grammar : adds senses

@@ -4,7 +4,7 @@ This is NL2KIF in Rust: a translation of the Java NL2KIF (package `englishtokif`
 Rust program, `nl2kif`, with the same commands, options, files and output. It uses only
 Rust's standard library, so it builds offline with no crates. Every result of the Java
 program is reproduced exactly: the grammar file it builds is byte-for-byte the same, the 220
-test problems give the same status page (205 pass with the toy provers), the 2,340 template
+test problems give the same status page (204 pass with the toy provers), the 2,340 template
 round trips of `selftest` give the same lines (2,287 pass), 2,932 sentences parsed with and
 without the ProcessTypes sheet give the same readings, scores and rejections, and
 `translate`, `chat` and the `.kif` output print the same text. How it compares in speed and
@@ -1091,7 +1091,7 @@ for one, and tests were added for the options they did not cover (`Parser -b`, t
 commands, the translate options `-t`, `--named-individuals`, `--check-consistency`,
 `--prover`, the local LLM servers and `--frontier-url`). `tests/test_status.rs` also runs the
 project's own test problems and the template round trips of the full grammar, and checks
-that they come out as the Java version's do (205 and 2,287 passes). Small unit tests inside
+that they come out as the Java version's do (204 and 2,287 passes). Small unit tests inside
 the sources (`#[cfg(test)]`) check the Java library behaviour the port reproduces: number
 formatting, the regular expressions, hash-map order and dates. Run them all with
 
@@ -1115,6 +1115,16 @@ lines, a candidate wording, a chat knowledge base, a Vampire answer and a small 
 The tests that need a grammar recording its SUMO files build one from `tiny.kif` in a
 temporary folder. `tests/common/mod.rs` runs the `nl2kif` program with arguments and
 standard input and captures what it prints.
+
+## Developer's manual: doc/
+
+`doc/main.pdf` is the developer's manual of this Rust version: the crate's architecture with
+UML class diagrams, the grammar and its state transition graphs, the parsing and
+question-answering algorithms with UML timing diagrams, the Java compatibility layer
+(`src/jre`), the API in enough detail to use the `nl2kif` crate as a component (ownership,
+errors, which types are `Send`), embedding recipes, testing and performance, and an appendix
+on how the API differs from the Java version's. Its LaTeX sources are beside it:
+`make -C doc` rebuilds the PDF with pdfLaTeX; `doc/README.md` lists the files.
 
 ## Files
 
@@ -1170,6 +1180,7 @@ order, `String.format` rounding, `java.util.regex` matching and `LocalDateTime`.
 | `data/PrepositionRules.csv` | The general preposition rules the translator applies to phrases a row does not name. |
 | `run-tests.sh`, `tests/*.rs`, `tests/common/`, `tests/data/` | The unit tests (see "Unit tests" above): a test file per module, their support code, and their data. |
 | `PERFORMANCE.md` | The performance of this version compared with the Java version. |
+| `doc/` | The developer's manual: `main.pdf`, and its LaTeX sources (`main.tex`, `sections/`, `figures/`; `make -C doc`). |
 | `tools/compare.sh` | Checks that this program's output is the same as the Java program's: `tools/compare.sh PATH/TO/nl2kif` runs both on the test problems, the template round trips, translate with several sets of options, chat, the simplifier and the parser batch, and says how many lines differ (0 everywhere). |
 | `tools/benchmark.py`, `tools/ParserBatch.java`, `tests/data/batch-sentences.txt` | The benchmark of PERFORMANCE.md: runs each command with this program and with the Java one (`tools/benchmark.py --java PATH/TO/nl2kif`). `ParserBatch.java` is the Java side of `nl2kif Parser -b`, which parses the 2,932 batch sentences with and without the ProcessTypes sheet. |
 | `Cargo.toml` | The Rust package: no dependencies; the release build is optimized with link-time optimization. |

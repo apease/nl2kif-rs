@@ -1,0 +1,65 @@
+classDiagram
+  direction TB
+  class JMap~K,V~ {
+    +hashed()$ JMap
+    +linked()$ JMap
+    +with_capacity(usize)$ JMap
+    +insert(&mut self, K, V) Option~V~
+    +get(&self, &Q) Option~&V~
+    +remove(&mut self, &Q) Option~V~
+    +merge(&mut self, K, V, combine)
+    +iter(&self) Iterator~(&K,&V)~
+    +keys(&self) Iterator~&K~
+    +retain(&mut self, keep)
+  }
+  class JSet~K~ {
+    +hashed()$ JSet
+    +linked()$ JSet
+    +insert(&mut self, K) bool
+    +contains(&self, &Q) bool
+    +iter(&self) Iterator~&K~
+  }
+  class JHash {
+    <<trait>>
+    +jhash(&self) i32
+  }
+  class Regex {
+    +new(pattern)$ Result~Regex,String~
+    +cached(pattern)$ Rc~Regex~
+    +is_match_full(&self, text) bool
+    +find_at(&self, text, from) Option~Captures~
+    +replace_all(&self, text, repl) String
+    +replace_with(&self, text, FnMut) String
+    +split(&self, text) Vec~&str~
+  }
+  class Captures {
+    +get(n) Option~&str~
+    +group(n) &str
+    +span(n) Option~(usize,usize)~
+  }
+  class LocalDateTime {
+    +now()$ LocalDateTime
+    +parse(text)$ Result
+    +plus_days(&self, i64) LocalDateTime
+    +previous(&self, weekday) LocalDateTime
+    +next(&self, weekday) LocalDateTime
+  }
+  class jfmt {
+    <<module>>
+    +double(f64)$ String
+    +fixed(f64, usize)$ String
+  }
+  class jstr {
+    <<module>>
+    +trim(&str)$ &str
+    +strip(&str)$ &str
+    +sub(&str, begin, end)$ &str
+  }
+  class fxhash {
+    <<module>>
+    HashMap~K,V~
+    HashSet~K~
+  }
+  JMap ..> JHash : keys
+  JSet *-- JMap
+  Regex ..> Captures : returns

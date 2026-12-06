@@ -1,0 +1,29 @@
+% NL2KIF-rs Developer's Manual. Build: pdflatex main && pdflatex main (or: make)
+\documentclass[11pt]{article}
+\input{preamble}
+
+\title{NL2KIF-rs Developer's Manual\\[0.3em]\large The Rust implementation of NL2KIF}
+\author{Adam}
+\date{6 December 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\listoffigures
+\clearpage
+
+\input{sections/01-overview}
+\input{sections/02-architecture}
+\input{sections/03-grammar}
+\input{sections/04-parsing}
+\input{sections/05-reasoning}
+\input{sections/06-simplifier}
+\input{sections/07-jre}
+\input{sections/08-api-reference}
+\input{sections/09-embedding}
+\input{sections/10-extending}
+
+\appendix
+\input{sections/11-appendix-java}
+
+\end{document}

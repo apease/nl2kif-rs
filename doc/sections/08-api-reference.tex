@@ -1,0 +1,277 @@
+% API reference
+% Generated from the NL2KIF-rs Developer's Manual.
+
+\section{API reference}
+
+Every module is \texttt{pub}, so the whole program is reachable from another crate (\texttt{use\ nl2kif:\allowbreak{}:\allowbreak{}grammar:\allowbreak{}:\allowbreak{}Grammar;}). The stable surface for embedding is the one below. Conventions:
+
+\begin{itemize}
+\tightlist
+\item
+  Loaders and constructors that touch files or processes return \texttt{Result\textless{}T,\allowbreak{}\ String\textgreater{}}; the \texttt{String} is a one-line message ready to print.
+\item
+  Calls on external processes never panic or return \texttt{Err}: their result structs carry the failure (\texttt{Validation.\allowbreak{}failure}, \texttt{Output.\allowbreak{}failure}, \texttt{sigma\_\allowbreak{}rs:\allowbreak{}:\allowbreak{}Answer:\allowbreak{}:\allowbreak{}Error}).
+\item
+  Absent values are \texttt{Option}; Java's \texttt{null} arguments become \texttt{None}.
+\item
+  Setters on \texttt{Parser} take \texttt{\&mut\ self} and return \texttt{\&mut\ Parser} for chaining; builders on \texttt{Simplifier} take and return \texttt{self}.
+\item
+  Thread rules: \texttt{Grammar}, \texttt{Parser}, \texttt{Sigma\allowbreak{}Rs}, \texttt{Discourse}, \texttt{Simplifier} are neither \texttt{Send} nor \texttt{Sync} (they hold \texttt{Rc} and \texttt{Ref\allowbreak{}Cell}/\texttt{Cell}). The compiler enforces the confinement Java's manual could only document (section 9.3). Nor are \texttt{Process\allowbreak{}Types}, \texttt{Taxonomy}, \texttt{Parse\allowbreak{}Result} and \texttt{Outcome}: \texttt{Rc}, and \texttt{JMap}'s cached iteration order in a \texttt{Ref\allowbreak{}Cell}, rule it out. Types that are \texttt{Send}: \texttt{Sigma\allowbreak{}Settings}, \texttt{Validation}, \texttt{Consistency}, \texttt{Output}, \texttt{Ask\allowbreak{}Result}, \texttt{answerer:\allowbreak{}:\allowbreak{}Answer}, \texttt{questions:\allowbreak{}:\allowbreak{}Rewrite}, \texttt{Message}, \texttt{Llm\allowbreak{}Error}, and the \texttt{String}/\texttt{f64} values copied out of a \texttt{Parse\allowbreak{}Result} (checked with \texttt{T:\allowbreak{}\ Send} bounds against the crate).
+\end{itemize}
+
+\subsection{Grammar}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Member
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Contract
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{Grammar:\allowbreak{}:\allowbreak{}load(\allowbreak{}file:\allowbreak{}\ \&Path)\ -\textgreater{}\ Result\textless{}Grammar,\allowbreak{}\ String\textgreater{}} & Reads a grammar file. \textasciitilde0.5 s and \textasciitilde133 MB for SUMO. \texttt{Err} on I/O errors or a file that is not \texttt{SUMO-GRAMMAR\ 1}. Does not apply \texttt{data/\allowbreak{}word-preferences.\allowbreak{}csv}. \\
+\texttt{main\_\allowbreak{}cmd:\allowbreak{}:\allowbreak{}load\_\allowbreak{}grammar(\allowbreak{}file:\allowbreak{}\ \&Path)\ -\textgreater{}\ Result\textless{}Grammar,\allowbreak{}\ String\textgreater{}} & \texttt{load} plus the word preferences found beside the grammar or in \texttt{data/\allowbreak{}} (\texttt{main\_\allowbreak{}cmd:\allowbreak{}:\allowbreak{}load\_\allowbreak{}preferences}). What the program uses; use it too. \\
+\texttt{Grammar:\allowbreak{}:\allowbreak{}from\_\allowbreak{}reader(\allowbreak{}\&Kif\allowbreak{}Reader)\ -\textgreater{}\ Grammar} & Builds a grammar from parsed \texttt{.\allowbreak{}kif} content; calls \texttt{add\_\allowbreak{}all} and \texttt{compute\_\allowbreak{}reach}. Follow with \texttt{add\_\allowbreak{}default\_\allowbreak{}phrases(\allowbreak{})} and, optionally, \texttt{word\_\allowbreak{}net:\allowbreak{}:\allowbreak{}load(\allowbreak{}dir,\allowbreak{}\ \&mut\ grammar)}. \\
+\texttt{save(\allowbreak{}\&self,\allowbreak{}\ file:\allowbreak{}\ \&Path)\ -\textgreater{}\ Result\textless{}(\allowbreak{}),\allowbreak{}\ String\textgreater{}} & Writes the TSV format (3.5). \\
+\texttt{add\_\allowbreak{}all(\allowbreak{}\&mut\ self,\allowbreak{}\ \&Kif\allowbreak{}Reader)} & Adds templates, termFormats and taxonomy statements; recomputes reachability. Use it to extend a loaded grammar with extra \texttt{.\allowbreak{}kif} before wrapping it in \texttt{Rc}. \\
+\texttt{add\_\allowbreak{}template(\allowbreak{}\&mut\ self,\allowbreak{}\ Template)\ -\textgreater{}\ bool} & Adds the template's usable forms; false if neither form is usable. Call \texttt{compute\_\allowbreak{}reach(\allowbreak{})} after a batch. \\
+\texttt{add\_\allowbreak{}term\_\allowbreak{}prior(\allowbreak{}\&mut\ self,\allowbreak{}\ symbol,\allowbreak{}\ phrase,\allowbreak{}\ prior:\allowbreak{}\ f64)} & Adds a lexicon phrase; the max prior per (phrase, symbol) is kept. \texttt{add\_\allowbreak{}term} uses prior 1. \\
+\texttt{prefer\_\allowbreak{}term(\allowbreak{}\&mut\ self,\allowbreak{}\ symbol,\allowbreak{}\ phrase,\allowbreak{}\ prior:\allowbreak{}\ f64)} & Moves \texttt{symbol} to the front for \texttt{phrase} and sets its prior. \\
+\texttt{lookup\_\allowbreak{}term(\allowbreak{}\&self,\allowbreak{}\ key:\allowbreak{}\ \&str)\ -\textgreater{}\ \&{[}\allowbreak{}String{]}} & Symbols for a phrase key (\texttt{tokenizer:\allowbreak{}:\allowbreak{}key(\allowbreak{}\&tokenizer:\allowbreak{}:\allowbreak{}tokenize\_\allowbreak{}lower(\allowbreak{}phrase))}), best first; empty slice if none. \\
+\texttt{word\_\allowbreak{}net\_\allowbreak{}senses(\allowbreak{}\&self,\allowbreak{}\ pos:\allowbreak{}\ char,\allowbreak{}\ lemma)\ -\textgreater{}\ \&{[}\allowbreak{}Wn\allowbreak{}Sense{]}} & WordNet senses for \texttt{pos} in \texttt{n\ v\ a\ r}. \\
+\texttt{pub\ taxonomy:\allowbreak{}\ Taxonomy}, \texttt{root(\allowbreak{})}, \texttt{state(\allowbreak{}id)}, \texttt{states(\allowbreak{})}, \texttt{templates(\allowbreak{})}, \texttt{lexicon(\allowbreak{})} & Read-only views. \\
+\texttt{add\_\allowbreak{}default\_\allowbreak{}phrases(\allowbreak{}\&mut\ self)\ -\textgreater{}\ usize} & Adds a phrase for each taxonomy symbol with none; returns the count. \\
+\texttt{set\_\allowbreak{}kb\_\allowbreak{}files(\allowbreak{}\&mut\ self,\allowbreak{}\ Vec\textless{}Entry\textgreater{},\allowbreak{}\ development:\allowbreak{}\ bool)}, \texttt{kb\_\allowbreak{}files(\allowbreak{})} & The knowledge-base file record used by \texttt{kb-check} and \texttt{sigma\_\allowbreak{}sync}. \\
+\texttt{describe(\allowbreak{}\&self)\ -\textgreater{}\ String} & The state graph as text (\texttt{nl2kif\ Grammar\ -d}). \\
+\end{longtable}
+
+Ownership: mutate the grammar while you own it, then share it read-only as \texttt{Rc\textless{}Grammar\textgreater{}}: \texttt{let\ g\ =\ Rc:\allowbreak{}:\allowbreak{}new(\allowbreak{}main\_\allowbreak{}cmd:\allowbreak{}:\allowbreak{}load\_\allowbreak{}grammar(\allowbreak{}path)?);}. Every \texttt{Parser} and \texttt{Discourse} built from \texttt{g} shares it without copying.
+
+\subsection{Parser}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{use} \PreprocessorTok{nl2kif::parser::}\OperatorTok{\{}\NormalTok{Parser}\OperatorTok{,}\NormalTok{ ParseResult}\OperatorTok{,}\NormalTok{ TenseMode}\OperatorTok{\};}
+\KeywordTok{use} \PreprocessorTok{std::rc::}\NormalTok{Rc}\OperatorTok{;}
+
+\KeywordTok{let} \KeywordTok{mut}\NormalTok{ parser }\OperatorTok{=} \PreprocessorTok{Parser::}\NormalTok{new(}\PreprocessorTok{Rc::}\NormalTok{clone(}\OperatorTok{\&}\NormalTok{grammar))}\OperatorTok{;}   \CommentTok{// cheap: no copying of the grammar}
+\NormalTok{parser}
+    \OperatorTok{.}\NormalTok{allow\_unknown\_terms(}\ConstantTok{true}\NormalTok{)          }\CommentTok{// default true: unknown words may become new terms}
+    \OperatorTok{.}\NormalTok{max\_results(}\DecValTok{10}\NormalTok{)                    }\CommentTok{// default 10}
+    \OperatorTok{.}\NormalTok{max\_function\_depth(}\DecValTok{3}\NormalTok{)              }\CommentTok{// default 3: nesting of function templates}
+    \OperatorTok{.}\NormalTok{tense\_mode(}\PreprocessorTok{TenseMode::}\NormalTok{Ignore)      }\CommentTok{// default Ignore; Now or Clock add temporal atoms}
+    \OperatorTok{.}\NormalTok{clock(}\ConstantTok{None}\NormalTok{)                        }\CommentTok{// Clock\textquotesingle{}s time; None = the system clock at each parse}
+    \OperatorTok{.}\NormalTok{process\_types(}\ConstantTok{None}\NormalTok{)                }\CommentTok{// Some(Rc\textless{}ProcessTypes\textgreater{}) for case{-}role checks}
+    \OperatorTok{.}\NormalTok{named\_individuals(}\ConstantTok{false}\NormalTok{)}\OperatorTok{;}          \CommentTok{// true: "Kim" is a constant Kim, not ?KIM}
+\KeywordTok{let}\NormalTok{ results}\OperatorTok{:} \DataTypeTok{Vec}\OperatorTok{\textless{}}\NormalTok{ParseResult}\OperatorTok{\textgreater{}} \OperatorTok{=}\NormalTok{ parser}\OperatorTok{.}\NormalTok{parse(}\StringTok{"John walks to a store."}\NormalTok{)}\OperatorTok{;}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Member
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Contract
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{parse(\allowbreak{}\&mut\ self,\allowbreak{}\ sentence:\allowbreak{}\ \&str)\ -\textgreater{}\ Vec\textless{}Parse\allowbreak{}Result\textgreater{}} & Readings, best first (score descending, then formula text). Empty if none. Never panics on bad English. One sentence per call: split text first (\texttt{simplifier:\allowbreak{}:\allowbreak{}sentences(\allowbreak{}text)}). \\
+\texttt{rejections(\allowbreak{}\&self)\ -\textgreater{}\ Vec\textless{}String\textgreater{}} & After \texttt{parse}: why event readings were rejected by the ProcessTypes sheet. \\
+\texttt{unknown\_\allowbreak{}words(\allowbreak{}\&self)\ -\textgreater{}\ Vec\textless{}String\textgreater{}} & After \texttt{parse}: words found in neither the lexicon nor WordNet. Use it to explain an empty result. \\
+\texttt{dropped\_\allowbreak{}terms(\allowbreak{}\&self)\ -\textgreater{}\ Vec\textless{}String\textgreater{}} & After \texttt{parse}: symbols not in SUMO that made readings invalid, so those readings were dropped. \\
+\texttt{translate(\allowbreak{}\&mut\ self,\allowbreak{}\ sentence)\ -\textgreater{}\ Option\textless{}String\textgreater{}} & Convenience: the best reading's formula. \\
+\texttt{current\_\allowbreak{}tense\_\allowbreak{}mode(\allowbreak{})}, \texttt{grammar(\allowbreak{})\ -\textgreater{}\ \&Rc\textless{}Grammar\textgreater{}} & Accessors. \\
+\texttt{types(\allowbreak{}\&self)\ -\textgreater{}\ Parser\allowbreak{}Types} & A taxonomy view for \texttt{Vampire\allowbreak{}Qa}. \\
+\texttt{Tense\allowbreak{}Mode:\allowbreak{}:\allowbreak{}of(\allowbreak{}name)\ -\textgreater{}\ Option\textless{}Tense\allowbreak{}Mode\textgreater{}} & \texttt{"ignore"}, \texttt{"now"}, \texttt{"clock"}, any case. \\
+\texttt{is\_\allowbreak{}verb\_\allowbreak{}form}, \texttt{singulars\_\allowbreak{}of}, \texttt{tense\_\allowbreak{}of\_\allowbreak{}word} & Morphology helpers used by \texttt{discourse}. \\
+\end{longtable}
+
+State: a \texttt{Parser} keeps per-call caches and the rejection log in fields, hence \texttt{\&mut\ self}. Reuse one per thread; options may change between calls. The memo is cleared at the start of each call.
+
+\texttt{Parse\allowbreak{}Result} (plain data, \texttt{Clone}):
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.2167}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.7833}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Field
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{kif:\allowbreak{}\ String} & The SUO-KIF formula. Variables are upper case (\texttt{?JOHN}, \texttt{?W}); free variables are implicitly universal. \\
+\texttt{score:\allowbreak{}\ f64} & Ranking score (4.4). Comparable only between readings of the same sentence. \\
+\texttt{unknown\_\allowbreak{}terms:\allowbreak{}\ Vec\textless{}String\textgreater{}} & Terms invented for words outside the vocabulary. A term also given a \texttt{(\allowbreak{}names\ ".\allowbreak{}.\allowbreak{}.\allowbreak{}"\ X)} atom is an explained proper name; any other is a guess (\texttt{parser:\allowbreak{}:\allowbreak{}invented(\allowbreak{}\&result)} lists those). \\
+\texttt{heads:\allowbreak{}\ Rc\textless{}JMap\textless{}String,\allowbreak{}\ String\textgreater{}\textgreater{}} & Variable → English head word. The \texttt{Rc} makes \texttt{Parse\allowbreak{}Result} \texttt{!Send}; copy \texttt{kif} and \texttt{score} out to send them. \\
+\texttt{Display} & \texttt{KIF\ \ \ {[}\allowbreak{}score\ 9.\allowbreak{}3,\allowbreak{}\ new\ terms:\allowbreak{}\ {[}\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{}{]}{]}} \\
+\end{longtable}
+
+\subsection{ProcessTypes}
+
+\texttt{Process\allowbreak{}Types:\allowbreak{}:\allowbreak{}load(\allowbreak{}csv:\allowbreak{}\ \&Path)\ -\textgreater{}\ Result\textless{}Process\allowbreak{}Types,\allowbreak{}\ String\textgreater{}} reads the case-role sheet (default \texttt{data/\allowbreak{}Process\allowbreak{}Types.\allowbreak{}csv}, 2,502 rows for 1,629 process classes). Each \texttt{Row} has three \texttt{Slot\ \{\ cls,\allowbreak{}\ attr,\allowbreak{}\ role,\allowbreak{}\ prep\ \}}s (subject, object, indirect). \texttt{governing(\allowbreak{}process,\allowbreak{}\ \&taxonomy)\ -\textgreater{}\ Option\textless{}String\textgreater{}} returns the nearest class, going up \texttt{subclass}, with informative rows; \texttt{rows\_\allowbreak{}of(\allowbreak{}process)\ -\textgreater{}\ Vec\textless{}Rc\textless{}Row\textgreater{}\textgreater{}} returns those rows. Read-only after load: wrap it in \texttt{Rc} and give each parser a clone. \texttt{main\_\allowbreak{}cmd:\allowbreak{}:\allowbreak{}load\_\allowbreak{}process\_\allowbreak{}types(\allowbreak{}arg,\allowbreak{}\ grammar\_\allowbreak{}file)} finds the default sheet, but calls \texttt{std:\allowbreak{}:\allowbreak{}process:\allowbreak{}:\allowbreak{}exit(\allowbreak{}2)} when an explicitly named sheet is missing: in a host, call \texttt{Process\allowbreak{}Types:\allowbreak{}:\allowbreak{}load}.
+
+\subsection{Simplifier}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4167}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5833}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Member
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Contract
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{Simplifier:\allowbreak{}:\allowbreak{}new(\allowbreak{}llm:\allowbreak{}\ Box\textless{}dyn\ Llm\allowbreak{}Client\textgreater{},\allowbreak{}\ system\_\allowbreak{}prompt:\allowbreak{}\ \&str)} & Owns the client. The parser is passed to each \texttt{process} call. \\
+\texttt{mode(\allowbreak{}self,\allowbreak{}\ Mode:\allowbreak{}:\allowbreak{}Auto\ \textbackslash{}\textbar{}\ Mode:\allowbreak{}:\allowbreak{}Always)\ -\textgreater{}\ Simplifier} & \texttt{Auto}: only inputs with problems go to the model. \texttt{Always}: every input is rewritten. \\
+\texttt{max\_\allowbreak{}attempts(\allowbreak{}self,\allowbreak{}\ usize)} & Model calls per input, default 3, minimum 1. \\
+\texttt{validator(\allowbreak{}self,\allowbreak{}\ Validator)} & \texttt{Validator\ =\ Box\textless{}dyn\ Fn\allowbreak{}Mut(\allowbreak{}\&Parse\allowbreak{}Result)\ -\textgreater{}\ Vec\textless{}String\textgreater{}\textgreater{}}: extra problems for the best reading of each rewritten sentence, e.g.~sigma-rs validation. Empty = acceptable. \\
+\texttt{process(\allowbreak{}\&mut\ self,\allowbreak{}\ \&mut\ Parser,\allowbreak{}\ input)\ -\textgreater{}\ Outcome} & Never fails for model failures: \texttt{Outcome.\allowbreak{}error} carries the message and \texttt{chosen} is the input. \\
+\texttt{llm(\allowbreak{}\&self)\ -\textgreater{}\ \&dyn\ Llm\allowbreak{}Client} & The client, e.g.~for \texttt{describe(\allowbreak{})}. \\
+\texttt{simplifier:\allowbreak{}:\allowbreak{}load\_\allowbreak{}prompt(\allowbreak{}file:\allowbreak{}\ Option\textless{}\&Path\textgreater{},\allowbreak{}\ grammar:\allowbreak{}\ \&Path)\ -\textgreater{}\ Result\textless{}String,\allowbreak{}\ String\textgreater{}} & \texttt{file}, or \texttt{data/\allowbreak{}simplify-prompt.\allowbreak{}txt} in the working directory or beside the grammar. \\
+\texttt{simplifier:\allowbreak{}:\allowbreak{}sentences(\allowbreak{}text)\ -\textgreater{}\ Vec\textless{}String\textgreater{}} & Splits text into sentences the way the program does. \\
+\end{longtable}
+
+\subsection{LlmClient}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{pub} \KeywordTok{struct}\NormalTok{ Message }\OperatorTok{\{} \KeywordTok{pub}\NormalTok{ role}\OperatorTok{:} \DataTypeTok{String}\OperatorTok{,} \KeywordTok{pub}\NormalTok{ content}\OperatorTok{:} \DataTypeTok{String} \OperatorTok{\}}   \CommentTok{// Message::new("user", text)}
+\KeywordTok{pub} \KeywordTok{trait}\NormalTok{ LlmClient }\OperatorTok{\{}
+    \KeywordTok{fn}\NormalTok{ chat(}\OperatorTok{\&}\KeywordTok{mut} \KeywordTok{self}\OperatorTok{,}\NormalTok{ conversation}\OperatorTok{:} \OperatorTok{\&}\NormalTok{[Message]) }\OperatorTok{{-}\textgreater{}} \DataTypeTok{Result}\OperatorTok{\textless{}}\DataTypeTok{String}\OperatorTok{,}\NormalTok{ LlmError}\OperatorTok{\textgreater{};}
+    \KeywordTok{fn}\NormalTok{ describe(}\OperatorTok{\&}\KeywordTok{self}\NormalTok{) }\OperatorTok{{-}\textgreater{}} \DataTypeTok{String}\OperatorTok{;}
+\OperatorTok{\}}
+\KeywordTok{pub} \KeywordTok{fn}\NormalTok{ of(spec}\OperatorTok{:} \OperatorTok{\&}\DataTypeTok{str}\OperatorTok{,}\NormalTok{ url}\OperatorTok{:} \DataTypeTok{Option}\OperatorTok{\textless{}\&}\DataTypeTok{str}\OperatorTok{\textgreater{},}\NormalTok{ timeout}\OperatorTok{:}\NormalTok{ Duration) }\OperatorTok{{-}\textgreater{}} \DataTypeTok{Result}\OperatorTok{\textless{}}\DataTypeTok{Box}\OperatorTok{\textless{}}\KeywordTok{dyn}\NormalTok{ LlmClient}\OperatorTok{\textgreater{},} \DataTypeTok{String}\OperatorTok{\textgreater{};}
+\KeywordTok{pub} \KeywordTok{fn}\NormalTok{ strip\_thinking(text}\OperatorTok{:} \OperatorTok{\&}\DataTypeTok{str}\NormalTok{) }\OperatorTok{{-}\textgreater{}} \DataTypeTok{String}\OperatorTok{;}
+\end{Highlighting}
+\end{Shaded}
+
+\subsection{SigmaRs}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Member
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Contract
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{Sigma\allowbreak{}Rs:\allowbreak{}:\allowbreak{}new(\allowbreak{}executable,\allowbreak{}\ global\_\allowbreak{}args:\allowbreak{}\ \&{[}\allowbreak{}String{]},\allowbreak{}\ backend:\allowbreak{}\ Option\textless{}\&str\textgreater{},\allowbreak{}\ timeout\_\allowbreak{}secs:\allowbreak{}\ u64)\ -\textgreater{}\ Result\textless{}Sigma\allowbreak{}Rs,\allowbreak{}\ String\textgreater{}} & \texttt{executable}: the sigma-rs \texttt{sumo} binary. \texttt{global\_\allowbreak{}args}: e.g.~\texttt{-\/-db\ DIR}, \texttt{-f\ FILE}. \texttt{backend}: \texttt{None} (sigma-rs default) or a value of \texttt{backend\_\allowbreak{}name}. \texttt{timeout\_\allowbreak{}secs}: prover limit for \texttt{check\_\allowbreak{}consistency}. Creates a temporary work directory, removed on \texttt{Drop}. \texttt{Err} only if that directory cannot be made. \\
+\texttt{Sigma\allowbreak{}Rs:\allowbreak{}:\allowbreak{}backend\_\allowbreak{}name(\allowbreak{}prover)\ -\textgreater{}\ Result\textless{}String,\allowbreak{}\ String\textgreater{}} & \texttt{native}, \texttt{vampire} (→ \texttt{subprocess}), \texttt{eprover}, \texttt{embedded}. \\
+\texttt{Sigma\allowbreak{}Rs:\allowbreak{}:\allowbreak{}project\_\allowbreak{}files(\allowbreak{}\&grammar,\allowbreak{}\ grammar\_\allowbreak{}file)\ -\textgreater{}\ Vec\textless{}String\textgreater{}} & \texttt{-f} arguments for the grammar's project \texttt{.\allowbreak{}kif} files. \\
+\texttt{validate(\allowbreak{}\&self,\allowbreak{}\ kif)\ -\textgreater{}\ Validation} & Check \texttt{ran(\allowbreak{})}. \texttt{errors\ \textgreater{}\ 0} means the formula is not well-formed or ill-typed. \\
+\texttt{check\_\allowbreak{}consistency(\allowbreak{}\&self,\allowbreak{}\ kif,\allowbreak{}\ note)\ -\textgreater{}\ Consistency} & \texttt{verdict}. \\
+\texttt{ask(\allowbreak{}\&self,\allowbreak{}\ conjecture,\allowbreak{}\ timeout:\allowbreak{}\ u64,\allowbreak{}\ extra\_\allowbreak{}files:\allowbreak{}\ \&{[}\allowbreak{}Path\allowbreak{}Buf{]})\ -\textgreater{}\ Ask\allowbreak{}Result} & \texttt{answer}, \texttt{bindings:\allowbreak{}\ Vec\textless{}(\allowbreak{}String,\allowbreak{}\ String)\textgreater{}} (variable → value, Java order), \texttt{transcript}, \texttt{detail}, \texttt{skolems}. \\
+\texttt{load(\allowbreak{}\&self,\allowbreak{}\ kif\_\allowbreak{}file:\allowbreak{}\ \&Path)\ -\textgreater{}\ Output} & Asserts a file into the database (\texttt{-\/-db} must be among \texttt{global\_\allowbreak{}args}). \\
+\texttt{set\_\allowbreak{}question\_\allowbreak{}answering(\allowbreak{}\&mut\ self,\allowbreak{}\ Option\textless{}Vampire\allowbreak{}Qa\textgreater{})} & Routes \texttt{ask} through Vampire (normally set by \texttt{Vampire\allowbreak{}Qa:\allowbreak{}:\allowbreak{}configure}). \\
+\texttt{version(\allowbreak{}\&self)\ -\textgreater{}\ Option\textless{}String\textgreater{}} & \texttt{sumo\ -\/-version}, or \texttt{None} when it does not run: a health check. \\
+\texttt{settings(\allowbreak{}\&self)\ -\textgreater{}\ Sigma\allowbreak{}Settings}, \texttt{Sigma\allowbreak{}Settings:\allowbreak{}:\allowbreak{}open(\allowbreak{})} & Move the configuration to another thread (5.1). \\
+\end{longtable}
+
+Each call starts a process. Methods take \texttt{\&self}; a \texttt{Cell} counter names the files in the work directory.
+
+\subsection{Question answering and discourse}
+
+Public in Rust (package-private in Java):
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.8333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Module
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Entry points
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{questions} & \texttt{looks\_\allowbreak{}like\_\allowbreak{}question}, \texttt{rewrite}, \texttt{readings}, \texttt{conjecture}, \texttt{when\_\allowbreak{}conjecture} (5.2) \\
+\texttt{answerer} & \texttt{asks}, \texttt{write\_\allowbreak{}facts}, \texttt{answer}, \texttt{same\_\allowbreak{}answer} (5.3) \\
+\texttt{vampire\_\allowbreak{}qa} & \texttt{Vampire\allowbreak{}Qa:\allowbreak{}:\allowbreak{}configure(\allowbreak{}\&mut\ sigma,\allowbreak{}\ vampire\_\allowbreak{}path,\allowbreak{}\ options,\allowbreak{}\ off,\allowbreak{}\ backend,\allowbreak{}\ types)\ -\textgreater{}\ bool}; false = Vampire not available, \texttt{ask} stays on \texttt{sumo\ ask} \\
+\texttt{discourse} & \texttt{Discourse:\allowbreak{}:\allowbreak{}new(\allowbreak{}Rc\textless{}Grammar\textgreater{})}, \texttt{resolve}, \texttt{resolve\_\allowbreak{}with}, \texttt{keeping}, \texttt{apply\_\allowbreak{}possessives}, \texttt{add} (5.4) \\
+\texttt{frontier} & \texttt{client(\allowbreak{}\&Settings,\allowbreak{}\ local)}, \texttt{authorized(\allowbreak{})}, \texttt{api\_\allowbreak{}key(\allowbreak{})}, \texttt{query(\allowbreak{}\&mut\ Frontier model LLM)\ -\textgreater{}\ Result\textless{}Budget,\allowbreak{}\ Llm\allowbreak{}Error\textgreater{}} \\
+\texttt{kif\_\allowbreak{}compare} & \texttt{equivalent(\allowbreak{}a,\allowbreak{}\ b)\ -\textgreater{}\ bool}: formula equivalence up to variable renaming and reordering \\
+\texttt{kif\_\allowbreak{}out}, \texttt{transcript} & Output file writers \\
+\end{longtable}
+
+\subsection{Grammar building blocks}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.1333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.8667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Item
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Members
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{Kif\allowbreak{}Reader} & \texttt{Kif\allowbreak{}Reader:\allowbreak{}:\allowbreak{}new(\allowbreak{}\textbackslash{}\textbar{}lang\textbackslash{}\textbar{}\ lang.\allowbreak{}starts\_\allowbreak{}with(\allowbreak{}"English"))} or \texttt{Kif\allowbreak{}Reader:\allowbreak{}:\allowbreak{}english(\allowbreak{})}; \texttt{read(\allowbreak{}\&mut\ self,\allowbreak{}\ \&Path)\ -\textgreater{}\ Result\textless{}(\allowbreak{}),\allowbreak{}\ String\textgreater{}}, \texttt{read\_\allowbreak{}string(\allowbreak{}text,\allowbreak{}\ source\_\allowbreak{}name)}; public \texttt{Vec}s \texttt{templates}, \texttt{terms}, \texttt{instances}, \texttt{subclasses}, \texttt{domains}, \texttt{sub\_\allowbreak{}attributes}, \texttt{subrelations}, \texttt{ranges}, \texttt{warnings}. \\
+\texttt{Template} & \texttt{Template:\allowbreak{}:\allowbreak{}new(\allowbreak{}language,\allowbreak{}\ relation,\allowbreak{}\ format)}; \texttt{expand(\allowbreak{}negated)}, \texttt{arity(\allowbreak{})}, \texttt{has\_\allowbreak{}negated\_\allowbreak{}form(\allowbreak{})}, \texttt{is\_\allowbreak{}supported(\allowbreak{})}, \texttt{problem(\allowbreak{})\ -\textgreater{}\ Option\textless{}\&str\textgreater{}}. \\
+\texttt{Taxonomy} & \texttt{is\_\allowbreak{}subclass}, \texttt{is\_\allowbreak{}instance}, \texttt{classes\_\allowbreak{}of}, \texttt{superclasses} (both \texttt{Rc\textless{}JSet\textless{}String\textgreater{}\textgreater{}}, cached), \texttt{domain(\allowbreak{}rel,\allowbreak{}\ arg)}, \texttt{domain\_\allowbreak{}subclass}, \texttt{range}, \texttt{subrelations\_\allowbreak{}of}, \texttt{fit(\allowbreak{}rel,\allowbreak{}\ arg,\allowbreak{}\ constant,\allowbreak{}\ instance\_\allowbreak{}of,\allowbreak{}\ class\_\allowbreak{}under)\ -\textgreater{}\ i32}: 1 fits, 0 unknown, −1 does not fit. \\
+\texttt{tokenizer} & \texttt{tokenize(\allowbreak{}text)} (keeps case; splits punctuation, keeps \texttt{?VAR}), \texttt{tokenize\_\allowbreak{}lower}, \texttt{normalize(\allowbreak{}\&tokens)\ -\textgreater{}\ Vec\textless{}(\allowbreak{}String,\allowbreak{}\ String)\textgreater{}} (original, normalized), \texttt{key(\allowbreak{}\&words)}. \\
+\texttt{word\_\allowbreak{}net} & \texttt{load(\allowbreak{}dir:\allowbreak{}\ \&Path,\allowbreak{}\ \&mut\ Grammar)\ -\textgreater{}\ Result\textless{}Stats,\allowbreak{}\ String\textgreater{}}. \\
+\end{longtable}
+
+\subsection{Side effects}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{progress} writes spinners and log lines to stderr; verbosity 0 by default (\texttt{progress:\allowbreak{}:\allowbreak{}set\_\allowbreak{}verbosity}). \texttt{Vampire\allowbreak{}Qa:\allowbreak{}:\allowbreak{}configure}, \texttt{frontier:\allowbreak{}:\allowbreak{}client} and \texttt{main\_\allowbreak{}cmd:\allowbreak{}:\allowbreak{}load\_\allowbreak{}process\_\allowbreak{}types} print one-line notes to stderr.
+\item
+  \texttt{main\_\allowbreak{}cmd:\allowbreak{}:\allowbreak{}load\_\allowbreak{}process\_\allowbreak{}types} may call \texttt{std:\allowbreak{}:\allowbreak{}process:\allowbreak{}:\allowbreak{}exit(\allowbreak{}2)} (8.3). So may the command entry points (each module's \texttt{main}, and \texttt{translate}, \texttt{chat}, \texttt{test\_\allowbreak{}status}) and \texttt{sigma\_\allowbreak{}sync:\allowbreak{}:\allowbreak{}ensure\_\allowbreak{}or\_\allowbreak{}exit}; do not call them from a host. The functions in 8.1--8.8 never exit.
+\item
+  External programs inherit the host's environment; \texttt{Sigma\allowbreak{}Rs} may set \texttt{SIGMA\_\allowbreak{}HOME} for its child processes.
+\item
+  \texttt{jre:\allowbreak{}:\allowbreak{}regex} caches compiled patterns in a thread-local; the cache lives as long as the thread.
+\end{itemize}
+
+\subsection{Data files a host must ship}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+File
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Needed by
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{sumo.\allowbreak{}grammar} & \texttt{Grammar:\allowbreak{}:\allowbreak{}load} \\
+\texttt{data/\allowbreak{}word-preferences.\allowbreak{}csv} & \texttt{main\_\allowbreak{}cmd:\allowbreak{}:\allowbreak{}load\_\allowbreak{}grammar} (optional; better lexical choices) \\
+\texttt{data/\allowbreak{}Process\allowbreak{}Types.\allowbreak{}csv}, \texttt{data/\allowbreak{}Preposition\allowbreak{}Rules.\allowbreak{}csv} & \texttt{Process\allowbreak{}Types:\allowbreak{}:\allowbreak{}load} and event-clause preposition rules \\
+\texttt{data/\allowbreak{}simplify-prompt.\allowbreak{}txt} & \texttt{simplifier:\allowbreak{}:\allowbreak{}load\_\allowbreak{}prompt} \\
+\texttt{data/\allowbreak{}extra-formats.\allowbreak{}kif}, \texttt{extra-terms.\allowbreak{}kif}, \texttt{tense.\allowbreak{}kif}, \texttt{example.\allowbreak{}kif} & sigma-rs (\texttt{-f}), so the prover knows the grammar's extra terms such as \texttt{Now} \\
+\end{longtable}

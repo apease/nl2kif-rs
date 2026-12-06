@@ -1,0 +1,123 @@
+% Embedding recipes
+% Generated from the NL2KIF-rs Developer's Manual.
+
+\section{Embedding recipes}
+
+The crate has no dependencies, so adding it is one line. In the host's \texttt{Cargo.\allowbreak{}toml}:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{[dependencies]}
+\DataTypeTok{nl2kif} \OperatorTok{=} \OperatorTok{\{ }\DataTypeTok{path}\OperatorTok{ =} \StringTok{"../nl2kif{-}rs"}\OperatorTok{ \}}          \CommentTok{\# or: git = "\textless{}repository URL\textgreater{}"}
+\end{Highlighting}
+\end{Shaded}
+
+The library target is named \texttt{nl2kif}; the binary of the same name is not built for dependents. Ship \texttt{sumo.\allowbreak{}grammar} and \texttt{data/\allowbreak{}} (8.10) with the host and pass their paths in; nothing reads the working directory unless you give relative paths.
+
+\subsection{Translation only}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{use} \PreprocessorTok{nl2kif::}\OperatorTok{\{}\PreprocessorTok{main\_cmd::}\NormalTok{load\_grammar}\OperatorTok{,} \PreprocessorTok{parser::}\NormalTok{Parser}\OperatorTok{,} \PreprocessorTok{process\_types::}\NormalTok{ProcessTypes}\OperatorTok{\};}
+\KeywordTok{use} \PreprocessorTok{std::}\OperatorTok{\{}\PreprocessorTok{path::}\DataTypeTok{Path}\OperatorTok{,} \PreprocessorTok{rc::}\NormalTok{Rc}\OperatorTok{\};}
+
+\KeywordTok{fn}\NormalTok{ main() }\OperatorTok{{-}\textgreater{}} \DataTypeTok{Result}\OperatorTok{\textless{}}\NormalTok{()}\OperatorTok{,} \DataTypeTok{String}\OperatorTok{\textgreater{}} \OperatorTok{\{}
+    \KeywordTok{let}\NormalTok{ grammar }\OperatorTok{=} \PreprocessorTok{Rc::}\NormalTok{new(load\_grammar(}\DataTypeTok{Path}\PreprocessorTok{::}\NormalTok{new(}\StringTok{"sumo.grammar"}\NormalTok{))}\OperatorTok{?}\NormalTok{)}\OperatorTok{;}
+    \KeywordTok{let}\NormalTok{ sheet }\OperatorTok{=} \PreprocessorTok{Rc::}\NormalTok{new(}\PreprocessorTok{ProcessTypes::}\NormalTok{load(}\DataTypeTok{Path}\PreprocessorTok{::}\NormalTok{new(}\StringTok{"data/ProcessTypes.csv"}\NormalTok{))}\OperatorTok{?}\NormalTok{)}\OperatorTok{;}
+    \KeywordTok{let} \KeywordTok{mut}\NormalTok{ parser }\OperatorTok{=} \PreprocessorTok{Parser::}\NormalTok{new(}\PreprocessorTok{Rc::}\NormalTok{clone(}\OperatorTok{\&}\NormalTok{grammar))}\OperatorTok{;}
+\NormalTok{    parser}\OperatorTok{.}\NormalTok{max\_results(}\DecValTok{3}\NormalTok{)}\OperatorTok{.}\NormalTok{process\_types(}\ConstantTok{Some}\NormalTok{(sheet))}\OperatorTok{;}
+    \ControlFlowTok{for}\NormalTok{ sentence }\KeywordTok{in}\NormalTok{ [}\StringTok{"John walks to a store."}\OperatorTok{,} \StringTok{"My wheel is a part of my car."}\OperatorTok{,} \StringTok{"The glorp flies."}\NormalTok{] }\OperatorTok{\{}
+        \ControlFlowTok{match}\NormalTok{ parser}\OperatorTok{.}\NormalTok{parse(sentence)}\OperatorTok{.}\NormalTok{first() }\OperatorTok{\{}
+            \ConstantTok{Some}\NormalTok{(best) }\OperatorTok{=\textgreater{}} \PreprocessorTok{println!}\NormalTok{(}\StringTok{"\{\} {-}\textgreater{} \{\}  score \{:.2\} new terms \{:?\}"}\OperatorTok{,}\NormalTok{ sentence}\OperatorTok{,}\NormalTok{ best}\OperatorTok{.}\NormalTok{kif}\OperatorTok{,}\NormalTok{ best}\OperatorTok{.}\NormalTok{score}\OperatorTok{,}\NormalTok{ best}\OperatorTok{.}\NormalTok{unknown\_terms)}\OperatorTok{,}
+            \ConstantTok{None} \OperatorTok{=\textgreater{}} \PreprocessorTok{println!}\NormalTok{(}\StringTok{"\{\} {-}\textgreater{} no reading; unknown words \{:?\}"}\OperatorTok{,}\NormalTok{ sentence}\OperatorTok{,}\NormalTok{ parser}\OperatorTok{.}\NormalTok{unknown\_words())}\OperatorTok{,}
+        \OperatorTok{\}}
+    \OperatorTok{\}}
+    \ConstantTok{Ok}\NormalTok{(())}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+Output (from \texttt{examples/\allowbreak{}embed.\allowbreak{}rs}, which starts the same way):
+
+\begin{verbatim}
+John walks to a store. -> (exists (?JOHN ?S ?W) (and (instance ?JOHN Human) (instance ?S Store) (instance ?W Walking) (names "John" ?JOHN) (agent ?W ?JOHN) (destination ?W ?S)))  score 9.35 new terms []
+My wheel is a part of my car. -> (part MyWheel MyCar)  score 11.25 new terms []
+The glorp flies. -> no reading; unknown words ["glorp"]
+\end{verbatim}
+
+\texttt{\{:\allowbreak{}.\allowbreak{}2\}} is Rust formatting (round half to even); the CLI prints scores with \texttt{jre:\allowbreak{}:\allowbreak{}jfmt:\allowbreak{}:\allowbreak{}fixed(\allowbreak{}score,\allowbreak{}\ 1)}, Java's rule. Use \texttt{jfmt} when your output must match the Java program's.
+
+\subsection{Statements and questions}
+
+\texttt{examples/\allowbreak{}embed.\allowbreak{}rs} is the complete, tested version of this recipe: translate statements, keep them as facts, then answer a question with sigma-rs. Run it with \texttt{cargo\ run\ -\/-release\ -\/-example\ embed\ -\/-\ sumo.\allowbreak{}grammar\ SUMO\_\allowbreak{}EXE\ DB}. The question part:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{use} \PreprocessorTok{nl2kif::}\OperatorTok{\{}\NormalTok{answerer}\OperatorTok{,} \PreprocessorTok{questions::}\OperatorTok{\{}\KeywordTok{self}\OperatorTok{,}\NormalTok{ Kind}\OperatorTok{\},} \PreprocessorTok{sigma\_rs::}\NormalTok{SigmaRs}\OperatorTok{,} \PreprocessorTok{vampire\_qa::}\NormalTok{VampireQa}\OperatorTok{\};}
+
+\KeywordTok{let} \KeywordTok{mut}\NormalTok{ global }\OperatorTok{=} \PreprocessorTok{vec!}\NormalTok{[}\StringTok{"{-}{-}db"}\OperatorTok{.}\NormalTok{to\_string()}\OperatorTok{,}\NormalTok{ db}\OperatorTok{.}\NormalTok{clone()]}\OperatorTok{;}
+\NormalTok{global}\OperatorTok{.}\NormalTok{extend(}\PreprocessorTok{SigmaRs::}\NormalTok{project\_files(}\OperatorTok{\&}\NormalTok{grammar}\OperatorTok{,}\NormalTok{ grammar\_file))}\OperatorTok{;}
+\KeywordTok{let} \KeywordTok{mut}\NormalTok{ sigma }\OperatorTok{=} \PreprocessorTok{SigmaRs::}\NormalTok{new(}\OperatorTok{\&}\NormalTok{sumo\_exe}\OperatorTok{,} \OperatorTok{\&}\NormalTok{global}\OperatorTok{,} \ConstantTok{None}\OperatorTok{,} \DecValTok{30}\NormalTok{)}\OperatorTok{?;}
+\PreprocessorTok{VampireQa::}\NormalTok{configure(}\OperatorTok{\&}\KeywordTok{mut}\NormalTok{ sigma}\OperatorTok{,} \ConstantTok{None}\OperatorTok{,} \ConstantTok{None}\OperatorTok{,} \ConstantTok{false}\OperatorTok{,} \ConstantTok{None}\OperatorTok{,}\NormalTok{ parser}\OperatorTok{.}\NormalTok{types())}\OperatorTok{;} \CommentTok{// false: stays on \textasciigrave{}sumo ask\textasciigrave{}}
+
+\KeywordTok{let}\NormalTok{ rewrite }\OperatorTok{=} \PreprocessorTok{questions::}\NormalTok{rewrite(}\StringTok{"What is a part of my car?"}\NormalTok{)}\OperatorTok{;}
+\ControlFlowTok{if} \PreprocessorTok{matches!}\NormalTok{(rewrite}\OperatorTok{.}\NormalTok{kind}\OperatorTok{,} \PreprocessorTok{Kind::}\NormalTok{Unsupported }\OperatorTok{|} \PreprocessorTok{Kind::}\NormalTok{NotAQuestion) }\OperatorTok{\{}
+    \ControlFlowTok{return} \ConstantTok{Err}\NormalTok{(rewrite}\OperatorTok{.}\NormalTok{message}\OperatorTok{.}\NormalTok{unwrap\_or\_default())}\OperatorTok{;}
+\OperatorTok{\}}
+\KeywordTok{let}\NormalTok{ readings }\OperatorTok{=} \PreprocessorTok{questions::}\NormalTok{readings(}\OperatorTok{\&}\KeywordTok{mut}\NormalTok{ parser}\OperatorTok{,} \OperatorTok{\&}\NormalTok{rewrite}\OperatorTok{,} \DecValTok{3}\NormalTok{)}\OperatorTok{;}
+\KeywordTok{let}\NormalTok{ asks }\OperatorTok{=} \PreprocessorTok{answerer::}\NormalTok{asks(}\OperatorTok{\&}\NormalTok{parser}\OperatorTok{,} \OperatorTok{\&}\NormalTok{rewrite}\OperatorTok{,} \OperatorTok{\&}\NormalTok{readings)}\OperatorTok{;}
+\KeywordTok{let}\NormalTok{ file }\OperatorTok{=} \PreprocessorTok{std::env::}\NormalTok{temp\_dir()}\OperatorTok{.}\NormalTok{join(}\StringTok{"nl2kif{-}facts.kif"}\NormalTok{)}\OperatorTok{;}
+\PreprocessorTok{answerer::}\NormalTok{write\_facts(}\OperatorTok{\&}\NormalTok{file}\OperatorTok{,} \OperatorTok{\&}\NormalTok{facts)}\OperatorTok{?;}                       \CommentTok{// facts: Vec\textless{}(english, kif)\textgreater{}}
+\KeywordTok{let}\NormalTok{ answer }\OperatorTok{=} \PreprocessorTok{answerer::}\NormalTok{answer(}\OperatorTok{\&}\NormalTok{sigma}\OperatorTok{,} \OperatorTok{\&}\NormalTok{rewrite}\OperatorTok{,} \OperatorTok{\&}\NormalTok{asks}\OperatorTok{,} \OperatorTok{\&}\NormalTok{facts}\OperatorTok{,} \ConstantTok{Some}\NormalTok{(}\OperatorTok{\&}\NormalTok{file)}\OperatorTok{,} \DecValTok{30}\OperatorTok{,} \ConstantTok{None}\NormalTok{)}\OperatorTok{;}
+\PreprocessorTok{println!}\NormalTok{(}\StringTok{"\{:?\}: \{\}"}\OperatorTok{,}\NormalTok{ answer}\OperatorTok{.}\NormalTok{kind}\OperatorTok{,}\NormalTok{ answer}\OperatorTok{.}\NormalTok{text)}\OperatorTok{;}             \CommentTok{// Value: MyWheel}
+\end{Highlighting}
+\end{Shaded}
+
+To resolve pronouns across statements, keep a \texttt{Discourse:\allowbreak{}:\allowbreak{}new(\allowbreak{}Rc:\allowbreak{}:\allowbreak{}clone(\allowbreak{}\&grammar))}, call \texttt{resolve} before parsing each statement, \texttt{discourse:\allowbreak{}:\allowbreak{}keeping} on its results, and \texttt{add} after asserting the chosen reading; \texttt{chat.\allowbreak{}rs} is the reference user.
+
+\subsection{Concurrency}
+
+One \texttt{Grammar} and its \texttt{Parser}s live on one thread; the compiler refuses anything else. Two shapes work:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{A worker thread that owns them}, fed by a channel. Requests and replies are plain \texttt{String}/\texttt{f64}, which are \texttt{Send}. One worker serves about 300--400 sentences per second at 2.4--3.7 ms each.
+\item
+  \textbf{N workers, each loading its own grammar} (0.5 s and \textasciitilde133 MB each), for N times the throughput. There is no shared-grammar option: \texttt{Grammar} holds \texttt{Rc} and \texttt{Ref\allowbreak{}Cell} caches. Making it \texttt{Sync} would mean \texttt{Arc} throughout and a lock or \texttt{Once\allowbreak{}Lock} per cache in \texttt{Taxonomy} and \texttt{JMap}; that is not in this version.
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{use} \PreprocessorTok{nl2kif::}\OperatorTok{\{}\PreprocessorTok{main\_cmd::}\NormalTok{load\_grammar}\OperatorTok{,} \PreprocessorTok{parser::}\NormalTok{Parser}\OperatorTok{\};}
+\KeywordTok{use} \PreprocessorTok{std::}\OperatorTok{\{}\PreprocessorTok{path::}\DataTypeTok{PathBuf}\OperatorTok{,} \PreprocessorTok{rc::}\NormalTok{Rc}\OperatorTok{,} \PreprocessorTok{sync::}\NormalTok{mpsc}\OperatorTok{,}\NormalTok{ thread}\OperatorTok{\};}
+
+\KeywordTok{type}\NormalTok{ Job }\OperatorTok{=}\NormalTok{ (}\DataTypeTok{String}\OperatorTok{,} \PreprocessorTok{mpsc::}\NormalTok{Sender}\OperatorTok{\textless{}}\DataTypeTok{Option}\OperatorTok{\textless{}}\NormalTok{(}\DataTypeTok{String}\OperatorTok{,} \DataTypeTok{f64}\NormalTok{)}\OperatorTok{\textgreater{}\textgreater{}}\NormalTok{)}\OperatorTok{;}
+
+\KeywordTok{fn}\NormalTok{ spawn\_worker(grammar\_file}\OperatorTok{:} \DataTypeTok{PathBuf}\NormalTok{) }\OperatorTok{{-}\textgreater{}} \PreprocessorTok{mpsc::}\NormalTok{Sender}\OperatorTok{\textless{}}\NormalTok{Job}\OperatorTok{\textgreater{}} \OperatorTok{\{}
+    \KeywordTok{let}\NormalTok{ (jobs}\OperatorTok{,}\NormalTok{ inbox) }\OperatorTok{=} \PreprocessorTok{mpsc::channel::}\OperatorTok{\textless{}}\NormalTok{Job}\OperatorTok{\textgreater{}}\NormalTok{()}\OperatorTok{;}
+    \PreprocessorTok{thread::}\NormalTok{spawn(}\KeywordTok{move} \OperatorTok{||} \OperatorTok{\{}
+        \CommentTok{// The grammar and parser are created on, and never leave, this thread.}
+        \KeywordTok{let}\NormalTok{ grammar }\OperatorTok{=} \PreprocessorTok{Rc::}\NormalTok{new(load\_grammar(}\OperatorTok{\&}\NormalTok{grammar\_file)}\OperatorTok{.}\NormalTok{expect(}\StringTok{"grammar"}\NormalTok{))}\OperatorTok{;}
+        \KeywordTok{let} \KeywordTok{mut}\NormalTok{ parser }\OperatorTok{=} \PreprocessorTok{Parser::}\NormalTok{new(grammar)}\OperatorTok{;}
+\NormalTok{        parser}\OperatorTok{.}\NormalTok{max\_results(}\DecValTok{1}\NormalTok{)}\OperatorTok{;}
+        \ControlFlowTok{for}\NormalTok{ (sentence}\OperatorTok{,}\NormalTok{ reply) }\KeywordTok{in}\NormalTok{ inbox }\OperatorTok{\{}
+            \KeywordTok{let}\NormalTok{ best }\OperatorTok{=}\NormalTok{ parser}\OperatorTok{.}\NormalTok{parse(}\OperatorTok{\&}\NormalTok{sentence)}\OperatorTok{.}\NormalTok{into\_iter()}\OperatorTok{.}\NormalTok{next()}\OperatorTok{.}\NormalTok{map(}\OperatorTok{|}\NormalTok{r}\OperatorTok{|}\NormalTok{ (r}\OperatorTok{.}\NormalTok{kif}\OperatorTok{,}\NormalTok{ r}\OperatorTok{.}\NormalTok{score))}\OperatorTok{;}
+            \KeywordTok{let}\NormalTok{ \_ }\OperatorTok{=}\NormalTok{ reply}\OperatorTok{.}\NormalTok{send(best)}\OperatorTok{;}
+        \OperatorTok{\}}
+    \OperatorTok{\}}\NormalTok{)}\OperatorTok{;}
+\NormalTok{    jobs}
+\OperatorTok{\}}
+
+\CommentTok{// use: let worker = spawn\_worker("sumo.grammar".into());}
+\CommentTok{//      let (reply, answer) = mpsc::channel();}
+\CommentTok{//      worker.send(("John walks to a store.".into(), reply)).unwrap();}
+\CommentTok{//      let best = answer.recv().unwrap();   // Some((kif, score))}
+\end{Highlighting}
+\end{Shaded}
+
+For prover calls off the parsing thread, send \texttt{sigma.\allowbreak{}settings(\allowbreak{})} (a \texttt{Sigma\allowbreak{}Settings}) and call \texttt{open(\allowbreak{})} there. Prover calls are process-bound, so several may run at once, each on its own \texttt{Sigma\allowbreak{}Rs} (each has its own work directory).
+
+\subsection{Command-line integration}
+
+From a non-Rust host, run the binary as a subprocess. \texttt{nl2kif\ translate\ sumo.\allowbreak{}grammar\ -\/-no-transcript\ -\/-no-frontier\ -\/-log\ /\allowbreak{}dev/\allowbreak{}null} reads one sentence per line on stdin and prints the sentence, then \texttt{=\textgreater{}\ KIF\ \ \ {[}\allowbreak{}score\ S{]}} per reading; \texttt{-\/-kif-out\ FILE} writes a \texttt{.\allowbreak{}kif} file with each sentence as a comment. One note line (\texttt{Process\allowbreak{}Types:\allowbreak{}\ .\allowbreak{}.\allowbreak{}.\allowbreak{}}) goes to stderr at start. Each module also has its own CLI, named as in Java (\texttt{nl2kif\ Parser\ -p\ sumo.\allowbreak{}grammar\ ".\allowbreak{}.\allowbreak{}.\allowbreak{}"}, \texttt{nl2kif\ Questions\ .\allowbreak{}.\allowbreak{}.\allowbreak{}}, \texttt{nl2kif\ Main\ status\ .\allowbreak{}.\allowbreak{}.\allowbreak{}}); \texttt{nl2kif\ Module\ -h} lists its options. Command lines, output and exit codes are those of the Java program, so scripts written for one run the other.

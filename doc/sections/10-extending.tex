@@ -1,0 +1,153 @@
+% Extending, testing, performance and limits
+% Generated from the NL2KIF-rs Developer's Manual.
+
+\section{Extending, testing, performance and limits}
+
+\subsection{Adding vocabulary and wordings}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Goal
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Do this
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Rebuild?
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A new phrase for an existing term & \texttt{(\allowbreak{}term\allowbreak{}Format\ English\allowbreak{}Language\ Automobile\ "motor\ car")} in \texttt{data/\allowbreak{}extra-terms.\allowbreak{}kif} & Grammar only (\texttt{.\allowbreak{}/\allowbreak{}build.\allowbreak{}sh\ -\/-grammar}), or at run time with \texttt{translate\ -t\ FILE} / \texttt{Grammar:\allowbreak{}:\allowbreak{}add\_\allowbreak{}all} \\
+A new wording of a relation & \texttt{(\allowbreak{}format\ English\allowbreak{}Language\ possesses\ "\%1\ \%n\{doesn\textquotesingle{}t\}\ \&\%own\%p\{s\}\ \%2")} in \texttt{data/\allowbreak{}extra-formats.\allowbreak{}kif} & Same \\
+Prefer one sense of a phrase & \texttt{PHRASE,\allowbreak{}SYMBOL,\allowbreak{}PRIOR} in \texttt{data/\allowbreak{}word-preferences.\allowbreak{}csv} & No (applied at load) \\
+Restrict a verb's case roles & A row in \texttt{data/\allowbreak{}Process\allowbreak{}Types.\allowbreak{}csv} & No (loaded at start) \\
+A new sentence construction (a connective, a fixed pattern) & Code in \texttt{src/\allowbreak{}parser/\allowbreak{}}: a nonterminal in the span chain (4.2, \texttt{sentence.\allowbreak{}rs}) or a pre-pass in \texttt{parse0} like \texttt{modal\_\allowbreak{}readings} (\texttt{modal.\allowbreak{}rs}) & \texttt{cargo\ build\ -\/-release} \\
+\end{longtable}
+
+Check a candidate wording with \texttt{nl2kif\ Main\ alt-formats\ GRAMMAR\ CANDIDATES.\allowbreak{}kif\ REPORT.\allowbreak{}tsv}: it renders statements from the template, parses them back, and reports conflicts with existing templates. The data files are shared with the Java program; a change to them needs no port.
+
+\subsection{Hooks for custom behaviour}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Another language model:} implement \texttt{Llm\allowbreak{}Client} (\texttt{chat}, \texttt{describe}) and pass \texttt{Box:\allowbreak{}:\allowbreak{}new(\allowbreak{}client)} to \texttt{Simplifier:\allowbreak{}:\allowbreak{}new}.
+\item
+  \textbf{Another check on rewrites:} \texttt{Simplifier:\allowbreak{}:\allowbreak{}validator(\allowbreak{}Box:\allowbreak{}:\allowbreak{}new(\allowbreak{}\textbar{}r:\allowbreak{}\ \&Parse\allowbreak{}Result\textbar{}\ problems))}; any non-empty list makes the model try again with the problems as feedback. The closure is \texttt{Fn\allowbreak{}Mut} and may capture a \texttt{Sigma\allowbreak{}Rs} by move.
+\item
+  \textbf{Another prover:} \texttt{Sigma\allowbreak{}Rs} takes \texttt{backend} (\texttt{native}, \texttt{subprocess} = Vampire, \texttt{eprover}, \texttt{embedded}); for a prover outside sigma-rs, build \texttt{sigma\_\allowbreak{}rs:\allowbreak{}:\allowbreak{}Ask\allowbreak{}Result:\allowbreak{}:\allowbreak{}new(\allowbreak{}answer,\allowbreak{}\ bindings,\allowbreak{}\ transcript,\allowbreak{}\ detail)} from its output and reuse \texttt{answerer}'s logic.
+\item
+  \textbf{Another pronoun policy:} \texttt{Discourse:\allowbreak{}:\allowbreak{}resolve\_\allowbreak{}with(\allowbreak{}.\allowbreak{}.\allowbreak{},\allowbreak{}\ \&mut\ scorer)}.
+\item
+  \textbf{Post-processing:} \texttt{Parse\allowbreak{}Result.\allowbreak{}kif} is plain SUO-KIF text; \texttt{kif\_\allowbreak{}compare:\allowbreak{}:\allowbreak{}parse(\allowbreak{}text)\ -\textgreater{}\ Result\textless{}Term,\allowbreak{}\ String\textgreater{}} gives a tree for structural edits, \texttt{kif\_\allowbreak{}compare:\allowbreak{}:\allowbreak{}str(\allowbreak{}\&term)} prints it back, and \texttt{canonical(\allowbreak{}kif)} gives a normal form.
+\end{itemize}
+
+\subsection{Thread safety}
+
+The Java manual's section 9.3 (``make \texttt{Taxonomy}'s caches concurrent'') has no Rust counterpart to apply: the Rust types state their thread rules, and a program that shares a \texttt{Grammar} across threads does not compile. Section 9.3 above gives the two shapes that do. Lifting the restriction is a design change (\texttt{Arc} for \texttt{Rc}, locks or \texttt{Once\allowbreak{}Lock} for the \texttt{Ref\allowbreak{}Cell} caches), not a two-line fix.
+
+\subsection{Tests}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3016}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.6032}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.0952}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Command
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it checks
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Time
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{.\allowbreak{}/\allowbreak{}run-tests.\allowbreak{}sh\ {[}\allowbreak{}module.\allowbreak{}.\allowbreak{}.\allowbreak{}{]}} & \texttt{cargo\ test}: one file \texttt{tests/\allowbreak{}MODULE.\allowbreak{}rs} per module, one test per CLI option, plus 11 unit tests in the sources (Java order, number formats, regex, budgets); mocks in \texttt{tools/\allowbreak{}} (Python) replace sigma-rs, Vampire, Ollama and the Anthropic API. 160 tests; report in \texttt{target/\allowbreak{}test-report.\allowbreak{}txt} & \textasciitilde1 min \\
+\texttt{nl2kif\ Main\ status\ sumo.\allowbreak{}grammar\ -\/-sigma\ tools/\allowbreak{}mock\_\allowbreak{}sigma.\allowbreak{}py\ -o\ status.\allowbreak{}html} & The 220 language-to-logic test problems in \texttt{tests/\allowbreak{}nl2kif-tests.\allowbreak{}txt} (204 of 214 checked pass with the mock prover); HTML page with the reason for each failure & \textasciitilde1.3 s \\
+\texttt{nl2kif\ Main\ selftest\ sumo.\allowbreak{}grammar} & Every template rendered to English and parsed back (2,340 cases, 2,287 exact) & \textasciitilde6 s \\
+\texttt{tools/\allowbreak{}compare.\allowbreak{}sh\ JAVA\_\allowbreak{}DIR} & Byte-for-byte comparison with a compiled Java NL2KIF: status page, self-test, \texttt{translate} with several option sets (stdout, stderr, log, \texttt{.\allowbreak{}kif} output), \texttt{chat} and the simplifier with mocks, and 2,932 sentences of \texttt{tests/\allowbreak{}data/\allowbreak{}batch-sentences.\allowbreak{}txt} through both parsers (\texttt{tools/\allowbreak{}Parser\allowbreak{}Batch.\allowbreak{}java}). Every line must report 0 differences. & minutes \\
+\texttt{tools/\allowbreak{}benchmark.\allowbreak{}py\ JAVA\_\allowbreak{}DIR} & Speed and memory against the Java program; writes the tables of \texttt{PERFORMANCE.\allowbreak{}md} & minutes \\
+\texttt{.\allowbreak{}/\allowbreak{}build.\allowbreak{}sh\ -\/-test} & Compile, then \texttt{status} with the toy provers & \\
+\end{longtable}
+
+The test file format (\texttt{tests/\allowbreak{}nl2kif-tests.\allowbreak{}txt}) and the transcript format are the Java program's:
+
+\begin{verbatim}
+## category: Examples from the requirements
+## options: --tense ignore
+# note: shown with the next test on the status page
+my wheel is a part of my car
+=> (part MyWheel MyCar)
+!> (part MyCar MyWheel)
++ Adam flew to Scotland last June.
+Where did Adam fly?
+?> Scotland
+\end{verbatim}
+
+\texttt{=\textgreater{}} an acceptable translation (several allowed; \texttt{=\textgreater{}\ (\allowbreak{}none)} expects no reading); \texttt{!\textgreater{}} a known wrong one; \texttt{+} a statement for the next question; \texttt{?\textgreater{}} an acceptable answer. Formulas are compared up to variable names and the order of conjuncts, disjuncts and quantified variables (\texttt{kif\_\allowbreak{}compare:\allowbreak{}:\allowbreak{}equivalent}).
+
+When you change the parser, run \texttt{tools/\allowbreak{}compare.\allowbreak{}sh} against the Java program with the same change, or record the intended differences: the comparison is the port's regression suite.
+
+\subsection{Performance}
+
+Measured by \texttt{tools/\allowbreak{}benchmark.\allowbreak{}py} (median of 5 runs; peak resident memory). Full tables in \texttt{PERFORMANCE.\allowbreak{}md}.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Workload
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Java
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Rust
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Speed-up
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Start and print the version & 0.06 s & 0.002 s & 35× \\
+Load the grammar & 1.10 s, 384 MB & 0.50 s, 133 MB & 2.2× \\
+\texttt{translate}, 232 sentences & 3.87 s, 744 MB & 1.09 s, 141 MB & 3.5× \\
+\texttt{status}, 220 test problems & 3.88 s & 1.30 s & 3.0× \\
+\texttt{selftest}, 2,340 round trips & 10.61 s & 6.10 s & 1.7× \\
+Parser batch, 5,864 parses & 28.44 s & 21.42 s & 1.3× \\
+Build the grammar from SUMO & 3.89 s, 1,082 MB & 2.26 s, 329 MB & 1.7× \\
+\end{longtable}
+
+Per sentence, Rust costs 2.4--3.7 ms from the first sentence on; Java starts at 11.5 ms and falls to 4.1--4.7 ms once its JIT compiler has compiled the parser. The gap is largest for short sessions and smallest on long batches. The Rust program runs on one thread; the JVM uses a second core for compilation and collection, so the CPU-time ratio is 2--7×.
+
+Where the time goes in Rust: the span search (template walks and \texttt{read\_\allowbreak{}term}) dominates. Choices that bought speed without changing output: \texttt{fxhash} for internal tables, \texttt{Rc} sharing of readings instead of cloning, per-thread regex caching, \texttt{JMap}'s iteration order cached until the next insert, and release builds with one codegen unit and link-time optimization.
+
+\subsection{Limits}
+
+\begin{itemize}
+\tightlist
+\item
+  Readings are only as good as SUMO's templates and WordNet's mappings; very general mappings (``give'' → \texttt{Process}) need the ProcessTypes sheet to be overridden.
+\item
+  Not supported: relative clauses (``a woman who reads''), perfect tenses (``has walked''), noun-phrase coordination as a subject (``a book and a pen are \ldots{}''), sentential arguments of \texttt{believes} / \texttt{knows}, ``why'' and ``how many'' questions.
+\item
+  Agreement is accepted, not checked: ``I wants'' and ``every men'' parse.
+\item
+  After a form of ``be'', a verb's \texttt{-ing} form is read as a progressive (``the movie was interesting'' becomes an event).
+\item
+  \texttt{Verdict:\allowbreak{}:\allowbreak{}No\allowbreak{}Contradiction\allowbreak{}Found} means none was found within the time limit, not that the statement is consistent.
+\item
+  One grammar per thread (10.3); \texttt{https} needs the \texttt{curl} program (6.2).
+\item
+  \texttt{jre:\allowbreak{}:\allowbreak{}regex} implements the subset of \texttt{java.\allowbreak{}util.\allowbreak{}regex} NL2KIF uses; a new pattern with an unsupported construct returns \texttt{Err} from \texttt{Regex:\allowbreak{}:\allowbreak{}new} (and panics in \texttt{Regex:\allowbreak{}:\allowbreak{}cached}, which is for the program's own literal patterns).
+\item
+  Output order is deterministic (score, then formula text) and identical to the Java program's.
+\end{itemize}

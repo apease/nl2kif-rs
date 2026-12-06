@@ -16,7 +16,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// The version, printed by --version and written into the .kif output.
-pub const VERSION: &str = "2026-11-29.4 (Frontier model LLM, as the default simplifier; clearer API errors, such as no credits)";
+pub const VERSION: &str = "2026-12-06.1 (developer's manual in doc/)";
 
 //=======================================
 /// Load a grammar under the progress display, and apply the word preferences. Side effect:

@@ -1,0 +1,82 @@
+classDiagram
+  direction LR
+  class LlmClient {
+    <<trait>>
+    +chat(&mut self, &[Message]) Result~String,LlmError~
+    +describe(&self) String
+  }
+  class llm_client {
+    <<module>>
+    +of(spec, Option~&str~, Duration)$ Result~Box~dyn LlmClient~,String~
+    +strip_thinking(&str)$ String
+  }
+  class Http {
+    Ollama or OpenAI API
+  }
+  class Command
+  class FrontierLlm {
+    +new(model, url, Duration, key)$ FrontierLlm
+    +send(&mut self, &[Message], usize) Result
+    +last_budget(&self) Option~&Budget~
+  }
+  class Budgeted {
+    +new(FrontierLlm, Option~Box~dyn LlmClient~~)$ Budgeted
+  }
+  class Simplifier {
+    +new(Box~dyn LlmClient~, prompt)$ Simplifier
+    +mode(self, Mode) Simplifier
+    +max_attempts(self, usize) Simplifier
+    +validator(self, Validator) Simplifier
+    +process(&mut self, &mut Parser, &str) Outcome
+  }
+  class SigmaRs {
+    +new(exe, &[String], Option~&str~, u64)$ Result~SigmaRs,String~
+    +validate(&self, kif) Validation
+    +check_consistency(&self, kif, note) Consistency
+    +load(&self, &Path) Output
+    +ask(&self, conj, u64, &[PathBuf]) AskResult
+    +settings(&self) SigmaSettings
+    +version(&self) Option~String~
+  }
+  class SigmaSettings {
+    <<Send + Clone>>
+    +open(&self) Result~SigmaRs,String~
+  }
+  class VampireQa {
+    +configure(&mut SigmaRs, ..., ParserTypes)$ bool
+    +ask(&self, &SigmaRs, conj, u64, &[PathBuf]) QaResult
+  }
+  class questions {
+    <<module>>
+    +looks_like_question(&str)$ bool
+    +rewrite(&str)$ Rewrite
+    +readings(&mut Parser, &Rewrite, usize)$ Vec~Reading~
+    +conjecture(&Parser, &Rewrite, kif)$ String
+  }
+  class answerer {
+    <<module>>
+    +asks(&Parser, &Rewrite, &[Reading])$ Vec~Ask~
+    +write_facts(&Path, &[(String,String)])$ Result
+    +answer(&SigmaRs, &Rewrite, &[Ask], facts, file, u64, log)$ Answer
+  }
+  class Discourse {
+    +new(Rc~Grammar~)$ Discourse
+    +resolve(&mut self, &str, &mut Parser, tense) Option~Rewrite~
+    +add(&mut self, ...) Option~usize~
+    +apply_possessives(&self, kif, &[Resolution]) Option~String~
+  }
+  LlmClient <|.. Http
+  LlmClient <|.. Command
+  LlmClient <|.. FrontierLlm
+  LlmClient <|.. Budgeted
+  Budgeted *-- FrontierLlm
+  Budgeted o-- LlmClient : local fallback
+  llm_client ..> LlmClient : builds
+  Simplifier *-- LlmClient : Box~dyn~
+  Simplifier ..> Parser : borrowed per call
+  SigmaRs o-- VampireQa : Option
+  SigmaRs ..> SigmaSettings : settings()
+  answerer ..> SigmaRs
+  answerer ..> questions
+  questions ..> Parser
+  Discourse ..> Parser

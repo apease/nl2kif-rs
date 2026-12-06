@@ -1,0 +1,90 @@
+classDiagram
+  direction LR
+  class Parser {
+    -g Rc~Grammar~
+    -process_types Option~Rc~ProcessTypes~~
+    -toks Vec~String~
+    -low Rc~Vec~String~~
+    -memo Memo
+    +new(Rc~Grammar~)$ Parser
+    +allow_unknown_terms(&mut self, bool) &mut Parser
+    +max_results(&mut self, usize) &mut Parser
+    +max_function_depth(&mut self, usize) &mut Parser
+    +tense_mode(&mut self, TenseMode) &mut Parser
+    +clock(&mut self, Option~LocalDateTime~) &mut Parser
+    +process_types(&mut self, Option~Rc~ProcessTypes~~) &mut Parser
+    +named_individuals(&mut self, bool) &mut Parser
+    +parse(&mut self, &str) Vec~ParseResult~
+    +translate(&mut self, &str) Option~String~
+    +rejections(&self) Vec~String~
+    +unknown_words(&self) Vec~String~
+    +dropped_terms(&self) Vec~String~
+    +types(&self) ParserTypes
+  }
+  class ParseResult {
+    +kif String
+    +score f64
+    +unknown_terms Vec~String~
+    +heads Rc~JMap~String,String~~
+  }
+  class TenseMode {
+    <<enumeration>>
+    Ignore
+    Now
+    Clock
+  }
+  class Memo {
+    <<crate>>
+    sem HashMap~(u8,usize,usize),Rc~Vec~Sem~~~
+    reading HashMap~(usize,usize,usize,bool),Rc~Vec~Reading~~~
+    term HashMap~(usize,usize,usize),Rc~Vec~TermP~~~
+  }
+  class BoxData {
+    <<crate>>
+    refs Vec~Rc~Ref~~
+    conds Vec~Cond~
+  }
+  class Ref {
+    <<crate>>
+    var String
+    cls Option~String~
+    quant Quant
+    definite bool
+  }
+  class Cond {
+    <<enumeration, crate>>
+    Atom(String)
+    Not(Bx)
+    Imp(Bx, Bx)
+    Or(Bx, Bx)
+    Few(RefP, Bx)
+    HoldsDuring(String, Bx)
+  }
+  class Quant {
+    <<enumeration, crate>>
+    Def
+    Exists
+    Some
+    Every
+    No
+    Few
+  }
+  class ProcessTypes {
+    +load(&Path)$ Result~ProcessTypes,String~
+    +rows_of(process) Vec~Rc~Row~~
+    +governing(process, &Taxonomy) Option~String~
+  }
+  class ParserTypes {
+    +domain(relation, arg) Option~String~
+    +is_subclass(sub, sup) bool
+  }
+  Parser --> Grammar : Rc
+  Parser --> ProcessTypes : Option~Rc~
+  Parser *-- Memo : per call
+  Parser ..> ParseResult : returns
+  Parser ..> ParserTypes : types()
+  Parser ..> BoxData : builds DRS
+  BoxData *-- Ref
+  BoxData *-- Cond
+  Ref --> Quant
+  Cond --> BoxData : Bx = Rc~BoxData~

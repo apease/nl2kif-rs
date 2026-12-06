@@ -1,0 +1,41 @@
+% Differences from the Java implementation
+% Generated from the NL2KIF-rs Developer's Manual.
+
+\section{Differences from the Java implementation}
+
+Behaviour and output are the same; the differences are in the programming interface.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1167}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Topic
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Java (\texttt{englishtokif})
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Rust (\texttt{nl2kif} crate)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Visibility & Public: \texttt{Grammar}, \texttt{Parser}, \texttt{Process\allowbreak{}Types}, \texttt{Simplifier}, \texttt{Llm\allowbreak{}Client}, \texttt{Sigma\allowbreak{}Rs} and building blocks; the rest package-private & Every module \texttt{pub}; question answering, discourse, frontier and output writers usable directly \\
+Names & \texttt{Parser.\allowbreak{}Result}, \texttt{add\allowbreak{}Template}, \texttt{Tense\allowbreak{}Mode.\allowbreak{}NOW} & \texttt{Parse\allowbreak{}Result}, \texttt{add\_\allowbreak{}template}, \texttt{Tense\allowbreak{}Mode:\allowbreak{}:\allowbreak{}Now} (snake\_case functions, CamelCase variants) \\
+Errors & \texttt{IOException} from loaders; \texttt{Illegal\allowbreak{}Argument\allowbreak{}Exception} for bad specs & \texttt{Result\textless{}T,\allowbreak{}\ String\textgreater{}}; result structs for process failures \\
+Absent values & \texttt{null} & \texttt{Option} \\
+Sharing & Object references; \texttt{Grammar} passed by reference & \texttt{Rc\textless{}Grammar\textgreater{}}; \texttt{Rc} inside readings and results \\
+Threads & Documented: not thread-safe; a two-line fix shares a grammar & Enforced: core types are \texttt{!Send}; \texttt{Sigma\allowbreak{}Settings} moves sigma-rs configuration across threads \\
+Simplifier & Owns the \texttt{Parser} & Borrows \texttt{\&mut\ Parser} per \texttt{process} call \\
+\texttt{Llm\allowbreak{}Client:\allowbreak{}:\allowbreak{}chat} & \texttt{List\textless{}Message\textgreater{}}, throws \texttt{IOException} & \texttt{\&mut\ self,\allowbreak{}\ \&{[}\allowbreak{}Message{]}}, returns \texttt{Result\textless{}String,\allowbreak{}\ Llm\allowbreak{}Error\textgreater{}} \\
+Frontier notices & To a given \texttt{Print\allowbreak{}Stream} & To stderr \\
+Memo keys & Strings (\texttt{"S\ i:\allowbreak{}j"}) & Tuples (\texttt{(\allowbreak{}0,\allowbreak{}\ i,\allowbreak{}\ j)}) in typed tables \\
+Regular expressions & \texttt{java.\allowbreak{}util.\allowbreak{}regex} & \texttt{jre:\allowbreak{}:\allowbreak{}regex}, the same semantics \\
+Map order & \texttt{Hash\allowbreak{}Map} / \texttt{Linked\allowbreak{}Hash\allowbreak{}Map} & \texttt{jre:\allowbreak{}:\allowbreak{}jmap:\allowbreak{}:\allowbreak{}JMap:\allowbreak{}:\allowbreak{}hashed} / \texttt{linked} \\
+HTTPS & \texttt{java.\allowbreak{}net.\allowbreak{}http} & \texttt{curl} subprocess \\
+Memory, speed & \textasciitilde150 MB live heap, ≥200 MB \texttt{-Xmx}; JIT warm-up & 133 MB; constant 2.4--3.7 ms per sentence \\
+Grammar file, data, CLI & --- & Identical; either program reads the other's \texttt{sumo.\allowbreak{}grammar} \\
+\end{longtable}
+
+Module map (Java class → Rust module): \texttt{Grammar} → \texttt{grammar}, \texttt{Parser} → \texttt{parser} (folder), \texttt{Taxonomy} → \texttt{taxonomy}, \texttt{Template} → \texttt{template}, \texttt{Kif\allowbreak{}Reader} → \texttt{kif\_\allowbreak{}reader}, \texttt{Word\allowbreak{}Net} → \texttt{word\_\allowbreak{}net}, \texttt{Tokenizer} → \texttt{tokenizer}, \texttt{Process\allowbreak{}Types} → \texttt{process\_\allowbreak{}types}, \texttt{Simplifier} → \texttt{simplifier}, \texttt{Llm\allowbreak{}Client} → \texttt{llm\_\allowbreak{}client}, \texttt{Frontier} → \texttt{frontier}, \texttt{Sigma\allowbreak{}Rs} → \texttt{sigma\_\allowbreak{}rs}, \texttt{Vampire\allowbreak{}Qa} → \texttt{vampire\_\allowbreak{}qa}, \texttt{Questions} → \texttt{questions}, \texttt{Answerer} → \texttt{answerer}, \texttt{Discourse} → \texttt{discourse}, \texttt{Main} → \texttt{main\_\allowbreak{}cmd}, and so on: one module per class, named in snake\_case. \texttt{Json} became \texttt{json}; \texttt{http} replaces \texttt{java.\allowbreak{}net.\allowbreak{}http}, and \texttt{sigma\_\allowbreak{}rs:\allowbreak{}:\allowbreak{}run\_\allowbreak{}process} replaces \texttt{Process\allowbreak{}Builder} with its time limit.

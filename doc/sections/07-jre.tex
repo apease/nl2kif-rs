@@ -1,0 +1,38 @@
+% Java compatibility layer (src/jre)
+% Generated from the NL2KIF-rs Developer's Manual.
+
+\section{Java compatibility layer (src/jre)}
+
+The port's contract is byte-identical output, so every place where the Java library's behaviour reaches the output is reproduced in \texttt{src/\allowbreak{}jre/\allowbreak{}} (2,700 lines). Use these types when you extend the crate and the change can show in output; otherwise plain \texttt{std} is fine.
+
+\begin{figure}[p]
+\centering
+\rotatebox{90}{\includegraphics[width=0.84\textheight,height=\linewidth,keepaspectratio]{figures/class-jre}}
+\caption{UML class diagram: the Java compatibility layer \texttt{src/\allowbreak{}jre}.}\label{fig:class-jre}
+\end{figure}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.0952}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4762}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4286}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Module
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Reproduces
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Why it matters
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{jmap} & \texttt{java.\allowbreak{}util.\allowbreak{}Hash\allowbreak{}Map}/\texttt{Hash\allowbreak{}Set} iteration order (bucket by \texttt{hash\allowbreak{}Code} spread as \texttt{h\ \^{}\ (\allowbreak{}h\ \textgreater{}\textgreater{}\textgreater{}\ 16)}, capacity doubling at 3/4 load, insertion order within a bucket) and \texttt{Linked\allowbreak{}Hash\allowbreak{}Map} order (\texttt{linked(\allowbreak{})}) & Grammar file order, edge order of the state graph, tie order of readings with equal scores and formulas, discourse output. Lookups go through a Rust hash map; the order is kept beside it. \\
+\texttt{jfmt} & \texttt{Double.\allowbreak{}to\allowbreak{}String} (shortest digits, at least one after the point, scientific below 10\^{}-3 and from 10\^{}7) and \texttt{String.\allowbreak{}format(\allowbreak{}"\%.\allowbreak{}Nf")} (half-up on the exact binary value) & Scores and priors printed in logs, the grammar file and test reports. \\
+\texttt{regex} & \texttt{java.\allowbreak{}util.\allowbreak{}regex} syntax and leftmost-backtracking semantics, including \texttt{(\allowbreak{}?i)} (ASCII), \texttt{(\allowbreak{}?s)}, \texttt{(\allowbreak{}?m)}, lookaround, back references, \texttt{\$} before a final line terminator, \texttt{String.\allowbreak{}split} dropping trailing empty strings & The parser's pre-passes and the sigma-rs output parsers were written against Java's rules; Rust's \texttt{regex} crate is leftmost-first without backtracking and gives different groups. Compiled patterns are cached per thread (\texttt{Regex:\allowbreak{}:\allowbreak{}cached}). Positions are byte offsets. \\
+\texttt{jstr} & \texttt{String.\allowbreak{}trim} (characters ≤ U+0020), \texttt{strip}, \texttt{is\allowbreak{}Blank}, \texttt{Character.\allowbreak{}is\allowbreak{}Letter} etc., substring by character index & Tokenizer and template expansion on non-ASCII text. \\
+\texttt{time} & \texttt{Local\allowbreak{}Date\allowbreak{}Time}, \texttt{Temporal\allowbreak{}Adjusters.\allowbreak{}previous/\allowbreak{}next}, the C library's local time & Time phrases (``last Monday'') and \texttt{Tense\allowbreak{}Mode:\allowbreak{}:\allowbreak{}Clock}. \\
+\texttt{fxhash} & Nothing from Java: a fast deterministic hash for internal tables & Several times cheaper than SipHash on the short strings looked up; its order is never output. \\
+\end{longtable}
+
+Rules for contributors: a map whose iteration order can reach output is a \texttt{JMap} (hashed when Java used \texttt{Hash\allowbreak{}Map}, linked for \texttt{Linked\allowbreak{}Hash\allowbreak{}Map}, \texttt{BTree\allowbreak{}Map} for \texttt{Tree\allowbreak{}Map}); a float that is printed goes through \texttt{jfmt}; a pattern copied from Java runs through \texttt{jre:\allowbreak{}:\allowbreak{}regex}. \texttt{tools/\allowbreak{}compare.\allowbreak{}sh} (section 10) catches a violation as a diff against the Java program.

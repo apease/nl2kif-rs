@@ -128,7 +128,7 @@ measurements above):
 | Comparison | Result |
 |---|---|
 | `build`: the grammar file from SUMO and the project's `.kif` files | byte-for-byte the same (12.5 MB) |
-| `status` on the 220 test problems, with the mock sigma-rs and Vampire | the same page (205 pass), apart from the timings |
+| `status` on the 220 test problems, with the mock sigma-rs and Vampire | the same page (204 pass), apart from the timings |
 | `selftest`: 2,340 template round trips | the same 2,341 lines (2,287 pass) |
 | Parser batch: 2,932 sentences, plain and with the ProcessTypes sheet and `--tense now` | the same 5,864 sets of readings, scores to 3 decimals, rejections and unknown words |
 | `translate` of the 232 test sentences, with `-n 3 --tense now`, `--validate --check-consistency` (mock sigma-rs), `--kif-out`, and `--tense clock --named-individuals --strict` | the same standard output, standard error, log and `.kif` file |

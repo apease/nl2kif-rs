@@ -1,0 +1,143 @@
+% The grammar
+% Generated from the NL2KIF-rs Developer's Manual.
+
+\section{The grammar}
+
+The grammar is a deterministic word graph (a trie) compiled from every SUMO \texttt{format} template, plus a lexicon of term phrases and SUMO's taxonomy. The full SUMO build has 1,828 templates, 11,470 states, 162,285 term phrases and 58,115 typed terms. The graph covers only relation and function templates; copulas, events, connectives and time phrases are coded in the parser (section 4). Section 3.6 places the whole among grammar formalisms.
+
+\subsection{Template syntax}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Markup
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Example source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Expanded (positive / negated)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{\%N} & Argument N (a noun-phrase slot) & \texttt{\%1\ is\ \%n\ a\ \&\%part\ of\ \%2} & \texttt{{[}\allowbreak{}\%1,\allowbreak{}\ is,\allowbreak{}\ a,\allowbreak{}\ part,\allowbreak{}\ of,\allowbreak{}\ \%2{]}} / \texttt{{[}\allowbreak{}\%1,\allowbreak{}\ is,\allowbreak{}\ not,\allowbreak{}\ a,\allowbreak{}\ part,\allowbreak{}\ of,\allowbreak{}\ \%2{]}} \\
+\texttt{\%n} & \texttt{not}, negated form only & (above) & \\
+\texttt{\%n\{w\}} / \texttt{\%p\{w\}} & Words for the negated / positive form only & \texttt{\%1\ \%p\{wants\}\%n\{doesn\textquotesingle{}t\ want\}\ \%2} & \texttt{{[}\allowbreak{}\%1,\allowbreak{}\ wants,\allowbreak{}\ \%2{]}} / \texttt{{[}\allowbreak{}\%1,\allowbreak{}\ doesn\textquotesingle{}t,\allowbreak{}\ want,\allowbreak{}\ \%2{]}} \\
+\texttt{\&\%} & Link marker before a SUMO term; dropped from the words & \texttt{\&\%part} & \texttt{part} \\
+\texttt{\%*N{[}\allowbreak{}delim{]}} & A list of arguments from N on & \texttt{\%*1{[}\allowbreak{},\allowbreak{}{]}} & list slot \texttt{\%*1\textbackslash{}\textbar{},\allowbreak{}} \\
+\texttt{\%N(\allowbreak{}s)}, \texttt{w\%p\{s\}} & Optional / polarity suffix glued to the previous word & \texttt{\&\%own\%p\{s\}} & \texttt{owns} / \texttt{own} \\
+\texttt{\%qp\{.\allowbreak{}.\allowbreak{}.\allowbreak{}\}}, \texttt{\%qn\{.\allowbreak{}.\allowbreak{}.\allowbreak{}\}} & Question markup; templates whose question asks for an argument are rejected & & \\
+\end{longtable}
+
+\texttt{Template:\allowbreak{}:\allowbreak{}expand(\allowbreak{}negated)\ -\textgreater{}\ Vec\textless{}Element\textgreater{}} gives the element path; \texttt{Element:\allowbreak{}:\allowbreak{}label(\allowbreak{})} is the edge label. A form is added to the graph only if \texttt{grammar:\allowbreak{}:\allowbreak{}usable(\allowbreak{}\&template,\allowbreak{}\ negated)}: functions have no negated form, and a form whose words are only its arguments (\texttt{"\%1\ \%2"}) is kept only for functions.
+
+\subsection{The state graph}
+
+\texttt{Grammar:\allowbreak{}:\allowbreak{}add\_\allowbreak{}template} inserts each usable form as a path from \texttt{root(\allowbreak{})}, one edge per element label, sharing prefixes. States live in \texttt{Grammar.\allowbreak{}states:\allowbreak{}\ Vec\textless{}State\textgreater{}}; \texttt{State.\allowbreak{}edges} maps a label to the next state's index. The end state gets an \texttt{Rc\textless{}Accept\textgreater{}} (relation, negated, arity, source, wordless). Two relations with the same wording share the accepting state; argument types decide between them at parse time. Below is the graph \texttt{nl2kif\ build} produces for five templates:
+
+\begin{verbatim}
+(format EnglishLanguage part         "%1 is %n a &%part of %2")
+(format EnglishLanguage temporalPart "%1 is %n a &%part of %2")
+(format EnglishLanguage orientation  "%1 is %n %3 to %2")
+(format EnglishLanguage possesses    "%1 %p{owns}%n{doesn't own} %2")
+(format EnglishLanguage MeasureFn    "%1 %2")
+\end{verbatim}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth,height=0.8\textheight,keepaspectratio]{figures/state-grammar-graph}
+\caption{State transition graph compiled from five templates (\texttt{nl2kif Grammar -d}).}\label{fig:state-grammar-graph}
+\end{figure}
+
+Reading the diagram:
+
+\begin{itemize}
+\tightlist
+\item
+  An edge labelled \texttt{\%N} consumes one or more tokens that read as a term (\texttt{Parser:\allowbreak{}:\allowbreak{}read\_\allowbreak{}term}, which may recurse into function templates such as \texttt{Measure\allowbreak{}Fn}, up to \texttt{max\_\allowbreak{}function\_\allowbreak{}depth}, default 3).
+\item
+  A word edge consumes one token, or more for tense variants (3.3).
+\item
+  The negated and positive forms are separate paths; \texttt{Accept.\allowbreak{}negated} wraps the atom in \texttt{(\allowbreak{}not\ .\allowbreak{}.\allowbreak{}.\allowbreak{})}.
+\item
+  \texttt{State.\allowbreak{}reaches\_\allowbreak{}function} / \texttt{reaches\_\allowbreak{}relation} (set by \texttt{Grammar:\allowbreak{}:\allowbreak{}compute\_\allowbreak{}reach}) prune walks that cannot end in the kind of accept wanted.
+\end{itemize}
+
+\texttt{nl2kif\ Grammar\ -d\ GRAMMAR} prints any grammar's graph in this form.
+
+\subsection{Word edges and tense}
+
+Template words are written in the present tense (\texttt{is}, \texttt{owns}, \texttt{doesn\textquotesingle{}t}). \texttt{Parser:\allowbreak{}:\allowbreak{}word\_\allowbreak{}matches(\allowbreak{}label,\allowbreak{}\ pos,\allowbreak{}\ end,\allowbreak{}\ tense)\ -\textgreater{}\ Vec\textless{}(\allowbreak{}usize,\allowbreak{}\ f64,\allowbreak{}\ i32)\textgreater{}} lets one word edge match tense variants; each match is (end position, score, new tense). The tense is an \texttt{i32} bitmask carried along the walk: time bits \texttt{PRESENT\ =\ 1}, \texttt{PAST\ =\ 2}, \texttt{FUTURE\ =\ 3} (mutually exclusive) plus flags \texttt{PROGRESSIVE\ =\ 4} and \texttt{PENDING\_\allowbreak{}ING\ =\ 8}. \texttt{PENDING\_\allowbreak{}ING} means the walk owes an \texttt{-ing} form: the next word edge must match a verb's \texttt{-ing}, which clears the flag. A path is accepted only with the flag clear.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth,height=0.8\textheight,keepaspectratio]{figures/state-tense}
+\caption{Tense state machine of template word edges (\texttt{Parser:\allowbreak{}:\allowbreak{}word\_\allowbreak{}matches}, \texttt{merge\_\allowbreak{}tense}).}\label{fig:state-tense}
+\end{figure}
+
+\texttt{parser:\allowbreak{}:\allowbreak{}terms:\allowbreak{}:\allowbreak{}merge\_\allowbreak{}tense(\allowbreak{}old,\allowbreak{}\ found)\ -\textgreater{}\ i32} returns -1 (path dies) when two words name different times (``was \ldots{} will''); otherwise it keeps the first time found, ORs \texttt{PROGRESSIVE}, and takes \texttt{PENDING\_\allowbreak{}ING} from the new match. A multi-token match scores 1 per token consumed. The walk's final tense goes to \texttt{Parser:\allowbreak{}:\allowbreak{}finish} (4.3), which adds \texttt{(\allowbreak{}earlier\ (\allowbreak{}When\allowbreak{}Fn\ ?E)\ Now)} and the like when the \texttt{Tense\allowbreak{}Mode} is \texttt{Now} or \texttt{Clock}.
+
+\subsection{Lexicon, WordNet and priors}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{term\allowbreak{}Format} phrases and phrases generated from symbol names (\texttt{Grammar:\allowbreak{}:\allowbreak{}add\_\allowbreak{}default\_\allowbreak{}phrases}: \texttt{Positional\allowbreak{}Attribute} → ``positional attribute'', prior 0.5) fill the lexicon. Lookup is by \texttt{tokenizer:\allowbreak{}:\allowbreak{}key} (lower case, single spaces) through \texttt{Grammar:\allowbreak{}:\allowbreak{}lookup\_\allowbreak{}term(\allowbreak{}key)\ -\textgreater{}\ \&{[}\allowbreak{}String{]}}.
+\item
+  WordNet mapping lines (\texttt{word\_\allowbreak{}net:\allowbreak{}:\allowbreak{}load}) add \texttt{Wn\allowbreak{}Sense}s per part of speech (\texttt{\textquotesingle{}n\textquotesingle{}}, \texttt{\textquotesingle{}v\textquotesingle{}}, \texttt{\textquotesingle{}a\textquotesingle{}}, \texttt{\textquotesingle{}r\textquotesingle{}}) with a frequency prior and a mapping mark (\texttt{=} equivalent, \texttt{+} subsumed, \texttt{@} instance, \texttt{:\allowbreak{}}/\texttt{{[}\allowbreak{}}/\texttt{{]}} complement, usually skipped: \texttt{Wn\allowbreak{}Sense:\allowbreak{}:\allowbreak{}complement(\allowbreak{})}). Verb senses also carry WordNet's verb frames as a bit set in \texttt{frames:\allowbreak{}\ u64}.
+\item
+  Irregular forms (\texttt{exception\_\allowbreak{}bases(\allowbreak{}\textquotesingle{}v\textquotesingle{},\allowbreak{}\ "went")} → \texttt{{[}\allowbreak{}"go"{]}}), first names with gender, and stopwords (\texttt{grammar:\allowbreak{}:\allowbreak{}STOPWORDS}) come from the same directory.
+\item
+  \texttt{data/\allowbreak{}word-preferences.\allowbreak{}csv} (PHRASE,SYMBOL,PRIOR) is applied by \texttt{main\_\allowbreak{}cmd:\allowbreak{}:\allowbreak{}load\_\allowbreak{}grammar} through \texttt{Grammar:\allowbreak{}:\allowbreak{}prefer\_\allowbreak{}term} to put a symbol first for a phrase. \texttt{Grammar:\allowbreak{}:\allowbreak{}load} alone does not apply it.
+\end{itemize}
+
+\subsection{File format}
+
+\texttt{sumo.\allowbreak{}grammar} is UTF-8, tab-separated, one record per line. The first line is \texttt{SUMO-GRAMMAR\textbackslash{}t1}. Record kinds (count in the SUMO build): \texttt{TERM} (185,283 lexicon entries with priors), \texttt{WORDNET} (51,528 senses), \texttt{INSTANCE}, \texttt{SUBCLASS}, \texttt{SUBATTRIBUTE}, \texttt{SUBRELATION}, \texttt{DOMAIN}, \texttt{DOMAINSUB}, \texttt{RANGE}, \texttt{RANGESUB} (taxonomy), \texttt{TEMPLATE} (1,828), \texttt{STATE} (11,470), \texttt{EDGE}, \texttt{ACCEPT}, \texttt{EXCEPTION} (irregular forms), \texttt{NAME} (first names), \texttt{KBOPTION} (build options, the SUMO directory) and \texttt{KBFILE} (role, file, CRC of each knowledge-base file; used by \texttt{kb-check} and \texttt{sigma\_\allowbreak{}sync}). Treat it as opaque: write it with \texttt{Grammar:\allowbreak{}:\allowbreak{}save} or \texttt{nl2kif\ build}, read it with \texttt{Grammar:\allowbreak{}:\allowbreak{}load}. The Rust and Java builds write byte-identical files, so either program reads the other's grammar.
+
+\subsection{Grammar class}
+
+NL2KIF's grammar is a weighted, lexicalized, context-free semantic grammar, parsed by memoized top-down search over token spans: a chart parser with beam pruning. It is not LR(k) and not a unification grammar such as HPSG. The port changes nothing here; the Rust parser is the same algorithm, function for function.
+
+Each \texttt{format} template is a rule whose right-hand side mixes literal words and typed argument slots:
+
+\begin{verbatim}
+part → NP "is" "a" "part" "of" NP
+\end{verbatim}
+
+The template graph (3.2) is these rules with shared prefixes. Each slot is a recursive noun-phrase parse (\texttt{read\_\allowbreak{}term}), which may contain function templates up to \texttt{max\_\allowbreak{}function\_\allowbreak{}depth}. The parser adds a hand-coded sentence grammar over the same spans: ``if \ldots{} then'', ``or'', ``and'', time phrases, the copula and event clauses (4.2). Structurally the whole is context-free: nonterminals over spans, combined by rules.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2540}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.0952}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.6508}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Formalism
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fits?
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Why
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+LR, LR(k), LALR & No & LR needs a deterministic shift-reduce table and yields one parse. NL2KIF keeps ambiguity on purpose: every split point of every slot is tried, up to \texttt{BEAM\ =\ 8} readings per span are kept, and readings are ranked by score, not rejected. \\
+HPSG, LFG and other unification grammars & No & No typed feature structures, no unification, no lexical sign hierarchy. \\
+Weighted CFG & Yes & Readings carry additive scores: word matches, lexicon priors, taxonomy fit (4.4). The scores are heuristic, not probabilities. \\
+Attribute grammar (restricted) & Partly & Two finite features ride along a parse: the tense bitmask (3.3) and argument types checked against SUMO's taxonomy, mostly as soft score terms. Both have finitely many values, so they could be compiled into nonterminals: the grammar stays context-free. \\
+Semantic grammar / controlled natural language & Yes & The rules are domain relations, not syntactic categories, and each reading carries its meaning: a discourse representation structure (DRS) rendered to SUO-KIF at the end (4.5). \\
+\end{longtable}
+
+Not everything is grammar. Pre-passes rewrite some sentences with regular expressions before span parsing: appositions (``John, a carpenter, \ldots{}''), possessive and kinship phrasings (``John's mother is Mary''), and modal frames (\texttt{parse} and \texttt{parse0}, 4.1). These patterns are Java regular expressions run by \texttt{jre:\allowbreak{}:\allowbreak{}regex} (section 7).
+
+Closest relatives: controlled-natural-language parsers such as Attempto Controlled English (ACE), whose definite clause grammar (DCG) also maps to DRSs. NL2KIF's rules are not hand-written: they are SUMO's own English generation templates, run in reverse.
+
+Cost. Worst case it is that of a CKY-style chart parser over the same rules, polynomial in sentence length; a template with k slots over a span of m tokens can try $O(m^k)$ splits. Pruning keeps it small: \texttt{can\_\allowbreak{}follow} stops a walk the next token cannot continue, \texttt{reaches\_\allowbreak{}relation} / \texttt{reaches\_\allowbreak{}function} prune dead branches, and each span is computed once per call (\texttt{Memo}). Typical sentences of 5--15 tokens parse in 2--4 ms.

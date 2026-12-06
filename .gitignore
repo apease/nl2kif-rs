@@ -6,3 +6,9 @@ translation.log
 nl2kif-rs.zip
 *.kif.tmp
 sumo-dev.grammar
+# the LaTeX build files of the manual
+doc/*.aux
+doc/*.log
+doc/*.out
+doc/*.toc
+doc/*.lof

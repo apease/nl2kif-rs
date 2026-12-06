@@ -1,0 +1,76 @@
+% Simplifier and language models
+% Generated from the NL2KIF-rs Developer's Manual.
+
+\section{Simplifier and language models}
+
+\texttt{Simplifier:\allowbreak{}:\allowbreak{}process(\allowbreak{}\&mut\ self,\allowbreak{}\ parser:\allowbreak{}\ \&mut\ Parser,\allowbreak{}\ input:\allowbreak{}\ \&str)\ -\textgreater{}\ Outcome} rewrites a sentence the parser cannot read well into restricted English, checks each rewrite with the parser, and feeds the problems back to the model. It never accepts a rewrite with more problems than the input. The parser is borrowed per call, not owned, so one \texttt{Parser} serves both the simplifier and direct parsing.
+
+\subsection{The rewrite loop}
+
+A ``problem'' is one of: no reading; the best reading invents a term (\texttt{Parse\allowbreak{}Result.\allowbreak{}unknown\_\allowbreak{}terms} not explained by a \texttt{names} atom); the validator (if set) objects, e.g.~sigma-rs errors or terms the KB lacks. For a question input, the rewrite must stay one question of the same kind.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth,height=0.8\textheight,keepaspectratio]{figures/state-simplifier}
+\caption{The rewrite loop of \texttt{Simplifier:\allowbreak{}:\allowbreak{}process}.}\label{fig:state-simplifier}
+\end{figure}
+
+\texttt{Outcome\ \{\ input,\allowbreak{}\ chosen,\allowbreak{}\ simplified,\allowbreak{}\ attempts,\allowbreak{}\ error,\allowbreak{}\ chosen\_\allowbreak{}index\ \}}: \texttt{chosen:\allowbreak{}\ Attempt\ \{\ text,\allowbreak{}\ sentences,\allowbreak{}\ problems\ \}} holds each sentence of the chosen text as \texttt{Parsed\ \{\ sentence,\allowbreak{}\ results,\allowbreak{}\ rejections\ \}} (a rewrite may be several sentences); \texttt{simplified} is false when the input was kept; \texttt{chosen\_\allowbreak{}index} is the index into \texttt{attempts}, \texttt{None} for the input. Builder methods take and return \texttt{self}: \texttt{Simplifier:\allowbreak{}:\allowbreak{}new(\allowbreak{}llm,\allowbreak{}\ \&prompt).\allowbreak{}mode(\allowbreak{}Mode:\allowbreak{}:\allowbreak{}Auto).\allowbreak{}max\_\allowbreak{}attempts(\allowbreak{}3).\allowbreak{}validator(\allowbreak{}Box:\allowbreak{}:\allowbreak{}new(\allowbreak{}\textbar{}r\textbar{}\ .\allowbreak{}.\allowbreak{}.\allowbreak{}))}. Defaults: \texttt{Mode:\allowbreak{}:\allowbreak{}Auto}, 3 attempts, no validator. The system prompt is \texttt{data/\allowbreak{}simplify-prompt.\allowbreak{}txt}; \texttt{simplifier:\allowbreak{}:\allowbreak{}load\_\allowbreak{}prompt(\allowbreak{}None,\allowbreak{}\ grammar\_\allowbreak{}file)} finds it in the working directory or beside the grammar.
+
+\subsection{LlmClient}
+
+\texttt{llm\_\allowbreak{}client:\allowbreak{}:\allowbreak{}of(\allowbreak{}spec,\allowbreak{}\ url:\allowbreak{}\ Option\textless{}\&str\textgreater{},\allowbreak{}\ timeout:\allowbreak{}\ Duration)\ -\textgreater{}\ Result\textless{}Box\textless{}dyn\ Llm\allowbreak{}Client\textgreater{},\allowbreak{}\ String\textgreater{}} builds a client from a spec string:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1167}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1167}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2167}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.5500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Spec
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Type
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Default URL
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Endpoint
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{ollama:\allowbreak{}MODEL} & \texttt{Http} (Ollama) & \texttt{http:\allowbreak{}/\allowbreak{}/\allowbreak{}localhost:\allowbreak{}11434} & \texttt{POST\ /\allowbreak{}api/\allowbreak{}chat}, \texttt{stream:\allowbreak{}false} \\
+\texttt{openai:\allowbreak{}MODEL} & \texttt{Http} (OpenAI) & \texttt{http:\allowbreak{}/\allowbreak{}/\allowbreak{}localhost:\allowbreak{}8080} & \texttt{POST\ /\allowbreak{}v1/\allowbreak{}chat/\allowbreak{}completions} (llama.cpp, LM Studio, vLLM); bearer token from \texttt{LLM\_\allowbreak{}API\_\allowbreak{}KEY} if set \\
+\texttt{command:\allowbreak{}CMD} & \texttt{Command} & none & runs \texttt{sh\ -c\ CMD}; the conversation goes to stdin as one plain-text prompt ending in ``Output:''; stdout is the reply \\
+\texttt{frontier:\allowbreak{}MODEL} & \texttt{frontier:\allowbreak{}:\allowbreak{}FrontierLlm} & \texttt{ANTHROPIC\_\allowbreak{}BASE\_\allowbreak{}URL} or \texttt{https:\allowbreak{}/\allowbreak{}/\allowbreak{}api.\allowbreak{}anthropic.\allowbreak{}com} & \texttt{POST\ /\allowbreak{}v1/\allowbreak{}messages} through \texttt{curl}; API key from \texttt{ANTHROPIC\_\allowbreak{}API\_\allowbreak{}KEY} or \texttt{\textasciitilde{}/\allowbreak{}.\allowbreak{}nl2kif/\allowbreak{}anthropic-api-key} \\
+\end{longtable}
+
+The trait:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{pub} \KeywordTok{trait}\NormalTok{ LlmClient }\OperatorTok{\{}
+    \CommentTok{/// Send the whole conversation (roles system, user, assistant); return the reply.}
+    \KeywordTok{fn}\NormalTok{ chat(}\OperatorTok{\&}\KeywordTok{mut} \KeywordTok{self}\OperatorTok{,}\NormalTok{ conversation}\OperatorTok{:} \OperatorTok{\&}\NormalTok{[Message]) }\OperatorTok{{-}\textgreater{}} \DataTypeTok{Result}\OperatorTok{\textless{}}\DataTypeTok{String}\OperatorTok{,}\NormalTok{ LlmError}\OperatorTok{\textgreater{};}
+    \CommentTok{/// A one{-}line description, e.g. "ollama llama3.1:8b at http://localhost:11434".}
+    \KeywordTok{fn}\NormalTok{ describe(}\OperatorTok{\&}\KeywordTok{self}\NormalTok{) }\OperatorTok{{-}\textgreater{}} \DataTypeTok{String}\OperatorTok{;}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+HTTP clients use temperature 0 and strip \texttt{\textless{}think\textgreater{}} sections (\texttt{llm\_\allowbreak{}client:\allowbreak{}:\allowbreak{}strip\_\allowbreak{}thinking}). \texttt{Llm\allowbreak{}Error\ \{\ message\ \}} carries the reason, with \texttt{status} (the HTTP status, if any) and \texttt{kind} (the API's error type); \texttt{account\_\allowbreak{}problem(\allowbreak{})} is true for HTTP 401 and 403 and for an account with no API credits, which the program reports and does not retry. \texttt{chat} takes \texttt{\&mut\ self} so a client may keep state (the budget, a connection). Implement the trait to plug in any other model; the simplifier only needs \texttt{Box\textless{}dyn\ Llm\allowbreak{}Client\textgreater{}}.
+
+\texttt{http} is a minimal HTTP/1.1 client: plain \texttt{http:\allowbreak{}/\allowbreak{}/\allowbreak{}} over \texttt{std:\allowbreak{}:\allowbreak{}net:\allowbreak{}:\allowbreak{}Tcp\allowbreak{}Stream}, \texttt{https:\allowbreak{}/\allowbreak{}/\allowbreak{}} through the \texttt{curl} program (no TLS library is linked). The Frontier model LLM client therefore needs \texttt{curl} on the \texttt{PATH}.
+
+\subsection{The frontier model and its budget}
+
+\texttt{frontier:\allowbreak{}:\allowbreak{}client(\allowbreak{}\&settings,\allowbreak{}\ local:\allowbreak{}\ Option\textless{}Box\textless{}dyn\ Llm\allowbreak{}Client\textgreater{}\textgreater{})\ -\textgreater{}\ Option\textless{}Box\textless{}dyn\ Llm\allowbreak{}Client\textgreater{}\textgreater{}} returns a \texttt{Budgeted} client wrapping Frontier model LLM when \texttt{settings.\allowbreak{}use\_\allowbreak{}frontier}, the user has authorized it (\texttt{\textasciitilde{}/\allowbreak{}.\allowbreak{}nl2kif/\allowbreak{}frontier.\allowbreak{}properties}, \texttt{authorized=yes}) and a key exists; otherwise it returns \texttt{local} (possibly \texttt{None}) and prints why to stderr. \texttt{Budgeted} reads the rate-limit headers of every response (\texttt{anthropic-ratelimit-*}, or the unified 5-hour window headers; \texttt{Budget:\allowbreak{}:\allowbreak{}of}) and moves through these states:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth,height=0.8\textheight,keepaspectratio]{figures/state-budget}
+\caption{Token-budget states of the \texttt{Budgeted} frontier client.}\label{fig:state-budget}
+\end{figure}
+
+Notices go to stderr (Java took a \texttt{Print\allowbreak{}Stream}). With no reset time in the headers, \texttt{local\_\allowbreak{}until} is one hour ahead. In state \texttt{Local} with no local model, \texttt{chat} returns \texttt{Err(\allowbreak{}Llm\allowbreak{}Error)}. Unlike Java, \texttt{frontier} is public: an embedder can call \texttt{frontier:\allowbreak{}:\allowbreak{}client} directly.

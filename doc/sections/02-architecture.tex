@@ -1,0 +1,78 @@
+% Architecture
+% Generated from the NL2KIF-rs Developer's Manual.
+
+\section{Architecture}
+
+Three layers, as in the Java version: the grammar (built once, read-only afterwards), the parser (one per thread, mutable per-call state), and the reasoning and language-model adapters (thin wrappers over external processes and HTTP). Rust-specific choices:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Arena, not pointers.} \texttt{Grammar} owns its states in a \texttt{Vec\textless{}State\textgreater{}}; an edge maps a label to a state index (\texttt{usize}). Shared immutable values use \texttt{Rc} (\texttt{Rc\textless{}Accept\textgreater{}}, \texttt{Rc\textless{}Grammar\textgreater{}}, \texttt{Rc\textless{}Ref\textgreater{}}), so the core types are deliberately not \texttt{Send}.
+\item
+  \textbf{Interior mutability where Java mutated freely.} \texttt{Taxonomy} caches ancestors and classes in \texttt{Ref\allowbreak{}Cell\textless{}Hash\allowbreak{}Map\textless{}.\allowbreak{}.\allowbreak{}\textgreater{}\textgreater{}}; the parser's per-span memo is a plain field of \texttt{Parser}.
+\item
+  \textbf{Java order where it reaches output.} Maps whose iteration order shows in results are \texttt{jre:\allowbreak{}:\allowbreak{}jmap:\allowbreak{}:\allowbreak{}JMap}/\texttt{JSet} (Java \texttt{Hash\allowbreak{}Map}/\texttt{Linked\allowbreak{}Hash\allowbreak{}Map} order, section 7); internal lookup tables use \texttt{jre:\allowbreak{}:\allowbreak{}fxhash:\allowbreak{}:\allowbreak{}Hash\allowbreak{}Map}.
+\item
+  \textbf{Errors as values.} Loaders return \texttt{Result\textless{}T,\allowbreak{}\ String\textgreater{}}; optional values are \texttt{Option\textless{}T\textgreater{}}; external-process wrappers report failure in their result structs.
+\end{itemize}
+
+In the diagrams, \texttt{«crate»} marks \texttt{pub(\allowbreak{}crate)} items (not reachable from other crates); everything else is \texttt{pub}.
+
+\subsection{Grammar model}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth,height=0.8\textheight,keepaspectratio]{figures/class-grammar}
+\caption{UML class diagram: the grammar model.}\label{fig:class-grammar}
+\end{figure}
+
+\subsection{Parser and its results}
+
+\begin{figure}[p]
+\centering
+\rotatebox{90}{\includegraphics[width=0.84\textheight,height=\linewidth,keepaspectratio]{figures/class-parser}}
+\caption{UML class diagram: the parser and its results.}\label{fig:class-parser}
+\end{figure}
+
+\begin{itemize}
+\tightlist
+\item
+  A reading is a discourse representation structure (\texttt{Bx\ =\ Rc\textless{}Box\allowbreak{}Data\textgreater{}}) until rendering (4.5). Sub-boxes are shared by \texttt{Rc}, so building alternatives is cheap.
+\item
+  \texttt{Parse\allowbreak{}Result.\allowbreak{}heads} maps output variables to English head words (\texttt{?W} → \texttt{walks}); \texttt{discourse} labels referents with it.
+\end{itemize}
+
+\subsection{Reasoning, language models and I/O}
+
+\begin{figure}[p]
+\centering
+\rotatebox{90}{\includegraphics[width=0.84\textheight,height=\linewidth,keepaspectratio]{figures/class-reasoning}}
+\caption{UML class diagram: reasoning, language models and I/O.}\label{fig:class-reasoning}
+\end{figure}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.6667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Module
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Role
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Talks to
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{sigma\_\allowbreak{}rs} & Runs the \texttt{sumo} CLI per call (\texttt{validate}, \texttt{audit\ -\/-json}, \texttt{load}, \texttt{ask}); parses its text and JSON output & sigma-rs process \\
+\texttt{vampire\_\allowbreak{}qa} & Writes the TPTP problem with \texttt{sumo\ ask\ -k}, runs Vampire with \texttt{-\/-question\_\allowbreak{}answering\ answer\_\allowbreak{}literal}, maps answers and Skolem constants back to KIF & Vampire process \\
+\texttt{questions}, \texttt{answerer} & Question → candidate statements with a variable → conjectures → prover answers & \texttt{Parser}, \texttt{Sigma\allowbreak{}Rs} \\
+\texttt{discourse} & Pronoun resolution over earlier statements' DRSs & \texttt{Parser}, \texttt{Grammar} \\
+\texttt{frontier} & Frontier model LLM authorization, API key, token budget; \texttt{Budgeted} falls back to a local model & Anthropic Messages API \\
+\texttt{http} & Minimal HTTP client: \texttt{http:\allowbreak{}/\allowbreak{}/\allowbreak{}} over \texttt{std:\allowbreak{}:\allowbreak{}net:\allowbreak{}:\allowbreak{}Tcp\allowbreak{}Stream}, \texttt{https:\allowbreak{}/\allowbreak{}/\allowbreak{}} through \texttt{curl} & network \\
+\texttt{kif\_\allowbreak{}out}, \texttt{transcript} & \texttt{.\allowbreak{}kif} output file; transcript of translations with user verdicts & files \\
+\texttt{main\_\allowbreak{}cmd}, \texttt{translate}, \texttt{chat}, \texttt{test\_\allowbreak{}status} & The program's commands & everything above \\
+\end{longtable}

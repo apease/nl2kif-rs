@@ -1,0 +1,44 @@
+% Overview
+% Generated from the NL2KIF-rs Developer's Manual.
+
+\section{Overview}
+
+nl2kif-rs is NL2KIF in Rust: a library crate and a command-line program, \texttt{nl2kif}, that turn restricted English into SUO-KIF formulas over SUMO terms and answer questions by proving them. It is a line-by-line port of the Java package \texttt{englishtokif}, version 2026-11-29.4, and gives byte-identical output: the same grammar file, translations, scores, answers and logs. It uses only the Rust standard library (no crates) and needs Rust 1.82 or later.
+
+The pipeline, by stage:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth,height=0.8\textheight,keepaspectratio]{figures/pipeline}
+\caption{The NL2KIF-rs pipeline, by stage.}\label{fig:pipeline}
+\end{figure}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2167}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3167}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Stage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Function
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cost (typical)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Build grammar from SUMO (once) & \texttt{Kif\allowbreak{}Reader:\allowbreak{}:\allowbreak{}read}, \texttt{word\_\allowbreak{}net:\allowbreak{}:\allowbreak{}load}, \texttt{Grammar:\allowbreak{}:\allowbreak{}from\_\allowbreak{}reader}, \texttt{Grammar:\allowbreak{}:\allowbreak{}save} & 2.3 s, 330 MB peak \\
+Load grammar & \texttt{Grammar:\allowbreak{}:\allowbreak{}load} / \texttt{main\_\allowbreak{}cmd:\allowbreak{}:\allowbreak{}load\_\allowbreak{}grammar} & 0.5 s, 133 MB \\
+Parse one sentence & \texttt{Parser:\allowbreak{}:\allowbreak{}parse} & 2.4--3.7 ms, constant from the first sentence \\
+Validate a formula & \texttt{Sigma\allowbreak{}Rs:\allowbreak{}:\allowbreak{}validate} (external process) & one sigma-rs run \\
+Answer a question & \texttt{answerer:\allowbreak{}:\allowbreak{}answer} → \texttt{Sigma\allowbreak{}Rs:\allowbreak{}:\allowbreak{}ask} & up to the prover time limit, default 30 s \\
+Simplify a sentence & \texttt{Simplifier:\allowbreak{}:\allowbreak{}process} → \texttt{Llm\allowbreak{}Client:\allowbreak{}:\allowbreak{}chat} & one to three model calls \\
+\end{longtable}
+
+\textbf{Crate layout.} \texttt{src/\allowbreak{}lib.\allowbreak{}rs} declares 32 public modules (45 source files, \textasciitilde28,800 lines); the parser, the largest, is the folder \texttt{src/\allowbreak{}parser/\allowbreak{}} (\texttt{mod.\allowbreak{}rs}, \texttt{sentence.\allowbreak{}rs}, \texttt{clauses.\allowbreak{}rs}, \texttt{terms.\allowbreak{}rs}, \texttt{modal.\allowbreak{}rs}, \texttt{render.\allowbreak{}rs}). \texttt{src/\allowbreak{}jre/\allowbreak{}} reproduces the Java library behaviour the output depends on (section 7). \texttt{src/\allowbreak{}main.\allowbreak{}rs} is the program. Data in \texttt{data/\allowbreak{}} is the same as the Java version's: \texttt{extra-formats.\allowbreak{}kif}, \texttt{extra-terms.\allowbreak{}kif}, \texttt{tense.\allowbreak{}kif}, \texttt{example.\allowbreak{}kif}, \texttt{Process\allowbreak{}Types.\allowbreak{}csv}, \texttt{Preposition\allowbreak{}Rules.\allowbreak{}csv}, \texttt{simplify-prompt.\allowbreak{}txt}, \texttt{word-preferences.\allowbreak{}csv}.
+
+\textbf{Build.} \texttt{.\allowbreak{}/\allowbreak{}build.\allowbreak{}sh} runs \texttt{cargo\ build\ -\/-release\ -\/-offline} when the sources changed (44 s from clean: one codegen unit with link-time optimization) and builds \texttt{sumo.\allowbreak{}grammar} when it is missing or stale; \texttt{.\allowbreak{}/\allowbreak{}build.\allowbreak{}sh\ -\/-install\ \textasciitilde{}/\allowbreak{}.\allowbreak{}local/\allowbreak{}bin} copies the 3.2 MB binary. To embed, add the crate as a dependency (section 9) and ship \texttt{sumo.\allowbreak{}grammar} and \texttt{data/\allowbreak{}}.
+
+\textbf{External processes.} sigma-rs (\texttt{sumo} binary), Vampire, and a language model (Anthropic Messages API through \texttt{curl}, Ollama or an OpenAI-compatible server over plain HTTP, or a shell command). All are optional: \texttt{Parser} needs only a \texttt{Grammar}.
