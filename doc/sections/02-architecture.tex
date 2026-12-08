@@ -71,7 +71,7 @@ Talks to
 \texttt{vampire\_\allowbreak{}qa} & Writes the TPTP problem with \texttt{sumo\ ask\ -k}, runs Vampire with \texttt{-\/-question\_\allowbreak{}answering\ answer\_\allowbreak{}literal}, maps answers and Skolem constants back to KIF & Vampire process \\
 \texttt{questions}, \texttt{answerer} & Question → candidate statements with a variable → conjectures → prover answers & \texttt{Parser}, \texttt{Sigma\allowbreak{}Rs} \\
 \texttt{discourse} & Pronoun resolution over earlier statements' DRSs & \texttt{Parser}, \texttt{Grammar} \\
-\texttt{frontier} & Frontier model LLM authorization, API key, token budget; \texttt{Budgeted} falls back to a local model & Anthropic Messages API \\
+\texttt{frontier} & Frontier model LLM authorization, API key, token budget; \texttt{Budgeted} falls back to a local model & the provider's Messages API \\
 \texttt{http} & Minimal HTTP client: \texttt{http:\allowbreak{}/\allowbreak{}/\allowbreak{}} over \texttt{std:\allowbreak{}:\allowbreak{}net:\allowbreak{}:\allowbreak{}Tcp\allowbreak{}Stream}, \texttt{https:\allowbreak{}/\allowbreak{}/\allowbreak{}} through \texttt{curl} & network \\
 \texttt{kif\_\allowbreak{}out}, \texttt{transcript} & \texttt{.\allowbreak{}kif} output file; transcript of translations with user verdicts & files \\
 \texttt{main\_\allowbreak{}cmd}, \texttt{translate}, \texttt{chat}, \texttt{test\_\allowbreak{}status} & The program's commands & everything above \\

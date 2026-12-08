@@ -255,7 +255,7 @@ pub const TRANSLATE_USAGE: &str = r#"  translate GRAMMAR [-t TERMFILE]... [-n N]
                                                     nl2kif Frontier -a), falling back to the
                                                     local LLM of --llm at 95% of its token budget
                                    --no-frontier    use only the local LLM of --llm
-                                   --frontier-model M  the Frontier model LLM model (default: DEFAULT_MODEL)
+                                   --frontier-model M  the Frontier model LLM's model name (default: frontier::DEFAULT_MODEL)
                                    --frontier-url URL  the provider's API (default: ANTHROPIC_BASE_URL,
                                                     else https://api.anthropic.com)
                                    --llm SPEC       simplify sentences with a local LLM:
