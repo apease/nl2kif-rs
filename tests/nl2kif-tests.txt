@@ -82,6 +82,14 @@ Some primates are not mammals.
 => (exists (?P) (and (instance ?P Primate) (not (instance ?P Mammal))))
 All men are mortal.
 => (=> (instance ?M Man) (attribute ?M Mortal))
+# note: a bare plural that opens a sentence is generic, like "all": class membership is subclass
+Dogs are mammals.
+=> (subclass DomesticDog Mammal)
+Dogs live in dog houses.
+=> (=> (instance ?D DomesticDog) (exists (?H) (and (instance ?H Kennel) (inhabits ?D ?H))))
+# note: "some" keeps the existential
+Some dogs are mammals.
+=> (exists (?D) (and (instance ?D DomesticDog) (instance ?D Mammal)))
 
 ## category: Connectives
 ## options: --tense ignore
@@ -353,10 +361,10 @@ He did it to save himself.
 # note: "tell" is LinguisticCommunication (the suggested Speaking would exclude writing); "me" is the destination
 She told me about her friend.
 => (exists (?SHE ?I ?F ?T) (and (instance ?SHE Human) (instance ?I Human) (instance ?F Human) (instance ?T LinguisticCommunication) (friend ?F ?SHE) (agent ?T ?SHE) (destination ?T ?I) (refers ?T ?F)))
-# note: the suggested target used objectTransferred, whose domain is Transfer, which Translocation is not; both come as agents. The suggested ?D destination was unbound and is left out. Known gap: "their" is not yet resolved to the soldiers
+# note: the suggested target used objectTransferred, whose domain is Transfer, which Translocation is not; both come as agents. The suggested ?D destination was unbound and is left out. "The soldiers" is a collection, each member of which came. Known gap: "their" is not yet resolved to the soldiers
 The soldiers came with their girlfriends.
-=> (exists (?S ?G ?C) (and (instance ?S Human) (instance ?G Woman) (instance ?C Arriving) (attribute ?S Soldier) (friend ?S ?G) (agent ?C ?S) (agent ?C ?G)))
-!> (exists (?S ?THEY ?G ?C) (and (instance ?S Human) (instance ?THEY Human) (instance ?G Woman) (instance ?C Arriving) (attribute ?S Soldier) (friend ?THEY ?G) (agent ?C ?S) (agent ?C ?G)))
+=> (exists (?G) (and (instance ?G Collection) (memberType ?G Human) (forall (?S) (=> (and (instance ?S Human) (member ?S ?G) (attribute ?S Soldier)) (exists (?G2 ?C) (and (instance ?G2 Woman) (instance ?C Arriving) (friend ?S ?G2) (agent ?C ?S) (agent ?C ?G2)))))))
+!> (exists (?G ?THEY ?G2) (and (instance ?G Collection) (instance ?THEY Human) (instance ?G2 Woman) (memberType ?G Human) (friend ?THEY ?G2) (forall (?S) (=> (and (instance ?S Human) (member ?S ?G) (attribute ?S Soldier)) (exists (?C) (and (instance ?C Arriving) (agent ?C ?S) (agent ?C ?G2)))))))
 # note: the city bombed is the patient (the suggested target's "(destination ?BAG BaghdadIraq)" was malformed and left ?BAG unbound)
 They bombed Baghdad with missiles.
 => (exists (?THEY ?M ?B) (and (instance ?THEY Human) (instance ?M Missile) (instance ?B Bombing) (agent ?B ?THEY) (patient ?B BaghdadIraq) (instrument ?B ?M)))
@@ -377,16 +385,32 @@ He only sees her at Christmas and Easter.
 ## options: --tense ignore --named-individuals
 # note: "small" for a heavenly body is its diameter; XJ6 is also stated to be an asteroid
 XJ6 is a small asteroid.
-=> (and (names "XJ6" XJ6) (instance XJ6 Asteroid) (=> (and (diameter XJ6 (MeasureFn ?D1 ?U)) (instance ?A Asteroid) (diameter ?A (MeasureFn ?D2 ?U))) (modalAttribute (greaterThan ?D2 ?D1) Likely)))
+=> (and (names "XJ6" XJ6) (instance XJ6 Asteroid) (=> (and (diameter XJ6 (MeasureFn ?D1 ?U)) (instance ?A Asteroid) (diameter ?A (MeasureFn ?D2 ?U)) (not (equal XJ6 ?A))) (modalAttribute (greaterThan ?D2 ?D1) Likely)))
 # note: SUMO has no SpaceMission; "mission" as a process is OrganizationalProcess
 The Mars Pathfinder mission was expensive.
-=> (and (instance MarsPathfinderMission OrganizationalProcess) (names "Mars Pathfinder" MarsPathfinderMission) (=> (and (monetaryValue MarsPathfinderMission ?V1) (instance ?Y OrganizationalProcess) (monetaryValue ?Y ?V2)) (greaterThan ?V1 ?V2)))
+=> (and (instance MarsPathfinderMission OrganizationalProcess) (names "Mars Pathfinder" MarsPathfinderMission) (=> (and (monetaryValue MarsPathfinderMission (MeasureFn ?N1 ?U)) (instance ?Y OrganizationalProcess) (monetaryValue ?Y (MeasureFn ?N2 ?U)) (not (equal MarsPathfinderMission ?Y))) (modalAttribute (greaterThan ?N1 ?N2) Likely)))
 # note: "my coffee" is some coffee the speaker has, not a constant MyCoffee
 My coffee is neither cold nor hot.
 => (exists (?I ?C) (and (instance ?I Human) (instance ?C Coffee) (possesses ?I ?C) (not (attribute ?C ColdTemperature)) (not (attribute ?C HotTemperature))))
 # note: SUMO has no Adult; FullyFormed is used, with SUMO's developmentalForm (attribute narrowed to its subrelation for DevelopmentalAttribute). Kim is not in the first-names list, so no sex is added (for a listed name it is: Female or Male)
 Kim is very tall.
-=> (and (instance Kim Human) (names "Kim" Kim) (=> (and (height Kim ?V1) (instance ?Y Human) (developmentalForm ?Y FullyFormed) (height ?Y ?V2)) (modalAttribute (greaterThan ?V1 ?V2) Likely)))
+=> (and (instance Kim Human) (names "Kim" Kim) (=> (and (height Kim (MeasureFn ?N1 ?U)) (instance ?Y Human) (developmentalForm ?Y FullyFormed) (height ?Y (MeasureFn ?N2 ?U)) (not (equal Kim ?Y))) (modalAttribute (greaterThan ?N1 ?N2) Likely)))
+# note: a bare plural subject is generic: every dog is likely smaller than the other members of its superordinate class (Rosch), animals that are not dogs, in the same unit
+Dogs are small.
+=> (=> (and (instance ?D DomesticDog) (measure ?D (MeasureFn ?N1 ?U)) (instance ?Y Animal) (not (instance ?Y DomesticDog)) (measure ?Y (MeasureFn ?N2 ?U)) (not (equal ?D ?Y))) (modalAttribute (greaterThan ?N2 ?N1) Likely))
+Chairs are heavy.
+=> (=> (and (instance ?C Chair) (weight ?C (MeasureFn ?N1 ?U)) (instance ?Y Furniture) (not (instance ?Y Chair)) (weight ?Y (MeasureFn ?N2 ?U)) (not (equal ?C ?Y))) (modalAttribute (greaterThan ?N1 ?N2) Likely))
+# note: "every"/"all" with a class is as generic as a bare plural
+Every dog is small.
+=> (=> (and (instance ?D DomesticDog) (measure ?D (MeasureFn ?N1 ?U)) (instance ?Y Animal) (not (instance ?Y DomesticDog)) (measure ?Y (MeasureFn ?N2 ?U)) (not (equal ?D ?Y))) (modalAttribute (greaterThan ?N2 ?N1) Likely))
+# note: a particular dog ("this", "that", "my", "a" dog) is compared with other dogs, and is only likely smaller
+This dog is small.
+=> (exists (?D) (and (instance ?D DomesticDog) (=> (and (measure ?D (MeasureFn ?N1 ?U)) (instance ?Y DomesticDog) (measure ?Y (MeasureFn ?N2 ?U)) (not (equal ?D ?Y))) (modalAttribute (greaterThan ?N2 ?N1) Likely))))
+# note: "my dogs" is a collection I possess; each member is likely bigger than other dogs
+My dogs are big.
+=> (exists (?I ?G) (and (instance ?I Human) (possesses ?I ?G) (instance ?G Collection) (memberType ?G DomesticDog) (forall (?D) (=> (and (instance ?D DomesticDog) (member ?D ?G)) (=> (and (measure ?D (MeasureFn ?N1 ?U)) (instance ?Y DomesticDog) (measure ?Y (MeasureFn ?N2 ?U)) (not (equal ?D ?Y))) (modalAttribute (greaterThan ?N1 ?N2) Likely))))))
+Cars are expensive.
+=> (=> (and (instance ?A Automobile) (monetaryValue ?A (MeasureFn ?N1 ?U)) (instance ?Y Vehicle) (not (instance ?Y Automobile)) (monetaryValue ?Y (MeasureFn ?N2 ?U)) (not (equal ?A ?Y))) (modalAttribute (greaterThan ?N1 ?N2) Likely))
 Kim is taller than Lee.
 => (exists (?N1 ?N2 ?U) (and (instance Kim Human) (names "Kim" Kim) (height Kim (MeasureFn ?N1 ?U)) (height Lee (MeasureFn ?N2 ?U)) (greaterThan ?N1 ?N2)))
 # note: the suggested target's ?A (whoever wanted fewer) is existentially quantified
@@ -505,6 +529,14 @@ When did Adam fly?
 
 ## category: Adjectives and adverbs
 ## options: --tense ignore
+# note: a color adjective after "is" is the color, not a passive of the verb "to brown" (Frying)
+The dog is brown.
+=> (exists (?D) (and (instance ?D DomesticDog) (color ?D Brown)))
+# note: "green" too (not a SurfaceChange); a real participle is still a passive
+The ball is green.
+=> (exists (?B) (and (instance ?B Ball) (color ?B Green)))
+The bread was browned.
+=> (exists (?B ?B2) (and (instance ?B BreadOrBiscuit) (instance ?B2 Frying) (patient ?B2 ?B)))
 # note: an adverb of manner, after the verb's clause or before the verb
 John throws the ball quickly.
 => (exists (?JOHN ?B ?T) (and (instance ?JOHN Human) (instance ?B Ball) (instance ?T Throwing) (names "John" ?JOHN) (agent ?T ?JOHN) (patient ?T ?B) (manner ?T Quick)))
@@ -563,6 +595,22 @@ Saws are used for cutting wood.
 => (=> (instance ?S Saw) (hasPurpose ?S (exists (?W ?C) (and (instance ?W Wood) (instance ?C Cutting) (patient ?C ?W) (instrument ?C ?S)))))
 The saw is used to cut wood.
 => (exists (?S) (and (instance ?S Saw) (hasPurpose ?S (exists (?W ?C) (and (instance ?W Wood) (instance ?C Cutting) (patient ?C ?W) (instrument ?C ?S))))))
+A flag is for display.
+=> (=> (instance ?F Flag) (hasPurpose ?F (exists (?D) (and (instance ?D Demonstrating) (patient ?D ?F)))))
+A book is for reading.
+=> (=> (instance ?B Book) (hasPurpose ?B (exists (?R) (and (instance ?R Reading) (patient ?R ?B)))))
+A knife is for cutting.
+=> (=> (instance ?K Knife) (hasPurpose ?K (exists (?C) (and (instance ?C Cutting) (instrument ?C ?K)))))
+A dollhouse is a tiny house for dolls.
+=> (=> (instance ?T ToyHouse) (hasPurpose ?T (exists (?D) (and (instance ?D Doll) (contains ?T ?D)))))
+A saw is a tool for cutting wood.
+=> (=> (instance ?S Saw) (hasPurpose ?S (exists (?W ?C) (and (instance ?W Wood) (instance ?C Cutting) (patient ?C ?W) (instrument ?C ?S)))))
+A bottle is a container with a narrow neck and mouth.
+=> (=> (instance ?B Bottle) (exists (?M ?T) (and (instance ?M HoleRegion) (hole ?M ?B) (instance ?T Tube) (part ?T ?B))))
+A bicycle is a vehicle with two wheels, pedals and a seat.
+=> (=> (instance ?B Bicycle) (exists (?W ?P ?S) (and (instance ?W Wheel) (part ?W ?B) (instance ?P Pedal) (part ?P ?B) (instance ?S Seat) (part ?S ?B))))
+A giraffe is an animal with a long neck.
+=> (=> (instance ?G Giraffe) (exists (?N) (and (instance ?N Neck) (part ?N ?G))))
 # note: only for Objects: a process has no instrument
 Running is used to stay healthy.
 => (none)
@@ -603,10 +651,26 @@ She fed it.
 & Mary saw a dog.
 He ate it.
 => (exists (?JOHN ?B ?A) (and (instance ?JOHN Human) (instance ?B BreadOrBiscuit) (instance ?A Eating) (names "John" ?JOHN) (agent ?A ?JOHN) (patient ?A ?B)))
-# note: number: "they" is the plural dogs
+# note: number: "they" is the plural dogs, a collection each member of which barked
 & The dogs ran.
 They barked.
+=> (exists (?G) (and (instance ?G Collection) (memberType ?G DomesticDog) (forall (?D) (=> (and (instance ?D DomesticDog) (member ?D ?G)) (exists (?B) (and (instance ?B Barking) (agent ?B ?D)))))))
+# note: a demonstrative refers to an earlier referent through the DRS: "these dogs" are the collection of dogs I possess
+& My dogs are big.
+These dogs like to eat.
+=> (exists (?I ?G) (and (instance ?I Human) (instance ?G Collection) (memberType ?G DomesticDog) (possesses ?I ?G) (forall (?D) (=> (and (instance ?D DomesticDog) (member ?D ?G)) (desires ?D (exists (?E) (and (instance ?E Eating) (agent ?E ?D))))))))
+# note: "this dog" is Fido, described as a dog before
+& Fido is a brown dog.
+This dog barks.
+=> (exists (?B) (and (instance ?B Barking) (names "Fido" Fido) (agent ?B Fido) (instance Fido Canine)))
+# note: the dog John bought, not John (whom a WordNet sense of "dog" could also describe)
+& John bought a dog.
+That dog barks.
 => (exists (?D ?B) (and (instance ?D DomesticDog) (instance ?B Barking) (agent ?B ?D)))
+# note: Fido's kind is unknown until "this dog" says it: read as "Fido, a dog, barks."
+& Fido is brown.
+This dog barks.
+=> (exists (?B) (and (instance ?B Barking) (names "Fido" Fido) (agent ?B Fido) (instance Fido Canine) (instance Fido DomesticDog)))
 # note: a SUMO constant as the referent: Scotland
 & Adam flew to Scotland.
 It is beautiful.

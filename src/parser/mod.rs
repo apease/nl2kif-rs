@@ -499,7 +499,17 @@ pub(crate) fn relational_of(word: &str) -> Option<(&'static str, &'static str)> 
 ///
 /// Returns true if it is.
 pub(crate) fn is_determiner(word: &str) -> bool {
-    matches!(word, "a" | "an" | "the" | "some" | "every" | "each" | "all" | "no" | "several")
+    matches!(word, "a" | "an" | "the" | "some" | "every" | "each" | "all" | "no" | "several") || is_demonstrative(word)
+}
+
+//=======================================
+/// Whether a word is a demonstrative determiner ("this dog"), read like "the".
+///
+/// * `word` - the word, lower case
+///
+/// Returns true if it is.
+pub(crate) fn is_demonstrative(word: &str) -> bool {
+    matches!(word, "this" | "that" | "these" | "those")
 }
 
 //=======================================
@@ -546,7 +556,7 @@ pub(crate) fn quantified_pronoun(phrase: &str) -> Option<(&'static str, &'static
 pub(crate) fn is_function_word(word: &str) -> bool {
     matches!(
         word,
-        "a" | "an" | "the" | "and" | "or" | "if" | "then" | "not" | "is" | "are" | "am" | "my" | "your" | "doesn't" | "i" | "me" | "you" | "some" | "every" | "each" | "all" | "no" | "few" | "several" | "who" | "whom" | "whose" | "which" | "that" | "," | "(" | ")" | "+" | "-" | "*" | "/"
+        "a" | "an" | "the" | "and" | "or" | "if" | "then" | "not" | "is" | "are" | "am" | "my" | "your" | "doesn't" | "i" | "me" | "you" | "some" | "every" | "each" | "all" | "no" | "few" | "several" | "who" | "whom" | "whose" | "which" | "that" | "this" | "these" | "those" | "," | "(" | ")" | "+" | "-" | "*" | "/"
     )
 }
 

@@ -575,7 +575,8 @@ impl Parser {
 
     //=======================================
     /// A bare plural: "cars" -> an indefinite of Automobile; an unknown lower-case plural
-    /// names a new class.
+    /// names a new class. A bare plural that opens a sentence is generic, a universal like
+    /// "all cars": "dogs are mammals" -> (subclass DomesticDog Mammal).
     ///
     /// * `index` - the start
     /// * `pos` - the end
@@ -591,10 +592,11 @@ impl Parser {
             unknown = vec![cls];
             score = -2.0 - 0.75 * (len - 1) as f64;
         }
+        let quant = if index == 0 && self.inner_depth == 0 { Quant::Every } else { Quant::Exists };
         for nom in &classes {
             let var = format!("?@n{}x{}", index, pos);
             self.var_class.insert(var.clone(), self.toks[pos - 1].clone());
-            let r = Ref::new(&var, Some(&nom.cls), Quant::Exists, false, index as i64, with_var(&nom.conds, &var));
+            let r = Ref::new(&var, Some(&nom.cls), quant, false, index as i64, with_var(&nom.conds, &var));
             out.push(term(&var, score + nom.score, unknown.clone(), vec![r], None, Some(&nom.cls)));
         }
     }
@@ -872,7 +874,8 @@ impl Parser {
         let first = self.low[index].clone();
         let mut noun = index + 1;
         let possessive = possessive_of(&first).is_some();
-        let quant = if possessive || first == "the" {
+        let definite = first == "the" || is_demonstrative(&first);
+        let quant = if possessive || definite {
             Quant::Def
         } else if first == "a" && self.low[index + 1] == "few" {
             noun = index + 2;
@@ -910,6 +913,7 @@ impl Parser {
             unknown = vec![cls];
             known = -2.0 - 0.75 * (pos - noun - 1) as f64;
         }
+        let plural = index == 0 && (matches!(first.as_str(), "these" | "those") || ((possessive || definite) && !self.singulars(&self.low[pos - 1]).is_empty()));
         for nom in &classes {
             let mut conds = Vec::new();
             let relational = if possessive { relational_of(&self.low[pos - 1]) } else { None };
@@ -918,13 +922,18 @@ impl Parser {
                     continue;
                 }
             }
+            if plural && relational.is_none() {
+                let group = self.group(index, pos, &var, &nom.cls, owner.as_ref(), definite, with_var(&nom.conds, &var));
+                out.push(term(&var, known + nom.score + if possessive { 0.5 } else { 0.0 }, unknown.clone(), group, None, Some(&nom.cls)));
+                continue;
+            }
             if let Some((_, cond)) = relational {
                 conds.push(cond.replace("%X", &var).replace("%O", &owner.as_ref().unwrap().var));
             } else if let Some(owner) = &owner {
                 conds.push(format!("(possesses {} {})", owner.var, var));
             }
             conds.extend(with_var(&nom.conds, &var));
-            let r = Ref::new(&var, Some(&nom.cls), quant, first == "the", index as i64, conds);
+            let r = Ref::new(&var, Some(&nom.cls), quant, definite, index as i64, conds);
             self.var_class.insert(var.clone(), self.toks[pos - 1].clone());
             let refs = match &owner {
                 Some(owner) => vec![owner.clone(), r],
@@ -932,6 +941,37 @@ impl Parser {
             };
             out.push(term(&var, known + nom.score + if possessive { 0.5 } else { 0.0 }, unknown.clone(), refs, None, Some(&nom.cls)));
         }
+    }
+
+    //=======================================
+    /// The referents of a definite or possessive plural ("my dogs", "these dogs"): a
+    /// presupposed Collection whose memberType is the noun's class (and which the owner
+    /// possesses), and its members, each of which the clause is about.
+    ///
+    /// * `index` - the start
+    /// * `pos` - the end
+    /// * `member` - the members' variable
+    /// * `cls` - the noun's class
+    /// * `owner` - the owner of a possessive
+    /// * `definite` - whether it may join an earlier collection like it
+    /// * `member_conds` - the noun's conditions on a member
+    ///
+    /// Returns the referents: the owner, the collection, then the member.
+    #[allow(clippy::too_many_arguments)]
+    fn group(&mut self, index: usize, pos: usize, member: &str, cls: &str, owner: Option<&RefP>, definite: bool, member_conds: Vec<String>) -> Vec<RefP> {
+        let collection = format!("?@ng{}x{}", index, pos);
+        self.var_class.insert(collection.clone(), "=G".to_string());
+        self.var_class.insert(member.to_string(), self.toks[pos - 1].clone());
+        let mut group_conds = vec![format!("(memberType {} {})", collection, cls)];
+        if let Some(owner) = owner {
+            group_conds.push(format!("(possesses {} {})", owner.var, collection));
+        }
+        let mut conds = vec![format!("(member {} {})", member, collection)];
+        conds.extend(member_conds);
+        let mut refs: Vec<RefP> = owner.into_iter().cloned().collect();
+        refs.push(Ref::new(&collection, Some("Collection"), Quant::Def, definite, index as i64, group_conds));
+        refs.push(Ref::new(member, Some(cls), Quant::Every, false, index as i64, conds));
+        refs
     }
 
     //=======================================

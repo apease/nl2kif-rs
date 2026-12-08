@@ -909,18 +909,25 @@ impl Parser {
     }
 
     //=======================================
-    /// Read "X is used to/for VP" as the purpose of X.
+    /// Read "X is used to/for VP" and "X is for VP" as the purpose of X.  A thing that
+    /// is for something done to it ("a flag is for display") is its patient; a device,
+    /// or a thing used, is the instrument.
     ///
     /// * `raw_words` - the tokens
     ///
     /// Returns the reading, or None.
     pub(crate) fn used_for(&mut self, raw_words: &[String]) -> Option<ParseResult> {
         let text = re("\\s*[.!]$").replace_all(&raw_words.join(" "), "");
-        let m = re("(?i)^(.+?)\\s+(?:is|are|was|were)\\s+(?:mainly\\s+|mostly\\s+|often\\s+|usually\\s+)?used\\s+(to|for)\\s+(.+)$").full_captures(&text)?;
+        let m = re("(?i)^(.+?)\\s+(?:is|are|was|were)\\s+(?:mainly\\s+|mostly\\s+|often\\s+|usually\\s+)?(used\\s+)?(to|for)\\s+(.+)$").full_captures(&text)?;
+        let used = m.get(2).is_some();
+        let to = jstr::eq_ignore_case(m.group(3), "to");
+        if to && !used {
+            return None;
+        }
         let subject = m.group(1).to_string();
-        let mut words: Vec<String> = crate::jre::regex::split(m.group(3), "\\s+");
+        let mut words: Vec<String> = crate::jre::regex::split(m.group(4), "\\s+");
         let verb = jstr::lower(&words.remove(0));
-        if jstr::eq_ignore_case(m.group(2), "for") && !verb.ends_with("ing") {
+        if !to && !verb.ends_with("ing") && (used || !words.is_empty()) {
             return None;
         }
         let lemmas = self.verb_lemmas(&verb);
@@ -929,14 +936,162 @@ impl Parser {
         }
         drop_vague_object(&mut words);
         let (cls, thing, opened) = self.used_thing(&subject)?;
-        let purpose = self.purpose_with(&lemmas[0], &words, &thing)?;
-        match opened {
-            None => Some(ParseResult::new(format!("(=> (instance {} {}) (hasPurpose {} {}))", thing, cls, thing, purpose), 20.0, Vec::new())),
-            Some(mut opened) => {
-                opened.conj.push(format!("(hasPurpose {} {})", s(&opened.patient), purpose));
-                Some(ParseResult::new(opened.closed(), 20.0, Vec::new()))
+        let role = if used || !words.is_empty() || self.is_device(&cls) { "instrument" } else { "patient" };
+        let purpose = self.purpose_with(&lemmas[0], &words, &thing, role)?;
+        Some(purpose_rule(&cls, &thing, opened, &purpose))
+    }
+
+    //=======================================
+    /// Read "X is a N for Ms" as the purpose of X: to hold Ms when N is a container or
+    /// building ("a dollhouse is a house for dolls"), or to do what a gerund says ("a saw
+    /// is a tool for cutting wood").
+    ///
+    /// * `raw_words` - the tokens
+    ///
+    /// Returns the reading, or None.
+    pub(crate) fn kind_for(&mut self, raw_words: &[String]) -> Option<ParseResult> {
+        let text = re("\\s*[.!]$").replace_all(&raw_words.join(" "), "");
+        let m = re("(?i)^(.+?)\\s+(?:is|are)\\s+(?:a|an)\\s+(.+?)\\s+for\\s+(.+)$").full_captures(&text)?;
+        let subject = m.group(1).to_string();
+        let head = jstr::lower(m.group(2).split_whitespace().last()?);
+        let mut words: Vec<String> = crate::jre::regex::split(m.group(3), "\\s+");
+        let first = jstr::lower(&words[0]);
+        let lemmas = if first.ends_with("ing") { self.verb_lemmas(&first) } else { Vec::new() };
+        let (cls, thing, opened) = self.used_thing(&subject)?;
+        let purpose = if let Some(lemma) = lemmas.first() {
+            words.remove(0);
+            drop_vague_object(&mut words);
+            let role = if !words.is_empty() || self.is_device(&cls) { "instrument" } else { "patient" };
+            self.purpose_with(lemma, &words, &thing, role)?
+        } else {
+            let holder = self.class_of_noun(&head)?;
+            let tax = &self.g.taxonomy;
+            if words.len() != 1 || !["Container", "Building", "TrapOrCage"].iter().any(|kind| holder == *kind || tax.is_subclass(&holder, kind)) {
+                return None;
+            }
+            let held = self.singulars(&first).iter().find_map(|form| self.class_of_noun(form))?;
+            if !(held == "Object" || self.g.taxonomy.is_subclass(&held, "Object")) {
+                return None;
+            }
+            let mut var = format!("?{}", jstr::upper(&jstr::first_char(&held).to_string()));
+            if var == thing {
+                var.push('2');
+            }
+            format!("(exists ({}) (and (instance {} {}) (contains {} {})))", var, var, held, thing, var)
+        };
+        Some(purpose_rule(&cls, &thing, opened, &purpose))
+    }
+
+    //=======================================
+    /// Read "X is a N with A, B and C" as what every X has: a part for each physical
+    /// noun ("a bottle is a container with a narrow neck and mouth"), a `hole` for a
+    /// HoleRegion (SUMO's holes do not overlap their hosts, so are not parts), and an
+    /// attribute for each attribute noun.  N and the nouns' modifiers are dropped.
+    ///
+    /// * `raw_words` - the tokens
+    ///
+    /// Returns the reading, or None.
+    pub(crate) fn kind_with(&mut self, raw_words: &[String]) -> Option<ParseResult> {
+        let text = re("\\s*[.!]$").replace_all(&raw_words.join(" "), "");
+        let m = re("(?i)^(.+?)\\s+(?:is|are)\\s+(?:a|an)\\s+(.+?)\\s+with\\s+(.+)$").full_captures(&text)?;
+        let subject = m.group(1).to_string();
+        let kind = jstr::lower(m.group(2));
+        let items = crate::jre::regex::split(&jstr::lower(m.group(3)), "\\s*,\\s*(?:and\\s+)?|\\s+and\\s+");
+        let determiner = |word: &str| matches!(word, "a" | "an" | "the" | "some");
+        if items.iter().chain(std::iter::once(&kind)).any(|phrase| phrase.split_whitespace().any(|word| !determiner(word) && (super::is_function_word(word) || super::sentence::is_preposition(word)))) {
+            return None;
+        }
+        let head = kind.split_whitespace().last()?;
+        self.class_of_noun(head)?;
+        let (cls, thing, opened) = self.used_thing(&subject)?;
+        let mut vars: Vec<String> = Vec::new();
+        let mut conj: Vec<String> = Vec::new();
+        for item in &items {
+            let words: Vec<&str> = item.split_whitespace().skip_while(|word| determiner(word)).collect();
+            let last = words.last()?.to_string();
+            let phrase = words.join(" ");
+            if let Some(part) = self.part_sense(&phrase, &cls).or_else(|| self.part_sense(&last, &cls)) {
+                let mut var = format!("?{}", jstr::upper(&jstr::first_char(&part).to_string()));
+                let base = var.clone();
+                let mut n = 2;
+                while var == thing || vars.contains(&var) {
+                    var = format!("{}{}", base, n);
+                    n += 1;
+                }
+                let relation = if self.g.taxonomy.is_subclass(&part, "HoleRegion") || part == "HoleRegion" { "hole" } else { "part" };
+                conj.push(format!("(instance {} {})", var, part));
+                conj.push(format!("({} {} {})", relation, var, thing));
+                vars.push(var);
+            } else {
+                let attribute = self.attribute_sense(&phrase).or_else(|| self.attribute_sense(&last))?;
+                conj.push(format!("(attribute {} {})", thing, attribute));
             }
         }
+        let body = if conj.len() == 1 { conj.remove(0) } else { format!("(and {})", conj.join(" ")) };
+        let has = if vars.is_empty() { body } else { format!("(exists ({}) {})", vars.join(" "), body) };
+        Some(match opened {
+            None => ParseResult::new(format!("(=> (instance {} {}) {})", thing, cls, has), 20.0, Vec::new()),
+            Some(mut opened) => {
+                opened.conj.push(has);
+                ParseResult::new(opened.closed(), 20.0, Vec::new())
+            }
+        })
+    }
+
+    //=======================================
+    /// The class of a noun as a part of a thing: an Object that is not a place, an agent
+    /// or an organism, nor a body part of a thing that is not alive (the "neck" of a
+    /// bottle).
+    ///
+    /// * `noun` - the noun, singular or plural
+    /// * `whole` - the class of the thing
+    ///
+    /// Returns the most likely class, or None.
+    fn part_sense(&self, noun: &str, whole: &str) -> Option<String> {
+        let tax = &self.g.taxonomy;
+        let living = whole == "Organism" || tax.is_subclass(whole, "Organism");
+        let mut forms = vec![noun.to_string()];
+        forms.extend(self.singulars(noun));
+        let mut best = None;
+        let mut best_prior = -1.0;
+        for form in &forms {
+            for sym in self.g.lookup_term(form) {
+                let under = |kind: &str| sym == kind || tax.is_subclass(sym, kind);
+                if !tax.is_class(sym) || !tax.is_known(sym) || !under("Object") || under("Process") || under("GeographicArea") || under("Agent") || under("Organism") || !living && under("AnatomicalStructure") {
+                    continue;
+                }
+                let prior = self.g.prior(form, sym);
+                if prior > best_prior {
+                    best_prior = prior;
+                    best = Some(sym.clone());
+                }
+            }
+        }
+        best
+    }
+
+    //=======================================
+    /// The attribute a noun names ("courage").
+    ///
+    /// * `noun` - the noun
+    ///
+    /// Returns the attribute, or None.
+    fn attribute_sense(&self, noun: &str) -> Option<String> {
+        let tax = &self.g.taxonomy;
+        self.g.lookup_term(noun).iter().find(|sym| !tax.is_class(sym) && tax.is_known(sym) && tax.is_instance(sym, "Attribute")).cloned()
+    }
+
+    //=======================================
+    /// Whether a thing of a class is the instrument of what it is for, rather than its
+    /// patient: a device, unless it bears content (a book is read, a flag displayed).
+    ///
+    /// * `cls` - the class
+    ///
+    /// Returns true for a device that bears no content.
+    fn is_device(&self, cls: &str) -> bool {
+        let tax = &self.g.taxonomy;
+        let under = |kind: &str| cls == kind || tax.is_subclass(cls, kind);
+        under("Device") && !under("ContentBearingPhysical")
     }
 
     //=======================================
@@ -994,9 +1149,10 @@ impl Parser {
     /// * `lemma` - the verb
     /// * `words` - the words after it
     /// * `thing` - the thing used
+    /// * `role` - the thing's relation to the process: instrument or patient
     ///
     /// Returns the formula, or None.
-    fn purpose_with(&mut self, lemma: &str, words: &[String], thing: &str) -> Option<String> {
+    fn purpose_with(&mut self, lemma: &str, words: &[String], thing: &str, role: &str) -> Option<String> {
         let clause = format!("?SOMEONE {}{}", lemma, if words.is_empty() { String::new() } else { format!(" {}", words.join(" ")) });
         let result = self.plain_best(&clause)?;
         let mut process = open(&result.kif);
@@ -1011,7 +1167,7 @@ impl Parser {
             rename_apart(&mut process, &mut used);
             event = self.var_of(&process, |cls| self.is_process_class(cls));
         }
-        process.conj.push(format!("(instrument {} {})", s(&event), thing));
+        process.conj.push(format!("({} {} {})", role, s(&event), thing));
         Some(process.closed())
     }
 
@@ -1593,6 +1749,15 @@ impl Parser {
         }
         if low_rest.len() == 1 {
             if let Some(parts) = gradable_of(&low_rest[0]) {
+                let plural = matches!(jstr::lower(&raw_words[be]).as_str(), "are" | "were");
+                if let Some(cls) = self.generic_class(&subject, plural) {
+                    return Some(self.compared_generic(&cls, parts));
+                }
+                if plural {
+                    if let Some(one) = self.group_member_phrase(&subject) {
+                        return self.compared_in_group(&one, parts);
+                    }
+                }
                 let opened = match named_head {
                     Some(head) => Some(head),
                     None => self.np_open(&subject),
@@ -1627,7 +1792,7 @@ impl Parser {
         let mut all = merge_open(&opened, &other);
         all.conj.push(format!("({} {} (MeasureFn ?N1 ?U))", rel, s(&opened.patient)));
         all.conj.push(format!("({} {} (MeasureFn ?N2 ?U))", rel, s(&other.patient)));
-        all.conj.push(if parts.2 == "+" { "(greaterThan ?N1 ?N2)".to_string() } else { "(greaterThan ?N2 ?N1)".to_string() });
+        all.conj.push(size_order(parts).to_string());
         all.vars.extend(["?N1", "?N2", "?U"].iter().map(|v| v.to_string()));
         Some(ParseResult::new(all.closed(), 20.0, Vec::new()))
     }
@@ -1666,11 +1831,12 @@ impl Parser {
         let rel = self.measure_relation(parts, Some(&cls));
         let patient = s(&opened.patient).to_string();
         let rule = format!(
-            "(=> (and ({} {} (MeasureFn ?D1 ?U)) (instance ?A {}) ({} ?A (MeasureFn ?D2 ?U))) (modalAttribute {} Likely))",
+            "(=> (and ({} {} (MeasureFn ?D1 ?U)) (instance ?A {}) ({} ?A (MeasureFn ?D2 ?U)) (not (equal {} ?A))) (modalAttribute {} Likely))",
             rel,
             patient,
             cls,
             rel,
+            patient,
             if parts.2 == "-" { "(greaterThan ?D2 ?D1)" } else { "(greaterThan ?D1 ?D2)" }
         );
         let atom = format!("(instance {} {})", patient, cls);
@@ -1682,7 +1848,7 @@ impl Parser {
     }
 
     //=======================================
-    /// Read "X is very tall": taller than others of its kind.
+    /// Read "X is very tall": likely taller than others of its kind.
     ///
     /// * `opened` - X opened, if it has a reading
     /// * `parts` - the adjective's parts
@@ -1690,7 +1856,88 @@ impl Parser {
     /// Returns the reading, or None.
     fn compared_with_kind(&self, opened: Option<Open>, parts: (&str, &str, &str)) -> Option<ParseResult> {
         let mut opened = opened?;
+        let rule = self.kind_rule(&opened, parts)?;
+        opened.conj.push(rule);
+        Some(ParseResult::new(opened.closed(), 20.0, Vec::new()))
+    }
+
+    //=======================================
+    /// Read "my dogs are big": a collection of dogs I possess, each of which is likely bigger
+    /// than other dogs.
+    ///
+    /// * `one` - the phrase for one member ("my dog")
+    /// * `parts` - the adjective's parts
+    ///
+    /// Returns the reading, or None.
+    fn compared_in_group(&mut self, one: &str, parts: (&str, &str, &str)) -> Option<ParseResult> {
+        let opened = self.np_open(one)?;
+        let rule = self.kind_rule(&opened, parts)?;
         let cls = self.class_of_term(&opened)?;
+        let member = s(&opened.patient).to_string();
+        let mut group = "?G".to_string();
+        let mut count = 2;
+        while opened.vars.contains(&group) {
+            group = format!("?G{}", count);
+            count += 1;
+        }
+        let mentions = re(&format!("{}(?![\\w-])", crate::jre::regex::quote(&member)));
+        let typed = format!("(instance {} {})", member, cls);
+        let mut outer = Vec::new();
+        let mut antecedent = vec![typed.clone(), format!("(member {} {})", member, group)];
+        for cond in &opened.conj {
+            if !mentions.is_match(cond) {
+                outer.push(cond.clone());
+            } else if cond.starts_with("(possesses ") {
+                outer.push(mentions.replace_all(cond, group.as_str()));
+            } else if *cond != typed {
+                antecedent.push(cond.clone());
+            }
+        }
+        outer.push(format!("(instance {} Collection)", group));
+        outer.push(format!("(memberType {} {})", group, cls));
+        outer.push(format!("(forall ({}) (=> (and {}) {}))", member, antecedent.join(" "), rule));
+        let mut vars: Vec<String> = opened.vars.iter().filter(|var| **var != member).cloned().collect();
+        vars.push(group);
+        let grouped = Open { vars, conj: outer, ..Open::default() };
+        Some(ParseResult::new(grouped.closed(), 20.0, Vec::new()))
+    }
+
+    //=======================================
+    /// The phrase for one member of a definite or possessive plural: "my dogs" -> "my dog",
+    /// "these dogs" -> "this dog".
+    ///
+    /// * `subject` - the plural phrase
+    ///
+    /// Returns the phrase, or None.
+    fn group_member_phrase(&self, subject: &str) -> Option<String> {
+        let words: Vec<&str> = subject.split_whitespace().collect();
+        if words.len() < 2 {
+            return None;
+        }
+        let first = jstr::lower(words[0]);
+        let determiner = match first.as_str() {
+            "these" => "this".to_string(),
+            "those" => "that".to_string(),
+            "the" => first.clone(),
+            _ if possessive_of(&first).is_some() => first.clone(),
+            _ => return None,
+        };
+        let last = jstr::lower(words[words.len() - 1]);
+        let singular = self.singulars(&last).into_iter().next()?;
+        let middle = &words[1..words.len() - 1];
+        Some(std::iter::once(determiner.as_str()).chain(middle.iter().copied()).chain(std::iter::once(singular.as_str())).collect::<Vec<_>>().join(" "))
+    }
+
+    //=======================================
+    /// The rule that a thing is likely larger or smaller than others of its kind (of its
+    /// sex and fully formed, for a person).
+    ///
+    /// * `opened` - the thing, opened
+    /// * `parts` - the adjective's parts
+    ///
+    /// Returns the rule, or None.
+    fn kind_rule(&self, opened: &Open, parts: (&str, &str, &str)) -> Option<String> {
+        let cls = self.class_of_term(opened)?;
         let rel = self.measure_relation(parts, Some(&cls));
         let mut kind = vec![format!("(instance ?Y {})", cls)];
         let tax = &self.g.taxonomy;
@@ -1707,17 +1954,104 @@ impl Parser {
                 kind.push(format!("(attribute ?Y {})", if gender == "F" { "Female" } else { "Male" }));
             }
         }
-        let cmp = if parts.2 == "+" { "(greaterThan ?V1 ?V2)" } else { "(greaterThan ?V2 ?V1)" };
-        let rule = format!(
-            "(=> (and ({} {} ?V1) {} ({} ?Y ?V2)) {})",
+        let patient = s(&opened.patient);
+        Some(format!(
+            "(=> (and ({} {} (MeasureFn ?N1 ?U)) {} ({} ?Y (MeasureFn ?N2 ?U)) (not (equal {} ?Y))) (modalAttribute {} Likely))",
             rel,
-            s(&opened.patient),
+            patient,
             kind.join(" "),
             rel,
-            if person { format!("(modalAttribute {} Likely)", cmp) } else { cmp.to_string() }
+            patient,
+            size_order(parts)
+        ))
+    }
+
+    //=======================================
+    /// Read "dogs are small" as a rule about every member of the class: likely smaller than
+    /// the other members of its superordinate class (other animals that are not dogs),
+    /// measured in the same unit.
+    ///
+    /// * `cls` - the class the plural names
+    /// * `parts` - the adjective's parts
+    ///
+    /// Returns the reading.
+    fn compared_generic(&self, cls: &str, parts: (&str, &str, &str)) -> ParseResult {
+        let rel = self.measure_relation(parts, Some(cls));
+        let var = match jstr::first_char(cls) {
+            'N' | 'U' | 'Y' => "?X".to_string(),
+            c => format!("?{}", c),
+        };
+        let other = match self.superordinate(cls) {
+            Some(sup) => format!("(instance ?Y {}) (not (instance ?Y {}))", sup, cls),
+            None => format!("(instance ?Y {})", cls),
+        };
+        let rule = format!(
+            "(=> (and (instance {var} {cls}) ({rel} {var} (MeasureFn ?N1 ?U)) {other} ({rel} ?Y (MeasureFn ?N2 ?U)) (not (equal {var} ?Y))) (modalAttribute {cmp} Likely))",
+            cmp = size_order(parts),
         );
-        opened.conj.push(rule);
-        Some(ParseResult::new(opened.closed(), 20.0, Vec::new()))
+        ParseResult::new(rule, 20.0, Vec::new())
+    }
+
+    //=======================================
+    /// The superordinate-level class (in Rosch's sense) a class falls under: Animal for
+    /// DomesticDog, Furniture for Chair, Vehicle for Automobile. Of the listed classes above
+    /// it, the most specific (Beverage rather than Food, Weapon rather than Device).
+    ///
+    /// * `cls` - the class
+    ///
+    /// Returns the superordinate class, or None.
+    fn superordinate(&self, cls: &str) -> Option<String> {
+        const SUPERORDINATES: [&str; 14] = [
+            "Animal",
+            "Plant",
+            "Furniture",
+            "Vehicle",
+            "Clothing",
+            "Fruit",
+            "FruitOrVegetable",
+            "Beverage",
+            "Food",
+            "MusicalInstrument",
+            "Weapon",
+            "Building",
+            "Device",
+            "AstronomicalBody",
+        ];
+        let tax = &self.g.taxonomy;
+        if !tax.is_known(cls) {
+            return None;
+        }
+        let above: Vec<&str> = SUPERORDINATES.iter().copied().filter(|sup| cls != *sup && tax.is_known(sup) && tax.is_subclass(cls, sup)).collect();
+        above.iter().find(|sup| !above.iter().any(|other| other != *sup && tax.is_subclass(other, sup))).map(|sup| sup.to_string())
+    }
+
+    //=======================================
+    /// The class a generic subject names: a bare plural ("dogs" -> DomesticDog) or a
+    /// universal ("every dog", "all dogs"). Not a phrase with another determiner or a
+    /// possessive, nor a name.
+    ///
+    /// * `subject` - the subject's words
+    /// * `plural` - whether the verb is plural (a bare plural needs "are" or "were")
+    ///
+    /// Returns the class, or None.
+    fn generic_class(&self, subject: &str, plural: bool) -> Option<String> {
+        let low = jstr::lower(jstr::trim(subject));
+        let mut words: Vec<&str> = low.split_whitespace().collect();
+        let universal = quantifier_of(words.first()?) == Some(Quant::Every);
+        if universal {
+            words.remove(0);
+        } else if !plural || is_determiner(words[0]) || possessive_of(words[0]).is_some() || self.named_with_head(subject).is_some() {
+            return None;
+        }
+        let last = *words.last()?;
+        let head = words[..words.len() - 1].join(" ");
+        let with_head = |noun: &str| if head.is_empty() { noun.to_string() } else { format!("{} {}", head, noun) };
+        let singular = self.singulars(last).iter().find_map(|singular| self.class_of_noun(&with_head(singular)));
+        if universal {
+            singular.or_else(|| self.class_of_noun(&with_head(last)))
+        } else {
+            singular
+        }
     }
 
     //=======================================
@@ -1728,6 +2062,10 @@ impl Parser {
     /// Returns the opened phrase, or None.
     fn named_with_head(&self, subject: &str) -> Option<Open> {
         let m = re("^(?:[Tt]he\\s+)?((?!The\\s)(?:[A-Z][\\w-]*\\s+)+)([a-z]+)$").full_captures(jstr::trim(subject))?;
+        let first = jstr::lower(m.group(1).split_whitespace().next()?);
+        if is_determiner(&first) || possessive_of(&first).is_some() || is_function_word(&first) {
+            return None;
+        }
         let head = m.group(2);
         let cls = self.process_of_noun(head).or_else(|| self.class_of_noun(head))?;
         let name = format!("{} {}", jstr::trim(m.group(1)), head);
@@ -2122,6 +2460,10 @@ impl Parser {
             if lemmas.is_empty() || passive_deontic(&part).is_some() {
                 return None;
             }
+            // "is brown", "is green", "is open": a base form that is also an adjective is not a participle
+            if !part.ends_with('t') && lemmas.contains(&part) && !self.g.word_net_senses('a', &part).is_empty() {
+                return None;
+            }
             // a template that uses the participle as one of its words reads the sentence itself
             self.normalize(&tokenizer::tokenize(&raw_words.join(" ")));
             self.memo = Memo::default();
@@ -2425,6 +2767,26 @@ fn without_adverb(words: &[String], at: usize, len: usize) -> Option<String> {
 }
 
 //=======================================
+/// The rule giving a thing's purpose: for every member of a kind, or for a particular
+/// thing.
+///
+/// * `cls` - the kind
+/// * `thing` - the thing's term
+/// * `opened` - the opened noun phrase of a particular thing
+/// * `purpose` - the purpose formula
+///
+/// Returns the reading.
+fn purpose_rule(cls: &str, thing: &str, opened: Option<Open>, purpose: &str) -> ParseResult {
+    match opened {
+        None => ParseResult::new(format!("(=> (instance {} {}) (hasPurpose {} {}))", thing, cls, thing, purpose), 20.0, Vec::new()),
+        Some(mut opened) => {
+            opened.conj.push(format!("(hasPurpose {} {})", s(&opened.patient), purpose));
+            ParseResult::new(opened.closed(), 20.0, Vec::new())
+        }
+    }
+}
+
+//=======================================
 /// Drop a vague object ("things", "stuff") at the end of a verb phrase.
 ///
 /// * `words` - the words
@@ -2469,6 +2831,21 @@ pub(crate) fn gradable_of(adj: &str) -> Option<(&'static str, &'static str, &'st
         ("little", "SIZE", "-"),
     ];
     GRADABLE.iter().find(|parts| parts.0 == adj).copied()
+}
+
+//=======================================
+/// The order of the measures ?N1 (the thing described) and ?N2 (what it is compared with)
+/// that a gradable adjective asserts.
+///
+/// * `parts` - the adjective's parts
+///
+/// Returns the comparison.
+fn size_order(parts: (&str, &str, &str)) -> &'static str {
+    if parts.2 == "+" {
+        "(greaterThan ?N1 ?N2)"
+    } else {
+        "(greaterThan ?N2 ?N1)"
+    }
 }
 
 //=======================================

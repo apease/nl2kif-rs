@@ -11,3 +11,16 @@ tv,TelevisionSet,1.5
 tool,HandTool,1.5
 # "fix" a thing is to repair it, before Attaching (fixing a thing in place)
 fix,Repairing,1.5
+# a "doll" is the toy, before WordNet's informal sense of an attractive woman, and a
+# "dollhouse" is a toy house, not a house: "A dollhouse is a house for dolls."
+doll,Doll,1.5
+dollhouse,ToyHouse,1.5
+# to "display" a thing is to exhibit it, so "A flag is for display." -> Demonstrating
+display,Demonstrating,1.5
+# the "neck" of a bottle or other artifact is a tube; WordNet maps that sense to
+# Peninsula. A low prior keeps the body part first: "A bottle is a container with a
+# narrow neck and mouth."
+neck,Tube,0.3
+# the "mouth" of a bottle or cave is its opening; WordNet maps that sense to Hole,
+# which SUMO lacks
+mouth,HoleRegion,0.3

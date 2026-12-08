@@ -48,12 +48,14 @@ fn status_selftest() {
 #[test]
 fn language_to_logic_tests() {
     // the project's test problems: every translation test passes or fails as the Java NL2KIF's
-    // did (205 pass with the toy provers); the page is written to target/status.html
+    // did (205 pass with the toy provers), plus the 24 generic, demonstrative, collection,
+    // color, purpose, parthood and discourse tests added since;
+    // the page is written to target/status.html
     let page = "target/status.html";
     let output = run(&["status", sumo_grammar(), "--sigma", mock_sigma(), "--vampire", mock_vampire(), "-o", page]);
     assert_eq!(0, output.exit, "{}", output);
     let count = |status: &str| output.out.lines().find(|line| line.trim_start().starts_with(status)).and_then(|line| line.split_whitespace().last()).and_then(|n| n.parse::<usize>().ok()).unwrap_or(0);
-    assert_eq!(205, count("Pass "), "{}", output);
+    assert_eq!(229, count("Pass "), "{}", output);
     assert_eq!(0, count("Error "), "{}", output);
     assert_eq!(0, count("Timed out "), "{}", output);
     assert!(std::path::Path::new(page).exists());

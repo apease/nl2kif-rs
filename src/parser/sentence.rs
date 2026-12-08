@@ -74,7 +74,7 @@ struct Participants<'a> {
 /// * `word` - the word
 ///
 /// Returns true if it is.
-fn is_preposition(word: &str) -> bool {
+pub(crate) fn is_preposition(word: &str) -> bool {
     matches!(word, "to" | "into" | "onto" | "on" | "from" | "off" | "with" | "in" | "at" | "through" | "along" | "across" | "over" | "via" | "by" | "for" | "about" | "against" | "toward" | "towards")
 }
 

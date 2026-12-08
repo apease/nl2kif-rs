@@ -41,7 +41,8 @@ pub struct Referent {
 
 impl Referent {
     //=======================================
-    /// How to say the referent: its name, its English, or "the" and its noun.
+    /// How to say the referent: its name, its English, or "the" (or the speaker's or
+    /// hearer's possessive, "my dogs") and its noun.
     ///
     /// Returns the phrase.
     pub fn phrase(&self) -> String {
@@ -51,12 +52,19 @@ impl Referent {
         if let Some(name) = &self.constant_name {
             return name.clone();
         }
+        let determiner = if self.conditions.contains(&format!("(possesses ?I {})", self.var)) {
+            "my"
+        } else if self.conditions.contains(&format!("(possesses ?YOU {})", self.var)) {
+            "your"
+        } else {
+            "the"
+        };
         if self.plural {
             if let Some(head) = &self.plural_head {
-                return format!("the {}", head);
+                return format!("{} {}", determiner, head);
             }
         }
-        format!("the {}", self.head.clone().unwrap_or_else(|| words(&self.cls)))
+        format!("{} {}", determiner, self.head.clone().unwrap_or_else(|| words(&self.cls)))
     }
 
     //=======================================
@@ -348,6 +356,10 @@ impl Discourse {
                 index += 2;
                 continue;
             }
+            if punct.is_empty() && index + 1 < state.words.len() && self.resolve_demonstrative(&mut state, index, &jstr::lower(&word), parser) {
+                index += 2;
+                continue;
+            }
             self.resolve_pronoun(&mut state, index, &word, &punct, sentence, parser, tense, scorer);
             index += 1;
         }
@@ -395,6 +407,68 @@ impl Discourse {
     }
 
     //=======================================
+    /// Resolve "this N", "that N", "these Ns", "those Ns": the most recent referent of the
+    /// same number whose noun or class the noun names ("these dogs" after "my dogs", "this
+    /// dog" after "Fido is a dog"), else a named one of a broader or unknown kind ("this dog"
+    /// after "Fido is brown"). The phrase is replaced by the referent's ("my dogs", "Fido"),
+    /// so the translation carries its conditions; for a broader kind, with the noun as an
+    /// apposition ("Fido, a dog,"), so it says what the referent is.
+    ///
+    /// * `state` - the state
+    /// * `index` - the position of the demonstrative
+    /// * `word` - the demonstrative, lower case
+    /// * `parser` - the parser
+    ///
+    /// Returns true if it was resolved.
+    fn resolve_demonstrative(&mut self, state: &mut Resolving, index: usize, word: &str, parser: &Parser) -> bool {
+        let plural = match word {
+            "this" | "that" => false,
+            "these" | "those" => true,
+            _ => return false,
+        };
+        let next = state.words[index + 1].clone();
+        let noun = jstr::lower(&regex::replace_all(&next, "[.,;:!?]+$", ""));
+        let tail = next[noun.len()..].to_string();
+        let singulars = parser.singulars_of(&noun);
+        if plural == singulars.is_empty() {
+            return false;
+        }
+        let singular = if plural { singulars[0].clone() } else { noun.clone() };
+        let tax = &self.g.taxonomy;
+        let classes: Vec<String> = self.g.lookup_term(&singular).iter().filter(|sym| tax.is_class(sym)).cloned().collect();
+        let same_noun = |referent: &Referent| referent.plural == plural && referent.name.is_none() && referent.constant_name.is_none() && referent.head.as_ref().is_some_and(|head| jstr::lower(head) == singular);
+        let same_kind = |referent: &Referent| {
+            referent.plural == plural
+                && classes.iter().any(|cls| {
+                    (tax.is_known(&referent.cls) && (referent.cls == *cls || tax.is_subclass(&referent.cls, cls))) || referent.conditions.iter().any(|cond| *cond == format!("(instance {} {})", referent.var, cls) || *cond == format!("(memberType {} {})", referent.var, cls))
+                })
+        };
+        // a named referent of a broader or unknown kind ("Fido is brown."): the noun tells what it is
+        let named_broader = |referent: &Referent| {
+            referent.plural == plural && referent.name.is_some() && (referent.cls == "Entity" || (tax.is_known(&referent.cls) && classes.iter().any(|cls| tax.is_subclass(cls, &referent.cls))))
+        };
+        let recent = || self.boxes.iter().rev().flat_map(|drs| drs.referents.iter().copied());
+        let found = recent().find(|&r| same_noun(&self.referents[r])).or_else(|| recent().find(|&r| same_kind(&self.referents[r])));
+        let (found, bridged) = match found {
+            Some(found) => (found, false),
+            None if tail.is_empty() => match recent().find(|&r| named_broader(&self.referents[r])) {
+                Some(found) => (found, true),
+                None => return false,
+            },
+            None => return false,
+        };
+        let mut phrase = self.referents[found].phrase();
+        if bridged {
+            phrase = format!("{}, {} {},", phrase, if regex::matches(&noun, "[aeiou].*") { "an" } else { "a" }, noun);
+        }
+        state.words[index] = format!("{}{}", if index == 0 { jstr::capitalize(&phrase) } else { phrase }, tail);
+        state.words[index + 1] = String::new();
+        state.changed = true;
+        state.done.push(Resolution { pronoun: format!("{} {}", word, noun), referent: found, drs: self.box_of(found), rivals: Vec::new(), possessive: false });
+        true
+    }
+
+    //=======================================
     /// Resolve a pronoun: the best candidate by the scorer and salience.
     #[allow(clippy::too_many_arguments)]
     fn resolve_pronoun(&mut self, state: &mut Resolving, index: usize, word: &str, punct: &str, sentence: &str, parser: &mut Parser, tense: &str, scorer: &mut Scorer) {
@@ -420,10 +494,7 @@ impl Discourse {
         let Some(best) = self.choose(state, index, punct, &candidates, kind, possessive, reflexive, tense, parser, scorer, &mut rivals) else { return };
         if !possessive {
             let referent = &self.referents[best];
-            let mut replacement = referent.phrase();
-            if index == 0 {
-                replacement = if referent.name.is_none() && referent.constant_name.is_none() { format!("The {}", &referent.phrase()[4..]) } else { jstr::capitalize(&replacement) };
-            }
+            let replacement = if index == 0 { jstr::capitalize(&referent.phrase()) } else { referent.phrase() };
             state.words[index] = format!("{}{}", replacement, punct);
         }
         state.changed = true;
@@ -449,9 +520,6 @@ impl Discourse {
             } else {
                 let mut trial = state.words.clone();
                 trial[index] = format!("{}{}", if index == 0 { jstr::capitalize(&referent.phrase()) } else { referent.phrase() }, punct);
-                if index == 0 && referent.name.is_none() && referent.constant_name.is_none() {
-                    trial[index] = format!("The {}{}", &referent.phrase()[4..], punct);
-                }
                 let fit = scorer(parser, &trial.join(" "), referent);
                 if fit.is_nan() {
                     continue; // SUMO's types rule it out
@@ -716,7 +784,11 @@ impl Discourse {
     #[allow(clippy::too_many_arguments)]
     fn referent_for(&mut self, item: &str, atoms: &[Vec<Kif>], sentence: usize, english: &str, heads: &JMap<String, String>, parser: &Parser, resolved: &[Resolution]) -> Option<usize> {
         let facts = self.facts(item, atoms);
-        let cls = facts.cls.clone()?;
+        let cls = match (&facts.cls, &facts.name) {
+            (Some(cls), _) => cls.clone(),
+            (None, Some(_)) => "Entity".to_string(), // a name of unknown kind ("Fido is brown.")
+            (None, None) => return None,
+        };
         if self.is_event(&cls) {
             return None; // events are not referred to by pronouns
         }
@@ -724,7 +796,7 @@ impl Discourse {
         let tax = &self.g.taxonomy;
         let head_given = heads.get(item).cloned();
         let plural = tax.is_subclass(&cls, "Group") || tax.is_subclass(&cls, "Collection") || head_given.as_ref().is_some_and(|h| self.singular(h, parser) != *h);
-        let mut head = head_given.or_else(|| self.head_in(english, &cls, parser));
+        let mut head = head_given.or_else(|| self.head_in(english, facts.member_cls.as_deref().unwrap_or(&cls), parser));
         let as_written = head.clone();
         if plural {
             head = head.map(|h| self.singular(&h, parser));
@@ -782,7 +854,7 @@ impl Discourse {
     /// Returns the facts.
     fn facts(&self, item: &str, atoms: &[Vec<Kif>]) -> Facts {
         let tax = &self.g.taxonomy;
-        let mut facts = Facts { cls: None, name: None, gender: '?', subject: false, own: Vec::new() };
+        let mut facts = Facts { cls: None, member_cls: None, name: None, gender: '?', subject: false, own: Vec::new() };
         for list in atoms {
             let rel = list.first().map(kif_compare::str).unwrap_or_default();
             if rel == "instance" && list.len() == 3 && list[1].is(item) {
@@ -804,6 +876,11 @@ impl Discourse {
                 if list[2].is("Female") {
                     facts.gender = 'F';
                 }
+                facts.own.push(kif_compare::str(&Kif::List(list.clone())));
+            } else if rel == "memberType" && list.len() == 3 && list[1].is(item) {
+                facts.member_cls = list[2].atom().map(str::to_string);
+                facts.own.push(kif_compare::str(&Kif::List(list.clone())));
+            } else if rel == "possesses" && list.len() == 3 && list[2].is(item) {
                 facts.own.push(kif_compare::str(&Kif::List(list.clone())));
             } else if rel == "agent" && list.len() == 3 && list[2].is(item) {
                 facts.subject = true;
@@ -960,6 +1037,7 @@ impl Discourse {
 /// What a statement says about a term alone.
 struct Facts {
     cls: Option<String>,
+    member_cls: Option<String>,
     name: Option<String>,
     gender: char,
     subject: bool,

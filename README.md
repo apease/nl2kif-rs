@@ -293,7 +293,8 @@ Notes:
 | He did it to save himself. | `(hasPurposeForAgent ?ACT ?HE (not (attribute ?HE Dead)))` in SUMO's argument order (thing, agent, formula). "did it" is some `Process`. save/rescue/kill/heal/cure give a resulting state; other verbs give the event as the formula. "allows John to drive" and other infinitive complements are not purposes |
 | He only sees her at Christmas and Easter. | `(not (exists (...) (and SEEING (instance ?OCC1 ChristmasDay) (not (during (WhenFn ?S) ?OCC1)) ...)))` |
 | XJ6 is a small asteroid. | `(instance XJ6 Asteroid)` and: one with an asteroid's `diameter` is likely larger. For heavenly bodies size is `diameter`, otherwise `measure` |
-| Kim is very tall. | likely taller than a `FullyFormed` `Human` of the same sex (from FirstNames.csv, if the name is listed) |
+| Kim is very tall. | likely taller than a `FullyFormed` `Human` of the same sex (from FirstNames.csv, if the name is listed). Sizes are compared as `(MeasureFn ?N1 ?U)` and `(MeasureFn ?N2 ?U)`, in the same unit, with `(not (equal Kim ?Y))`. A particular thing ("this dog", "my dog", "a dog") is compared with others of its own class, and is only `Likely` larger or smaller |
+| Dogs are small. Every dog is small. | a rule for every dog: `(=> (and (instance ?D DomesticDog) (measure ?D (MeasureFn ?N1 ?U)) (instance ?Y Animal) (not (instance ?Y DomesticDog)) (measure ?Y (MeasureFn ?N2 ?U)) (not (equal ?D ?Y))) (modalAttribute (greaterThan ?N2 ?N1) Likely))`. Dogs are compared with their superordinate-level class in Rosch's sense, other animals, and are only likely smaller (mice are smaller still). Chair compares with Furniture, Automobile with Vehicle; the list (Animal, Plant, Furniture, Vehicle, Clothing, Fruit, FruitOrVegetable, Beverage, Food, MusicalInstrument, Weapon, Building, Device, AstronomicalBody) is in `superordinate` in src/parser/clauses.rs, and the most specific one above the class is used |
 | The Mars Pathfinder mission was expensive. | `MarsPathfinderMission` is an `OrganizationalProcess` whose `monetaryValue` is greater than others' |
 | Kim is taller than Lee. | `(height Kim (MeasureFn ?N1 ?U)) (height Lee (MeasureFn ?N2 ?U)) (greaterThan ?N1 ?N2)`; bigger/smaller use SUMO's `larger` / `smaller` |
 | Kim is six feet tall. | `(height Kim (MeasureFn 6 FootLength))`: digits or number words, and feet, inches, meters, pounds, kilograms, dollars, years |
@@ -366,12 +367,24 @@ everyone, everybody, someone, somebody, nobody and "no one" quantify over `Human
 | A saw is used to cut things. | `(=> (instance ?S Saw) (hasPurpose ?S (exists (?C) (and (instance ?C Cutting) (instrument ?C ?S)))))` |
 | The saw is used to cut wood. | `(exists (?S) (and (instance ?S Saw) (hasPurpose ?S (exists (?W ?C) (and ... (instrument ?C ?S))))))` |
 | A saw is a tool used to cut things. | no reading; the LLM simplifier splits it into the two sentences above |
+| A flag is for display. | `(=> (instance ?F Flag) (hasPurpose ?F (exists (?D) (and (instance ?D Demonstrating) (patient ?D ?F)))))` |
+| A knife is for cutting. | `(=> (instance ?K Knife) (hasPurpose ?K (exists (?C) (and (instance ?C Cutting) (instrument ?C ?K)))))` |
+| A bottle is a container with a narrow neck and mouth. | `(=> (instance ?B Bottle) (exists (?T ?H) (and (instance ?T Tube) (part ?T ?B) (instance ?H HoleRegion) (hole ?H ?B))))` |
+| A dollhouse is a tiny house for dolls. | `(=> (instance ?T ToyHouse) (hasPurpose ?T (exists (?D) (and (instance ?D Doll) (contains ?T ?D)))))` |
 
 - **Definitions of a kind:** "A/An X is a/an Y" with two class nouns gives `subclass`. There is none when Y is a role ("A man is a doctor": `attribute`), or when Y is narrower than X ("An animal is a dog").
 - **"X is/are used to VP"** (or "used for VPing") makes X the `instrument` of the process, which is X's `hasPurpose`:
   - It applies only when X is an Object, since a process has no instrument.
   - `hasPurpose`'s first argument is Physical, an instance. So for a kind ("a saw", "saws") the statement is about each instance; for "the saw" or a name it is about that one.
   - A vague object ("things", "stuff") is dropped.
+- **"X is/are for VP"** ("for display", "for cutting") is also X's `hasPurpose`. X is the process's `patient` when nothing else is ("a flag is for display", "a book is for reading"), and its `instrument` when the verb has an object or X is a device that bears no content ("a knife is for cutting").
+- **"X is a/an N for ..."** gives X's purpose and drops N:
+  - with a gerund, as above ("a saw is a tool for cutting wood");
+  - with a plural noun, when N is a container, building or cage, X `contains` some of them ("a dollhouse is a tiny house for dolls").
+- **"X is a/an N with A, B and C"** says what every X has, and drops N and the nouns' modifiers ("narrow"):
+  - a physical noun is a `part` of X. A body-part sense is skipped when X is not alive, so a bottle's "neck" is a `Tube`, while a giraffe's is a `Neck`;
+  - a `HoleRegion` (a bottle's "mouth") is a `hole` in X, not a part: SUMO's holes do not overlap their hosts;
+  - a noun naming an attribute gives `(attribute X A)`.
 - **No reading with a term SUMO lacks:** whatever construction built a reading, it is dropped if any of its symbols is not one of these:
   - a SUMO term;
   - a term declared in this project's `data/*.kif`, such as `MyCar`, or `IceCream`, which SUMO defines only in its `development/` files (sigma-rs is given these files too);
@@ -575,6 +588,7 @@ nl2kif> He bought bread.
   - **Tense, recency and salience.** A referent of a recent sentence, one in the same tense, and a subject rank higher.
   - **Distinct referents:** two different pronouns in one clause refer to different things ("She fed it."), unless one is reflexive.
 - **Definite descriptions:** "the professor" refers to a named referent that an earlier sentence described with `(attribute ?X Professor)` or an instance of that class ("John is a professor.", "John, a carpenter, ..."). It is rewritten to the name: "Mark, the professor's son, is a student." is read as "Mark, John's son, is a student.". When "the table" repeats an unnamed referent's noun, it is the same referent ("mentioned again"), not a new one. What a later sentence says about a referent (an apposition, "X is a Y") is added to its conditions.
+- **Demonstratives:** "this N", "that N", "these Ns" and "those Ns" refer to the most recent referent of the same number whose noun is N (an unnamed one), or whose class N names. The phrase is replaced by the referent's own, so the translation carries its conditions: after "My dogs are big.", "These dogs like to eat." is read as "My dogs like to eat.", the same collection of dogs that I possess; after "Fido is a brown dog.", "This dog barks." is read as "Fido barks.". A name of unknown kind is a referent too: after "Fido is brown.", "This dog barks." is read as "Fido, a dog, barks.", so the translation says that Fido is a dog. A referent the speaker or hearer possesses is said "my N" or "your N".
 - **Printed:** the DRS each resolution used, and the candidates that were possible but less likely.
 - **Translation:** the rewritten sentence carries the referent's identifying conditions, `(instance ?JOHN Human) (names "John" ?JOHN)`. A possessive's variable is replaced with them. Questions are resolved too: "Where did he go?" becomes "Where did John go?".
 - **Commands:** `/drs` shows the discourse; `/forget` clears it along with the statements. The discourse belongs to one chat session.
@@ -900,8 +914,10 @@ An "and" inside a template ("%1 and %2 overlapsSpatially") competes with sentenc
 | `every` / `each` / `all` + class | a universal: `(=> (instance ?M Man) …)` |
 | `no` + class | `(not (exists (?M) (and (instance ?M Man) …)))` |
 | `a few` / `several` + class | a collection of more than one, each member satisfying the clause (see Quantifiers) |
-| bare plural: `cars` | an existential, like `a car` |
+| bare plural: `cars` | an existential, like `a car`; opening a sentence it is generic, like `all cars`: "dogs are mammals" is `(subclass DomesticDog Mammal)` |
 | `the` + class: `the book` | the earlier variable of that class if one is in scope, otherwise a new one |
+| `this` / `that` / `these` / `those` + class | the same as `the`; in chat, an earlier referent (see Co-reference) |
+| plural subject with `my` / `the` / `these` ...: `my dogs` | a `Collection` with `memberType` DomesticDog, which `?I` `possesses`; the clause is about each `member`: "My dogs eat" is `(exists (?I ?G) (and (instance ?I Human) (instance ?G Collection) (memberType ?G DomesticDog) (possesses ?I ?G) (forall (?D) (=> (and (instance ?D DomesticDog) (member ?D ?G)) ...))))` |
 | `I`, `me` | `?I` with `(instance ?I Human)`; one speaker per sentence |
 | `you` | `?YOU` with `(instance ?YOU Human)` |
 | `here`, `there` | `?HERE` / `?THERE` with `(instance … Object)` |
