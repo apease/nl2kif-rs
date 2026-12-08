@@ -16,7 +16,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// The version, printed by --version and written into the .kif output.
-pub const VERSION: &str = "2026-12-07.1 (generic plurals, superordinate comparisons, demonstratives, predicate colors, purposes and parts)";
+pub const VERSION: &str = "2026-12-08.1 (purpose roles for places and processes, bare this/these subjects)";
 
 //=======================================
 /// Load a grammar under the progress display, and apply the word preferences. Side effect:

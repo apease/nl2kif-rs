@@ -135,7 +135,7 @@ impl Parser {
     }
 
     //=======================================
-    /// The special constructions: used for, a kind for or with, definitions, device states, comparison and
+    /// The special constructions: used for, a kind for or with, "this is a N", definitions, device states, comparison and
     /// measurement, neither/nor, too many, only at.
     ///
     /// * `raw_words` - the tokens
@@ -149,6 +149,9 @@ impl Parser {
             return Some(found);
         }
         if let Some(found) = self.kind_with(raw_words) {
+            return Some(found);
+        }
+        if let Some(found) = self.deictic_copula(raw_words) {
             return Some(found);
         }
         if let Some(found) = self.generic_copula(raw_words) {

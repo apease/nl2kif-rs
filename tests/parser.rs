@@ -27,6 +27,13 @@ fn process_types() {
 }
 
 #[test]
+fn purpose_instrument() {
+    // the weapon is the instrument of the committing, not of the crime ("commit" has no ProcessTypes row)
+    let output = run(&["Parser", "-p", sumo_grammar(), "A weapon is for committing a crime."]);
+    contains_all(&output.out, &["(instance ?C2 Committing)", "(instrument ?C2 ?W)"]);
+}
+
+#[test]
 fn tense_now() {
     contains_all(&run(&["Parser", "-n", sumo_grammar(), "John walked."]).out, &["(earlier (WhenFn ?W) Now)"]);
     assert!(!run(&["Parser", "-p", sumo_grammar(), "John walked."]).out.contains("Now"));

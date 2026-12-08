@@ -611,6 +611,17 @@ A bicycle is a vehicle with two wheels, pedals and a seat.
 => (=> (instance ?B Bicycle) (exists (?W ?P ?S) (and (instance ?W Wheel) (part ?W ?B) (instance ?P Pedal) (part ?P ?B) (instance ?S Seat) (part ?S ?B))))
 A giraffe is an animal with a long neck.
 => (=> (instance ?G Giraffe) (exists (?N) (and (instance ?N Neck) (part ?N ?G))))
+# note: a room, building or area is where its purpose happens
+A dining room is for eating.
+=> (=> (instance ?D DiningRoom) (hasPurpose ?D (exists (?E) (and (instance ?E Eating) (eventLocated ?E ?D)))))
+# note: a noun after "for" must name a process
+Frames are for pictures.
+=> (none)
+# note: a bare demonstrative subject: something there that is such a thing
+This is a flag.
+=> (exists (?F) (instance ?F Flag))
+These are brown glasses.
+=> (exists (?G) (and (instance ?G EyeGlass) (color ?G Brown)))
 # note: only for Objects: a process has no instrument
 Running is used to stay healthy.
 => (none)

@@ -927,8 +927,14 @@ impl Parser {
         let subject = m.group(1).to_string();
         let mut words: Vec<String> = crate::jre::regex::split(m.group(4), "\\s+");
         let verb = jstr::lower(&words.remove(0));
-        if !to && !verb.ends_with("ing") && (used || !words.is_empty()) {
-            return None;
+        if !to && !verb.ends_with("ing") {
+            if used || !words.is_empty() {
+                return None;
+            }
+            let (cls, thing, opened) = self.used_thing(&subject)?;
+            let role = self.purpose_role(&cls, false);
+            let purpose = self.noun_purpose(&verb, &thing, role)?;
+            return Some(purpose_rule(&cls, &thing, opened, &purpose));
         }
         let lemmas = self.verb_lemmas(&verb);
         if lemmas.is_empty() {
@@ -936,7 +942,7 @@ impl Parser {
         }
         drop_vague_object(&mut words);
         let (cls, thing, opened) = self.used_thing(&subject)?;
-        let role = if used || !words.is_empty() || self.is_device(&cls) { "instrument" } else { "patient" };
+        let role = self.purpose_role(&cls, used || !words.is_empty());
         let purpose = self.purpose_with(&lemmas[0], &words, &thing, role)?;
         Some(purpose_rule(&cls, &thing, opened, &purpose))
     }
@@ -961,7 +967,7 @@ impl Parser {
         let purpose = if let Some(lemma) = lemmas.first() {
             words.remove(0);
             drop_vague_object(&mut words);
-            let role = if !words.is_empty() || self.is_device(&cls) { "instrument" } else { "patient" };
+            let role = self.purpose_role(&cls, !words.is_empty());
             self.purpose_with(lemma, &words, &thing, role)?
         } else {
             let holder = self.class_of_noun(&head)?;
@@ -1039,6 +1045,24 @@ impl Parser {
     }
 
     //=======================================
+    /// Read "this is a N" and "these are Ns", with a bare demonstrative subject, as
+    /// something there that is such a thing: the predicate noun phrase, as a referent.
+    ///
+    /// * `raw_words` - the tokens
+    ///
+    /// Returns the reading, or None.
+    pub(crate) fn deictic_copula(&mut self, raw_words: &[String]) -> Option<ParseResult> {
+        let text = re("\\s*[.!]$").replace_all(&raw_words.join(" "), "");
+        let m = re("(?i)^(?:this|that|these|those)\\s+(?:is|are|was|were)\\s+((?:a|an)\\s+.+|[a-z][a-z ]*s)$").full_captures(&text)?;
+        let opened = self.np_open(m.group(1))?;
+        let patient = s(&opened.patient).to_string();
+        if !opened.vars.contains(&patient) {
+            return None;
+        }
+        Some(ParseResult::new(opened.closed(), 20.0, Vec::new()))
+    }
+
+    //=======================================
     /// The class of a noun as a part of a thing: an Object that is not a place, an agent
     /// or an organism, nor a body part of a thing that is not alive (the "neck" of a
     /// bottle).
@@ -1092,6 +1116,49 @@ impl Parser {
         let tax = &self.g.taxonomy;
         let under = |kind: &str| cls == kind || tax.is_subclass(cls, kind);
         under("Device") && !under("ContentBearingPhysical")
+    }
+
+    //=======================================
+    /// The relation of a thing to what it is for: where it happens for a place ("a kitchen
+    /// is for cooking"), else the instrument for a device or a thing used on something,
+    /// else the patient.
+    ///
+    /// * `cls` - the thing's class
+    /// * `used_on` - whether the thing is used on something ("used for", or an object follows)
+    ///
+    /// Returns the relation.
+    fn purpose_role(&self, cls: &str, used_on: bool) -> &'static str {
+        let tax = &self.g.taxonomy;
+        if ["Room", "Building", "GeographicArea"].iter().any(|kind| cls == *kind || tax.is_subclass(cls, kind)) {
+            "eventLocated"
+        } else if used_on || self.is_device(cls) {
+            "instrument"
+        } else {
+            "patient"
+        }
+    }
+
+    //=======================================
+    /// The purpose a noun names when it names a process ("display", "sacrifices"); a noun
+    /// for a thing ("trees", "pictures") names none.
+    ///
+    /// * `noun` - the noun, singular or plural
+    /// * `thing` - the thing that is for it
+    /// * `role` - the thing's relation to the process
+    ///
+    /// Returns the formula, or None.
+    fn noun_purpose(&self, noun: &str, thing: &str, role: &str) -> Option<String> {
+        let mut forms = vec![noun.to_string()];
+        forms.extend(self.singulars(noun));
+        let cls = forms.iter().find_map(|form| self.class_of_noun(form))?;
+        if !self.g.taxonomy.is_known(&cls) || !self.is_process_class(&cls) {
+            return None;
+        }
+        let mut var = format!("?{}", jstr::upper(&jstr::first_char(&cls).to_string()));
+        if var == thing {
+            var.push('2');
+        }
+        Some(format!("(exists ({}) (and (instance {} {}) ({} {} {})))", var, var, cls, role, var, thing))
     }
 
     //=======================================
@@ -1156,19 +1223,36 @@ impl Parser {
         let clause = format!("?SOMEONE {}{}", lemma, if words.is_empty() { String::new() } else { format!(" {}", words.join(" ")) });
         let result = self.plain_best(&clause)?;
         let mut process = open(&result.kif);
-        let mut event = self.var_of(&process, |cls| self.is_process_class(cls));
-        event.as_ref()?;
-        remove_first(&mut process.vars, "?SOMEONE");
-        let someone = re("^\\(\\w+ \\S+ \\?SOMEONE\\)$");
-        process.conj.retain(|conjunct| !(someone.is_match_full(conjunct) || conjunct.starts_with("(instance ?SOMEONE ")));
         if process.vars.iter().any(|value| value == thing) {
             let mut used: HashSet<String> = HashSet::default();
             used.insert(thing.to_string());
             rename_apart(&mut process, &mut used);
-            event = self.var_of(&process, |cls| self.is_process_class(cls));
         }
-        process.conj.push(format!("({} {} {})", role, s(&event), thing));
+        let event = self.agented_event(&process).or_else(|| self.var_of(&process, |cls| self.is_process_class(cls)))?;
+        remove_first(&mut process.vars, "?SOMEONE");
+        let someone = re("^\\(\\w+ \\S+ \\?SOMEONE\\)$");
+        process.conj.retain(|conjunct| !(someone.is_match_full(conjunct) || conjunct.starts_with("(instance ?SOMEONE ")));
+        process.conj.push(format!("({} {} {})", role, event, thing));
         Some(process.closed())
+    }
+
+    //=======================================
+    /// The process ?SOMEONE does in an opened clause ("commit" in "?SOMEONE commits a
+    /// crime", not the crime).
+    ///
+    /// * `process` - the opened clause
+    ///
+    /// Returns its variable, or None.
+    fn agented_event(&self, process: &Open) -> Option<String> {
+        process.conj.iter().find_map(|conjunct| {
+            let parts: Vec<&str> = conjunct.split_whitespace().collect();
+            let event = parts.get(1)?;
+            if parts.len() != 3 || parts[2] != "?SOMEONE)" || !process.vars.iter().any(|var| var == event) {
+                return None;
+            }
+            let instance = format!("(instance {} ", event);
+            process.conj.iter().filter_map(|cond| cond.strip_prefix(&instance)?.strip_suffix(')')).any(|cls| self.is_process_class(cls)).then(|| event.to_string())
+        })
     }
 
     //=======================================

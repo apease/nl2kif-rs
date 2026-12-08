@@ -371,6 +371,8 @@ everyone, everybody, someone, somebody, nobody and "no one" quantify over `Human
 | A knife is for cutting. | `(=> (instance ?K Knife) (hasPurpose ?K (exists (?C) (and (instance ?C Cutting) (instrument ?C ?K)))))` |
 | A bottle is a container with a narrow neck and mouth. | `(=> (instance ?B Bottle) (exists (?T ?H) (and (instance ?T Tube) (part ?T ?B) (instance ?H HoleRegion) (hole ?H ?B))))` |
 | A dollhouse is a tiny house for dolls. | `(=> (instance ?T ToyHouse) (hasPurpose ?T (exists (?D) (and (instance ?D Doll) (contains ?T ?D)))))` |
+| A dining room is for eating. | `(=> (instance ?D DiningRoom) (hasPurpose ?D (exists (?E) (and (instance ?E Eating) (eventLocated ?E ?D)))))` |
+| This is a flag. | `(exists (?F) (instance ?F Flag))` |
 
 - **Definitions of a kind:** "A/An X is a/an Y" with two class nouns gives `subclass`. There is none when Y is a role ("A man is a doctor": `attribute`), or when Y is narrower than X ("An animal is a dog").
 - **"X is/are used to VP"** (or "used for VPing") makes X the `instrument` of the process, which is X's `hasPurpose`:
@@ -378,6 +380,10 @@ everyone, everybody, someone, somebody, nobody and "no one" quantify over `Human
   - `hasPurpose`'s first argument is Physical, an instance. So for a kind ("a saw", "saws") the statement is about each instance; for "the saw" or a name it is about that one.
   - A vague object ("things", "stuff") is dropped.
 - **"X is/are for VP"** ("for display", "for cutting") is also X's `hasPurpose`. X is the process's `patient` when nothing else is ("a flag is for display", "a book is for reading"), and its `instrument` when the verb has an object or X is a device that bears no content ("a knife is for cutting").
+  - X is the instrument of the act someone does, not of its object ("a weapon is for committing a crime": the Committing, not the CriminalAction).
+  - A room, building or geographic area is where the process happens, `eventLocated` ("a dining room is for eating").
+  - A noun after "for" must name a process ("for display", "for sacrifices"); "frames are for pictures" has no reading.
+- **"This is a N", "these are Ns"**, with a bare demonstrative subject, says that such a thing is there: `(exists (?F) (instance ?F Flag))`.
 - **"X is a/an N for ..."** gives X's purpose and drops N:
   - with a gerund, as above ("a saw is a tool for cutting wood");
   - with a plural noun, when N is a container, building or cage, X `contains` some of them ("a dollhouse is a tiny house for dolls").
