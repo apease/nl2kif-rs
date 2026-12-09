@@ -17,16 +17,16 @@
 ## options: --tense ignore
 # note: WP001 loan_due
 My loan is due in 90 days.
-=> (and (instance MyLoan Borrowing) (scheduledRepaymentDay MyLoan LoanDay90) (dayOffset Today 90 LoanDay90))
+=> (and (instance MyLoan Loan) (scheduledRepaymentDay MyLoan LoanDay90) (dayOffset Today 90 LoanDay90))
 Today is November 2, 2026.
 => (instance Today (DayFn 2 (MonthFn November (YearFn 2026))))
 If the due date falls on a weekend or a US federal holiday, then it is due the next business day.
-=> (and (=> (and (scheduledRepaymentDay ?L ?D) (not (instance ?D Saturday)) (not (instance ?D Sunday)) (not (instance ?D Holiday))) (repaymentDay ?L ?D)) (=> (and (scheduledRepaymentDay ?L ?D) (or (instance ?D Saturday) (instance ?D Sunday) (instance ?D Holiday)) (meetsTemporally ?D ?N)) (scheduledRepaymentDay ?L ?N)))
+=> (and (=> (and (scheduledRepaymentDay ?L ?D) (not (instance ?D Saturday)) (not (instance ?D Sunday)) (not (instance ?D Holiday))) (maturityDate ?L ?D)) (=> (and (scheduledRepaymentDay ?L ?D) (or (instance ?D Saturday) (instance ?D Sunday) (instance ?D Holiday)) (meetsTemporally ?D ?N)) (scheduledRepaymentDay ?L ?N)))
 + My loan is due in 90 days.
 + Today is November 2, 2026.
 + If the due date falls on a weekend or a US federal holiday, then it is due the next business day.
 On what date is the loan due?
-=> (exists (?D) (and (repaymentDay MyLoan ?D) (instance ?D (DayFn 1 (MonthFn February (YearFn 2027))))))
+=> (exists (?D) (and (maturityDate MyLoan ?D) (instance ?D (DayFn 1 (MonthFn February (YearFn 2027))))))
 ?> yes
 
 # note: WP002 walk_start
@@ -53,17 +53,17 @@ On what date is Thanksgiving in 2034?
 
 # note: WP004 birthday_weekday
 Maria's birthday is March 14.
-=> (and (instance Maria Human) (=> (birthdayIn Maria ?Y ?B) (instance ?B (DayFn 14 (MonthFn March (YearFn ?Y))))))
+=> (and (instance Maria Human) (birthday Maria (DayFn 14 March)))
 + Maria's birthday is March 14.
 On what day of the week is her birthday in 2027?
-=> (and (birthdayIn Maria 2027 MariasBirthday2027) (instance MariasBirthday2027 ?ANSWER))
+=> (and (=> (birthday Maria ?C) (instance MariasBirthday2027 ?C)) (during MariasBirthday2027 Year2027) (instance Year2027 (YearFn 2027)) (instance MariasBirthday2027 ?ANSWER))
 ?> Sunday
 
 # note: WP005 train_arrival
 A train leaves at 10:45 PM.
 => (and (instance TrainTrip1 Transportation) (forall (?S) (=> (starts ?S (WhenFn TrainTrip1)) (instance ?S (MinuteFn 45 (HourFn 22 Day))))))
 The trip takes 7 hours and 30 minutes.
-=> (durationInMinutes TrainTrip1 450)
+=> (duration (WhenFn TrainTrip1) (MeasureFn 450 MinuteDuration))
 + A train leaves at 10:45 PM.
 + The trip takes 7 hours and 30 minutes.
 At what time does the train arrive?
@@ -83,9 +83,9 @@ On what date does it end?
 
 # note: WP007 meeting_lunch
 A meeting starts at 9:40 AM and lasts 1 hour and 35 minutes.
-=> (and (instance Meeting1 Meeting) (forall (?S) (=> (starts ?S (WhenFn Meeting1)) (instance ?S (MinuteFn 40 (HourFn 9 Day))))) (durationInMinutes Meeting1 95))
+=> (and (instance Meeting1 Meeting) (forall (?S) (=> (starts ?S (WhenFn Meeting1)) (instance ?S (MinuteFn 40 (HourFn 9 Day))))) (duration (WhenFn Meeting1) (MeasureFn 95 MinuteDuration)))
 Immediately after the meeting, Ana eats lunch for 45 minutes.
-=> (and (instance Ana Human) (instance Lunch1 Eating) (agent Lunch1 Ana) (meetsTemporally (WhenFn Meeting1) (WhenFn Lunch1)) (durationInMinutes Lunch1 45))
+=> (and (instance Ana Human) (instance Lunch1 Eating) (agent Lunch1 Ana) (meetsTemporally (WhenFn Meeting1) (WhenFn Lunch1)) (duration (WhenFn Lunch1) (MeasureFn 45 MinuteDuration)))
 + A meeting starts at 9:40 AM and lasts 1 hour and 35 minutes.
 + Immediately after the meeting, Ana eats lunch for 45 minutes.
 At what time does her lunch end?
@@ -94,13 +94,13 @@ At what time does her lunch end?
 
 # note: WP008 parking_february
 A parking space costs $40 per day.
-=> (and (instance ParkingSpace1 Region) (dailyRentInDollars ParkingSpace1 40))
+=> (and (instance ParkingSpace1 ParkingRegion) (dailyRentInDollars ParkingSpace1 40))
 Kim rents it for every day during February 2028.
-=> (and (instance Kim Human) (instance KimsRenting Renting) (agent KimsRenting Kim) (patient KimsRenting ParkingSpace1) (rentalMonth KimsRenting 2 2028))
+=> (and (instance Kim Human) (instance KimsRenting Renting) (agent KimsRenting Kim) (patient KimsRenting ParkingSpace1) (equal (WhenFn KimsRenting) February2028) (instance February2028 (MonthFn February (YearFn 2028))))
 + A parking space costs $40 per day.
 + Kim rents it for every day during February 2028.
 How much does she pay?
-=> (totalRentInDollars KimsRenting ?ANSWER)
+=> (transactionAmount KimsRenting (MeasureFn ?ANSWER UnitedStatesDollar))
 ?> 1160
 
 # note: WP009 leap_birthdays
@@ -148,9 +148,9 @@ How many hours is the store open each week?
 
 # note: WP014 movie_home
 A movie starts at 7:15 PM and is 2 hours and 28 minutes long.
-=> (and (instance MovieShowing1 Process) (patient MovieShowing1 Movie1) (instance Movie1 MotionPicture) (forall (?S) (=> (starts ?S (WhenFn MovieShowing1)) (instance ?S (MinuteFn 15 (HourFn 19 Day))))) (durationInMinutes MovieShowing1 148))
+=> (and (instance MovieShowing1 Process) (patient MovieShowing1 Movie1) (instance Movie1 MotionPicture) (forall (?S) (=> (starts ?S (WhenFn MovieShowing1)) (instance ?S (MinuteFn 15 (HourFn 19 Day))))) (duration (WhenFn MovieShowing1) (MeasureFn 148 MinuteDuration)))
 Ben must be home 20 minutes after the movie ends.
-=> (and (instance Ben Human) (instance BensTripHome Translocation) (agent BensTripHome Ben) (meetsTemporally (WhenFn MovieShowing1) (WhenFn BensTripHome)) (durationInMinutes BensTripHome 20))
+=> (and (instance Ben Human) (instance BensTripHome Translocation) (agent BensTripHome Ben) (meetsTemporally (WhenFn MovieShowing1) (WhenFn BensTripHome)) (duration (WhenFn BensTripHome) (MeasureFn 20 MinuteDuration)))
 + A movie starts at 7:15 PM and is 2 hours and 28 minutes long.
 + Ben must be home 20 minutes after the movie ends.
 At what time must he be home?
@@ -188,7 +188,7 @@ On what date is the checkup?
 
 # note: WP019 bread_start
 Bread must rise for 1 hour 15 minutes, then bake for 40 minutes, then cool for 30 minutes.
-=> (and (instance Bread1 (FoodForFn Human)) (instance Rising1 Increasing) (patient Rising1 Bread1) (durationInMinutes Rising1 75) (instance Baking1 Cooking) (patient Baking1 Bread1) (durationInMinutes Baking1 40) (instance Cooling1 Cooling) (patient Cooling1 Bread1) (durationInMinutes Cooling1 30) (meetsTemporally (WhenFn Rising1) (WhenFn Baking1)) (meetsTemporally (WhenFn Baking1) (WhenFn Cooling1)))
+=> (and (instance Bread1 (FoodForFn Human)) (instance Rising1 Increasing) (patient Rising1 Bread1) (duration (WhenFn Rising1) (MeasureFn 75 MinuteDuration)) (instance Baking1 Cooking) (patient Baking1 Bread1) (duration (WhenFn Baking1) (MeasureFn 40 MinuteDuration)) (instance Cooling1 Cooling) (patient Cooling1 Bread1) (duration (WhenFn Cooling1) (MeasureFn 30 MinuteDuration)) (meetsTemporally (WhenFn Rising1) (WhenFn Baking1)) (meetsTemporally (WhenFn Baking1) (WhenFn Cooling1)))
 It must be ready at 6:00 PM.
 => (forall (?F) (=> (meetsTemporally (WhenFn Cooling1) ?F) (instance ?F (MinuteFn 0 (HourFn 18 Day)))))
 + Bread must rise for 1 hour 15 minutes, then bake for 40 minutes, then cool for 30 minutes.
@@ -245,7 +245,7 @@ How many days late is it?
 
 # note: WP025 work_week_hours
 Ella works from 9:00 AM until 5:30 PM, Monday through Friday, and takes a 30-minute lunch break during each workday.
-=> (and (instance Ella Human) (workSchedule Ella (MinuteFn 0 (HourFn 9 Day)) (MinuteFn 30 (HourFn 17 Day))) (workDaysPerWeek Ella 5) (lunchBreakMinutes Ella 30))
+=> (and (instance Ella Human) (workSchedule Ella (MinuteFn 0 (HourFn 9 Day)) (MinuteFn 30 (HourFn 17 Day))) (workDaysPerWeek Ella 5) (instance EllasLunch Eating) (agent EllasLunch Ella) (duration (WhenFn EllasLunch) (MeasureFn 30 MinuteDuration)))
 + Ella works from 9:00 AM until 5:30 PM, Monday through Friday, and takes a 30-minute lunch break during each workday.
 How many hours does she work each week?
 => (weeklyWorkMinutes Ella ?ANSWER)
@@ -304,7 +304,7 @@ A plane leaves at 4:10 PM and lands at 7:55 PM the same day, in the same time zo
 => (and (instance Flight1 Flying) (forall (?S) (=> (starts ?S (WhenFn Flight1)) (instance ?S (MinuteFn 10 (HourFn 16 Day))))) (forall (?F) (=> (meetsTemporally (WhenFn Flight1) ?F) (instance ?F (MinuteFn 55 (HourFn 19 Day))))))
 + A plane leaves at 4:10 PM and lands at 7:55 PM the same day, in the same time zone.
 How long is the flight?
-=> (durationInMinutes Flight1 ?ANSWER)
+=> (duration (WhenFn Flight1) (MeasureFn ?ANSWER MinuteDuration))
 ?> 225
 
 # note: WP033 sleep_length
@@ -312,7 +312,7 @@ Tom went to sleep at 10:50 PM and slept until 6:20 AM.
 => (and (instance Tom Human) (instance TomsSleep Sleeping) (experiencer TomsSleep Tom) (forall (?S) (=> (starts ?S (WhenFn TomsSleep)) (instance ?S (MinuteFn 50 (HourFn 22 Day))))) (forall (?F) (=> (meetsTemporally (WhenFn TomsSleep) ?F) (instance ?F (MinuteFn 20 (HourFn 6 Day))))))
 + Tom went to sleep at 10:50 PM and slept until 6:20 AM.
 How long did he sleep?
-=> (durationInMinutes TomsSleep ?ANSWER)
+=> (duration (WhenFn TomsSleep) (MeasureFn ?ANSWER MinuteDuration))
 ?> 450
 
 # note: WP034 fourth_pill
@@ -350,7 +350,7 @@ What is the last day of her vacation?
 
 # note: WP037 marathon_finish
 A runner runs a 26.2-mile race at 8 minutes 30 seconds per mile.
-=> (and (instance Runner1 Human) (instance Race1 Running) (agent Race1 Runner1) (path Race1 RacePath) (length RacePath (MeasureFn 26.2 Mile)) (minutesPerMile Race1 8.5))
+=> (and (instance Runner1 Human) (instance Race1 Running) (agent Race1 Runner1) (path Race1 RacePath) (length RacePath (MeasureFn 26.2 Mile)) (measure Race1 (SpeedFn (MeasureFn 1 Mile) (MeasureFn 8.5 MinuteDuration))))
 She starts at 7:00 AM.
 => (forall (?S) (=> (starts ?S (WhenFn Race1)) (instance ?S (MinuteFn 0 (HourFn 7 Day)))))
 + A runner runs a 26.2-mile race at 8 minutes 30 seconds per mile.
@@ -361,9 +361,9 @@ At what time does she finish?
 
 # note: WP038 drive_arrival
 Raj drives 180 miles at 60 miles per hour.
-=> (and (instance Raj Human) (instance RajsTrip Driving) (agent RajsTrip Raj) (tripMiles RajsTrip 180) (tripSpeedMph RajsTrip 60))
+=> (and (instance Raj Human) (instance RajsTrip Driving) (agent RajsTrip Raj) (path RajsTrip RajsRoute) (length RajsRoute (MeasureFn 180 Mile)) (measure RajsTrip (SpeedFn (MeasureFn 60 Mile) (MeasureFn 1 HourDuration))))
 He leaves at 1:30 PM and stops for lunch for 20 minutes during the trip.
-=> (and (forall (?S) (=> (starts ?S (WhenFn RajsTrip)) (instance ?S (MinuteFn 30 (HourFn 13 Day))))) (stopMinutes RajsTrip 20))
+=> (and (forall (?S) (=> (starts ?S (WhenFn RajsTrip)) (instance ?S (MinuteFn 30 (HourFn 13 Day))))) (instance RajsLunch Eating) (agent RajsLunch Raj) (during (WhenFn RajsLunch) (WhenFn RajsTrip)) (duration (WhenFn RajsLunch) (MeasureFn 20 MinuteDuration)))
 + Raj drives 180 miles at 60 miles per hour.
 + He leaves at 1:30 PM and stops for lunch for 20 minutes during the trip.
 At what time does he arrive?
@@ -406,10 +406,10 @@ How old is he on December 24, 2026?
 
 # note: WP044 lease_last_day
 A 12-month lease starts on September 1, 2026.
-=> (and (instance Lease1 Contract) (instance LeaseStartDay (DayFn 1 (MonthFn September (YearFn 2026)))) (leaseStart Lease1 LeaseStartDay) (leaseLengthInMonths Lease1 12))
+=> (and (instance Lease1 Renting) (instance LeaseStartDay (DayFn 1 (MonthFn September (YearFn 2026)))) (starts LeaseStartDay (WhenFn Lease1)) (duration (WhenFn Lease1) (MeasureFn 12 MonthDuration)))
 + A 12-month lease starts on September 1, 2026.
 What is the last day of the lease?
-=> (and (leaseLastDay Lease1 LeaseLastDay) (instance LeaseLastDay ?ANSWER))
+=> (and (instance LeaseLastDay Day) (finishes LeaseLastDay (WhenFn Lease1)) (instance LeaseLastDay ?ANSWER))
 ?> (DayFn 31 (MonthFn August (YearFn 2027)))
 
 # note: WP045 bus_wait
@@ -428,7 +428,7 @@ Dan works a shift from 3:30 PM until midnight.
 => (and (instance Dan Human) (instance DansShift Working) (agent DansShift Dan) (forall (?S) (=> (starts ?S (WhenFn DansShift)) (instance ?S (MinuteFn 30 (HourFn 15 Day))))) (forall (?F) (=> (meetsTemporally (WhenFn DansShift) ?F) (instance ?F (MinuteFn 0 (HourFn 0 Day))))))
 + Dan works a shift from 3:30 PM until midnight.
 How long is his shift?
-=> (durationInMinutes DansShift ?ANSWER)
+=> (duration (WhenFn DansShift) (MeasureFn ?ANSWER MinuteDuration))
 ?> 510
 
 # note: WP047 days_to_new_year
@@ -446,7 +446,7 @@ March 1 is which day of the year in 2027, and which day of the year in 2028?
 
 # note: WP049 concert_music_time
 A concert runs from 8:00 PM until 11:15 PM, with a 20-minute break during the show.
-=> (and (instance Concert1 MusicalPerformance) (forall (?S) (=> (starts ?S (WhenFn Concert1)) (instance ?S (MinuteFn 0 (HourFn 20 Day))))) (forall (?F) (=> (meetsTemporally (WhenFn Concert1) ?F) (instance ?F (MinuteFn 15 (HourFn 23 Day))))) (instance Break1 RecreationOrExercise) (during (WhenFn Break1) (WhenFn Concert1)) (durationInMinutes Break1 20))
+=> (and (instance Concert1 MusicalPerformance) (forall (?S) (=> (starts ?S (WhenFn Concert1)) (instance ?S (MinuteFn 0 (HourFn 20 Day))))) (forall (?F) (=> (meetsTemporally (WhenFn Concert1) ?F) (instance ?F (MinuteFn 15 (HourFn 23 Day))))) (instance Break1 RecreationOrExercise) (during (WhenFn Break1) (WhenFn Concert1)) (duration (WhenFn Break1) (MeasureFn 20 MinuteDuration)))
 + A concert runs from 8:00 PM until 11:15 PM, with a 20-minute break during the show.
 How much time is spent playing music?
 => (musicMinutes Concert1 ?ANSWER)
@@ -473,14 +473,14 @@ On what date is Election Day in 2028?
 
 # note: WP052 free_trial_charge
 A 30-day free trial starts today, December 8, 2026, and today counts as the first day.
-=> (and (instance Trial1 Process) (instance Today (DayFn 8 (MonthFn December (YearFn 2026)))) (trialFirstDay Trial1 Today) (trialLengthInDays Trial1 30))
+=> (and (instance Trial1 Process) (instance Today (DayFn 8 (MonthFn December (YearFn 2026)))) (starts Today (WhenFn Trial1)) (duration (WhenFn Trial1) (MeasureFn 30 DayDuration)))
 You are charged the day after the trial ends.
-=> (=> (and (trialFirstDay ?T ?F) (trialLengthInDays ?T ?N) (chargeDay ?T ?C)) (dayOffset ?F ?N ?C))
+=> (and (instance Charge1 FinancialTransaction) (=> (and (finishes ?L (WhenFn Trial1)) (instance ?L Day) (dayOffset ?L 1 ?C)) (during (WhenFn Charge1) ?C)))
 + A 30-day free trial starts today, December 8, 2026, and today counts as the first day.
 + You are charged the day after the trial ends.
 On what date are you charged?
-=> (and (instance TrialChargeDay Day) (chargeDay Trial1 TrialChargeDay) (instance TrialChargeDay ?ANSWER))
-?> (DayFn 7 (MonthFn January (YearFn 2027)))
+=> (and (instance TrialLastDay Day) (finishes TrialLastDay (WhenFn Trial1)) (exists (?C) (and (during (WhenFn Charge1) ?C) (instance ?C (DayFn 7 (MonthFn January (YearFn 2027)))))))
+?> yes
 
 # note: WP053 fiscal_quarter
 A company's year begins on October 1, and each quarter is three months.
@@ -514,13 +514,13 @@ On what day of the week is the 10th watering?
 
 # note: WP056 swim_together
 Jo swims every 4 days and Al swims every 6 days.
-=> (and (instance Jo Human) (instance Al Human) (=> (and (dayOffset Today ?N ?D) (greaterThanOrEqualTo ?N 0) (equal (RemainderFn ?N 4) 0)) (swimsOn Jo ?D)) (=> (and (dayOffset Today ?N ?D) (greaterThanOrEqualTo ?N 0) (equal (RemainderFn ?N 6) 0)) (swimsOn Al ?D)))
+=> (and (instance Jo Human) (instance Al Human) (=> (and (dayOffset Today ?N ?D) (greaterThanOrEqualTo ?N 0) (equal (RemainderFn ?N 4) 0)) (exists (?S) (and (instance ?S Swimming) (agent ?S Jo) (during (WhenFn ?S) ?D)))) (=> (and (dayOffset Today ?N ?D) (greaterThanOrEqualTo ?N 0) (equal (RemainderFn ?N 6) 0)) (exists (?S) (and (instance ?S Swimming) (agent ?S Al) (during (WhenFn ?S) ?D)))))
 They both swim today, December 8, 2026.
 => (instance Today (DayFn 8 (MonthFn December (YearFn 2026))))
 + Jo swims every 4 days and Al swims every 6 days.
 + They both swim today, December 8, 2026.
 On what date will they next both swim on the same day?
-=> (and (instance BothSwimDay (DayFn 20 (MonthFn December (YearFn 2026)))) (and (swimsOn Jo BothSwimDay) (swimsOn Al BothSwimDay)))
+=> (and (instance BothSwimDay (DayFn 20 (MonthFn December (YearFn 2026)))) (and (exists (?S1) (and (instance ?S1 Swimming) (agent ?S1 Jo) (during (WhenFn ?S1) BothSwimDay))) (exists (?S2) (and (instance ?S2 Swimming) (agent ?S2 Al) (during (WhenFn ?S2) BothSwimDay)))))
 ?> yes
 
 # note: WP057 century_2026
@@ -562,13 +562,13 @@ How many times does it blink in one day?
 
 # note: WP062 forty_week_course
 A 40-week course starts on Monday, January 11, 2027.
-=> (and (instance Course1 EducationalCourse) (instance CourseStartDay (DayFn 11 (MonthFn January (YearFn 2027)))) (courseStartDay Course1 CourseStartDay) (courseLengthInWeeks Course1 40))
+=> (and (instance Course1 EducationalProcess) (instance CourseStartDay (DayFn 11 (MonthFn January (YearFn 2027)))) (starts CourseStartDay (WhenFn Course1)) (duration (WhenFn Course1) (MeasureFn 40 WeekDuration)))
 Each course week runs Monday through Sunday.
-=> (=> (and (courseStartDay ?C ?S) (courseLengthInWeeks ?C ?W) (courseLastDay ?C ?E)) (dayOffset ?S (FloorFn (SubtractionFn (MultiplicationFn 7 ?W) 1)) ?E))
+=> (=> (and (finishes ?E (WhenFn Course1)) (instance ?E Day)) (instance ?E Sunday))
 + A 40-week course starts on Monday, January 11, 2027.
 + Each course week runs Monday through Sunday.
 On what date does the course end?
-=> (and (instance CourseLastDay Day) (courseLastDay Course1 CourseLastDay) (instance CourseLastDay ?ANSWER))
+=> (and (instance CourseLastDay Day) (finishes CourseLastDay (WhenFn Course1)) (instance CourseLastDay ?ANSWER))
 ?> (DayFn 17 (MonthFn October (YearFn 2027)))
 
 # note: WP063 july4_observed_2027
@@ -623,14 +623,14 @@ A pot of soup cooks from 3:10 PM until 5:45 PM.
 => (and (instance SoupCooking Cooking) (forall (?S) (=> (starts ?S (WhenFn SoupCooking)) (instance ?S (MinuteFn 10 (HourFn 15 Day))))) (forall (?F) (=> (meetsTemporally (WhenFn SoupCooking) ?F) (instance ?F (MinuteFn 45 (HourFn 17 Day))))))
 + A pot of soup cooks from 3:10 PM until 5:45 PM.
 How long does it cook?
-=> (durationInMinutes SoupCooking ?ANSWER)
+=> (duration (WhenFn SoupCooking) (MeasureFn ?ANSWER MinuteDuration))
 ?> 155
 
 # note: WP069 test_break
 A 3-hour test starts at 1:30 PM.
-=> (and (instance Test1 EducationalProcess) (forall (?S) (=> (starts ?S (WhenFn Test1)) (instance ?S (MinuteFn 30 (HourFn 13 Day))))) (durationInMinutes Test1 180))
+=> (and (instance Test1 EducationalProcess) (forall (?S) (=> (starts ?S (WhenFn Test1)) (instance ?S (MinuteFn 30 (HourFn 13 Day))))) (duration (WhenFn Test1) (MeasureFn 180 MinuteDuration)))
 Students get a break at the halfway point.
-=> (and (instance TestBreak RecreationOrExercise) (=> (and (starts ?S (WhenFn Test1)) (instance ?S (MinuteFn ?M (HourFn ?H Day))) (durationInMinutes Test1 ?N) (equal (MultiplicationFn 2 ?HALF) ?N) (clockTimeAddition (MinuteFn ?M (HourFn ?H Day)) 0 ?HALF ?C ?DAYS) (starts ?B (WhenFn TestBreak))) (instance ?B ?C)))
+=> (and (instance TestBreak RecreationOrExercise) (=> (and (starts ?S (WhenFn Test1)) (instance ?S (MinuteFn ?M (HourFn ?H Day))) (duration (WhenFn Test1) (MeasureFn ?N MinuteDuration)) (equal (MultiplicationFn 2 ?HALF) ?N) (clockTimeAddition (MinuteFn ?M (HourFn ?H Day)) 0 ?HALF ?C ?DAYS) (starts ?B (WhenFn TestBreak))) (instance ?B ?C)))
 + A 3-hour test starts at 1:30 PM.
 + Students get a break at the halfway point.
 At what time does the break start?
@@ -662,7 +662,7 @@ A baby was born on Monday, December 8, 2025.
 => (and (instance Baby2 Human) (birthdate Baby2 Baby2BirthDay) (instance Baby2BirthDay (DayFn 8 (MonthFn December (YearFn 2025)))))
 + A baby was born on Monday, December 8, 2025.
 On what day of the week is the baby's first birthday?
-=> (and (nthBirthday Baby2 1 FirstBirthday) (instance FirstBirthday ?ANSWER))
+=> (and (=> (birthday Baby2 ?C) (instance FirstBirthday ?C)) (ageInYearsOn Baby2 FirstBirthday 1) (instance FirstBirthday ?ANSWER))
 ?> Tuesday
 
 # note: WP075 black_friday_sale
@@ -675,7 +675,7 @@ How many days does the sale last, and on what dates?
 
 # note: WP076 phone_charging
 A phone gains 1% of charge every 1.5 minutes.
-=> (and (instance Phone1 Telephone) (instance Charging1 Process) (patient Charging1 Phone1) (=> (and (chargePercentAtStart Charging1 ?P) (equal (MultiplicationFn 2 ?N) (MultiplicationFn 3 (SubtractionFn 100 ?P)))) (durationInMinutes Charging1 ?N)))
+=> (and (instance Phone1 Telephone) (instance Charging1 Process) (patient Charging1 Phone1) (=> (and (chargePercentAtStart Charging1 ?P) (equal (MultiplicationFn 2 ?N) (MultiplicationFn 3 (SubtractionFn 100 ?P)))) (duration (WhenFn Charging1) (MeasureFn ?N MinuteDuration))))
 It is at 20% at 10:00 PM.
 => (and (chargePercentAtStart Charging1 20) (forall (?S) (=> (starts ?S (WhenFn Charging1)) (instance ?S (MinuteFn 0 (HourFn 22 Day))))))
 + A phone gains 1% of charge every 1.5 minutes.
@@ -686,9 +686,9 @@ At what time will it be fully charged?
 
 # note: WP077 turkey_start
 A turkey roasts for 20 minutes per pound plus 15 minutes, then rests for 30 minutes.
-=> (and (instance Turkey1 (FoodForFn Human)) (instance Roasting1 Cooking) (patient Roasting1 Turkey1) (=> (and (patient Roasting1 ?T) (weightInPounds ?T ?W)) (durationInMinutes Roasting1 (FloorFn (AdditionFn (MultiplicationFn 20 ?W) 15)))) (instance Resting1 Process) (patient Resting1 Turkey1) (durationInMinutes Resting1 30) (meetsTemporally (WhenFn Roasting1) (WhenFn Resting1)))
+=> (and (instance Turkey1 (FoodForFn Human)) (instance Roasting1 Cooking) (patient Roasting1 Turkey1) (=> (and (patient Roasting1 ?T) (weight ?T (MeasureFn ?W PoundMass))) (duration (WhenFn Roasting1) (MeasureFn (FloorFn (AdditionFn (MultiplicationFn 20 ?W) 15)) MinuteDuration))) (instance Resting1 Process) (patient Resting1 Turkey1) (duration (WhenFn Resting1) (MeasureFn 30 MinuteDuration)) (meetsTemporally (WhenFn Roasting1) (WhenFn Resting1)))
 A 6-pound turkey must be ready at 5:00 PM.
-=> (and (weightInPounds Turkey1 6) (forall (?F) (=> (meetsTemporally (WhenFn Resting1) ?F) (instance ?F (MinuteFn 0 (HourFn 17 Day))))))
+=> (and (weight Turkey1 (MeasureFn 6 PoundMass)) (forall (?F) (=> (meetsTemporally (WhenFn Resting1) ?F) (instance ?F (MinuteFn 0 (HourFn 17 Day))))))
 + A turkey roasts for 20 minutes per pound plus 15 minutes, then rests for 30 minutes.
 + A 6-pound turkey must be ready at 5:00 PM.
 At what time must it go in the oven?
@@ -697,24 +697,24 @@ At what time must it go in the oven?
 
 # note: WP078 dst_spring_sleep
 On the night daylight saving time starts in the US, clocks jump from 2:00 AM to 3:00 AM.
-=> (=> (and (spansClockChange ?P 60) (starts ?S (WhenFn ?P)) (instance ?S (MinuteFn ?SM (HourFn ?SH Day))) (meetsTemporally (WhenFn ?P) ?F) (instance ?F (MinuteFn ?FM (HourFn ?FH Day))) (clockTimeAddition (MinuteFn ?SM (HourFn ?SH Day)) 0 (FloorFn (AdditionFn ?N 60)) (MinuteFn ?FM (HourFn ?FH Day)) ?DAYS)) (durationInMinutes ?P ?N))
+=> (=> (and (spansClockChange ?P 60) (starts ?S (WhenFn ?P)) (instance ?S (MinuteFn ?SM (HourFn ?SH Day))) (meetsTemporally (WhenFn ?P) ?F) (instance ?F (MinuteFn ?FM (HourFn ?FH Day))) (clockTimeAddition (MinuteFn ?SM (HourFn ?SH Day)) 0 (FloorFn (AdditionFn ?N 60)) (MinuteFn ?FM (HourFn ?FH Day)) ?DAYS)) (duration (WhenFn ?P) (MeasureFn ?N MinuteDuration)))
 Pat goes to bed at 11:00 PM and wakes at 7:00 AM by the clock.
 => (and (instance Pat Human) (instance PatsSleep Sleeping) (experiencer PatsSleep Pat) (spansClockChange PatsSleep 60) (forall (?S) (=> (starts ?S (WhenFn PatsSleep)) (instance ?S (MinuteFn 0 (HourFn 23 Day))))) (forall (?F) (=> (meetsTemporally (WhenFn PatsSleep) ?F) (instance ?F (MinuteFn 0 (HourFn 7 Day))))))
 + On the night daylight saving time starts in the US, clocks jump from 2:00 AM to 3:00 AM.
 + Pat goes to bed at 11:00 PM and wakes at 7:00 AM by the clock.
 How long did Pat sleep?
-=> (durationInMinutes PatsSleep ?ANSWER)
+=> (duration (WhenFn PatsSleep) (MeasureFn ?ANSWER MinuteDuration))
 ?> 420
 
 # note: WP079 dst_fall_party
 On the night daylight saving time ends, clocks go back from 2:00 AM to 1:00 AM.
-=> (=> (and (spansClockChange ?P -60) (starts ?S (WhenFn ?P)) (instance ?S (MinuteFn ?SM (HourFn ?SH Day))) (meetsTemporally (WhenFn ?P) ?F) (instance ?F (MinuteFn ?FM (HourFn ?FH Day))) (clockTimeAddition (MinuteFn ?SM (HourFn ?SH Day)) 0 (FloorFn (SubtractionFn ?N 60)) (MinuteFn ?FM (HourFn ?FH Day)) ?DAYS)) (durationInMinutes ?P ?N))
+=> (=> (and (spansClockChange ?P -60) (starts ?S (WhenFn ?P)) (instance ?S (MinuteFn ?SM (HourFn ?SH Day))) (meetsTemporally (WhenFn ?P) ?F) (instance ?F (MinuteFn ?FM (HourFn ?FH Day))) (clockTimeAddition (MinuteFn ?SM (HourFn ?SH Day)) 0 (FloorFn (SubtractionFn ?N 60)) (MinuteFn ?FM (HourFn ?FH Day)) ?DAYS)) (duration (WhenFn ?P) (MeasureFn ?N MinuteDuration)))
 A party runs from 11:00 PM until 3:00 AM by the clock.
 => (and (instance Party2 SocialParty) (spansClockChange Party2 -60) (forall (?S) (=> (starts ?S (WhenFn Party2)) (instance ?S (MinuteFn 0 (HourFn 23 Day))))) (forall (?F) (=> (meetsTemporally (WhenFn Party2) ?F) (instance ?F (MinuteFn 0 (HourFn 3 Day))))))
 + On the night daylight saving time ends, clocks go back from 2:00 AM to 1:00 AM.
 + A party runs from 11:00 PM until 3:00 AM by the clock.
 How long is the party?
-=> (durationInMinutes Party2 ?ANSWER)
+=> (duration (WhenFn Party2) (MeasureFn ?ANSWER MinuteDuration))
 ?> 300
 
 # note: WP080 dst_end_day_length
@@ -786,7 +786,7 @@ How many times does it strike from 1:30 PM until 6:30 PM?
 Joe's alarm goes off at 6:45 AM.
 => (and (instance Joe Human) (instance Alarm1 Process) (forall (?S) (=> (starts ?S (WhenFn Alarm1)) (instance ?S (MinuteFn 45 (HourFn 6 Day))))))
 He hits snooze three times, and each snooze lasts 9 minutes.
-=> (and (instance Snoozing1 Process) (meetsTemporally (WhenFn Alarm1) (WhenFn Snoozing1)) (=> (and (snoozeCount Snoozing1 ?K) (snoozeLengthMinutes Snoozing1 ?L)) (durationInMinutes Snoozing1 (FloorFn (MultiplicationFn ?K ?L)))) (snoozeCount Snoozing1 3) (snoozeLengthMinutes Snoozing1 9) (durationInMinutes Alarm1 0))
+=> (and (instance Snoozing1 Process) (meetsTemporally (WhenFn Alarm1) (WhenFn Snoozing1)) (=> (and (snoozeCount Snoozing1 ?K) (snoozeLengthMinutes Snoozing1 ?L)) (duration (WhenFn Snoozing1) (MeasureFn (FloorFn (MultiplicationFn ?K ?L)) MinuteDuration))) (snoozeCount Snoozing1 3) (snoozeLengthMinutes Snoozing1 9) (duration (WhenFn Alarm1) (MeasureFn 0 MinuteDuration)))
 He gets up immediately after the last snooze ends.
 => (and (instance GettingUp1 Process) (agent GettingUp1 Joe) (meetsTemporally (WhenFn Snoozing1) (WhenFn GettingUp1)))
 + Joe's alarm goes off at 6:45 AM.
@@ -800,7 +800,7 @@ At what time does he get up?
 Mia watches 8 episodes of a show back to back, each 42 minutes long, starting at 7:30 PM.
 => (and (instance Mia Human) (instance Watching1 Process) (experiencer Watching1 Mia) (episodeCount Watching1 8) (episodeLengthMinutes Watching1 42) (forall (?S) (=> (starts ?S (WhenFn Watching1)) (instance ?S (MinuteFn 30 (HourFn 19 Day))))))
 She takes a 10-minute break immediately after the fourth episode.
-=> (and (breakMinutes Watching1 10) (=> (and (episodeCount ?W ?K) (episodeLengthMinutes ?W ?L) (breakMinutes ?W ?B)) (durationInMinutes ?W (FloorFn (AdditionFn (MultiplicationFn ?K ?L) ?B)))))
+=> (and (instance MiasBreak RecreationOrExercise) (during (WhenFn MiasBreak) (WhenFn Watching1)) (duration (WhenFn MiasBreak) (MeasureFn 10 MinuteDuration)) (=> (and (episodeCount ?W ?K) (episodeLengthMinutes ?W ?L) (during (WhenFn ?B) (WhenFn ?W)) (duration (WhenFn ?B) (MeasureFn ?M MinuteDuration))) (duration (WhenFn ?W) (MeasureFn (FloorFn (AdditionFn (MultiplicationFn ?K ?L) ?M)) MinuteDuration))))
 + Mia watches 8 episodes of a show back to back, each 42 minutes long, starting at 7:30 PM.
 + She takes a 10-minute break immediately after the fourth episode.
 At what time does she finish?
@@ -823,10 +823,10 @@ On what date is A?
 
 # note: WP093 three_week_trip
 A 3-week trip starts on Saturday, June 19, 2027.
-=> (and (instance Trip1 Translocation) (instance TripFirstDay (DayFn 19 (MonthFn June (YearFn 2027)))) (=> (and (tripFirstDay ?T ?F) (tripLengthInDays ?T ?N) (tripLastDay ?T ?L)) (dayOffset ?F (FloorFn (SubtractionFn ?N 1)) ?L)) (tripFirstDay Trip1 TripFirstDay) (tripLengthInDays Trip1 21))
+=> (and (instance Trip1 Translocation) (instance TripFirstDay (DayFn 19 (MonthFn June (YearFn 2027)))) (starts TripFirstDay (WhenFn Trip1)) (duration (WhenFn Trip1) (MeasureFn 3 WeekDuration)))
 + A 3-week trip starts on Saturday, June 19, 2027.
 On what date is the last day of the trip?
-=> (and (instance TripLastDay Day) (tripLastDay Trip1 TripLastDay) (instance TripLastDay ?ANSWER))
+=> (and (instance TripLastDay Day) (finishes TripLastDay (WhenFn Trip1)) (instance TripLastDay ?ANSWER))
 ?> (DayFn 9 (MonthFn July (YearFn 2027)))
 
 # note: WP094 days_to_valentines
@@ -853,9 +853,9 @@ How many weekdays does she stay home?
 
 # note: WP097 tea_kettle
 A kettle takes 4 minutes to boil.
-=> (and (instance KettleBoiling Boiling) (durationInMinutes KettleBoiling 4))
+=> (and (instance KettleBoiling Boiling) (duration (WhenFn KettleBoiling) (MeasureFn 4 MinuteDuration)))
 Tea steeps for 5 minutes immediately after the water boils.
-=> (and (instance Steeping1 Process) (durationInMinutes Steeping1 5) (meetsTemporally (WhenFn KettleBoiling) (WhenFn Steeping1)))
+=> (and (instance Steeping1 Process) (duration (WhenFn Steeping1) (MeasureFn 5 MinuteDuration)) (meetsTemporally (WhenFn KettleBoiling) (WhenFn Steeping1)))
 Gus wants to drink tea at 7:30 AM.
 => (and (instance Gus Human) (forall (?F) (=> (meetsTemporally (WhenFn Steeping1) ?F) (instance ?F (MinuteFn 30 (HourFn 7 Day))))))
 + A kettle takes 4 minutes to boil.
@@ -878,7 +878,7 @@ The sun sets at 4:31 PM and rises the next morning at 7:12 AM.
 => (and (instance Night1 NightTime) (instance Night1Process Process) (equal (WhenFn Night1Process) Night1) (forall (?S) (=> (starts ?S (WhenFn Night1Process)) (instance ?S (MinuteFn 31 (HourFn 16 Day))))) (forall (?F) (=> (meetsTemporally (WhenFn Night1Process) ?F) (instance ?F (MinuteFn 12 (HourFn 7 Day))))))
 + The sun sets at 4:31 PM and rises the next morning at 7:12 AM.
 How long is the night?
-=> (durationInMinutes Night1Process ?ANSWER)
+=> (duration (WhenFn Night1Process) (MeasureFn ?ANSWER MinuteDuration))
 ?> 881
 
 # note: WP100 hotel_nights
