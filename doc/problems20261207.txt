@@ -1,0 +1,26 @@
+Cars.kif:1258	?NOTPARTPROB ?PARTPROB	implication written as a disjunction; universal intended
+Cars.kif:3530	?T1	implication written as a disjunction; universal intended
+Dining.kif:567	?LOC2	both occurrences are negated disjuncts: reads as 'if the eating is at ?LOC2 then ?LOC1 /= ?LOC2' for every ?LOC2; universal intended
+Dining.kif:737	?NUM1 ?NUM2	already bound (forall/KappaFn); validator false positive
+FinancialOntology.kif:1686	?Lender	already bound (forall/KappaFn); validator false positive
+FinancialOntology.kif:3119	?Option	already bound (forall/KappaFn); validator false positive
+Merge.kif:284	?NUMBER	universal intended: equal lists agree at every position ?NUMBER
+Merge.kif:6396	?N	universal intended: every number in a composite unit is a FunctionQuantity
+Merge.kif:6401	?N	universal intended: every number in a non-composite unit is a ConstantQuantity
+Merge.kif:14788	?PROTON	already bound (forall/KappaFn); validator false positive
+Mid-level-ontology.kif:6491	?SIDE	already bound (forall/KappaFn); validator false positive
+Mid-level-ontology.kif:6976	?F	already bound (forall/KappaFn); validator false positive
+Mid-level-ontology.kif:7078	?F	already bound (forall/KappaFn); validator false positive
+Mid-level-ontology.kif:7098	?F	already bound (forall/KappaFn); validator false positive
+Mid-level-ontology.kif:7250	?SIDE	already bound (forall/KappaFn); validator false positive
+Mid-level-ontology.kif:32178	?MEM	already bound (forall/KappaFn); validator false positive
+Mid-level-ontology.kif:32422	?NOTPARTPROB ?PARTPROB	implication written as a disjunction; universal intended
+Mid-level-ontology.kif:32467	?NOTPPROB ?PPROB	implication written as a disjunction; universal intended
+Mid-level-ontology.kif:33423	?NOTPARTPROB ?PARTPROB	implication written as a disjunction; universal intended
+Mid-level-ontology.kif:33472	?NOTPARTPROB ?PARTPROB	already bound (forall/KappaFn); validator false positive
+QoSontology.kif:921	?Copy	already bound (forall/KappaFn); validator false positive
+QoSontology.kif:941	?Copy	already bound (forall/KappaFn); validator false positive
+Transportation.kif:1305	?ITEM	already bound (forall/KappaFn); validator false positive
+UXExperimentalTerms.kif:3394	?ITEM	already bound (forall/KappaFn); validator false positive
+UXExperimentalTerms.kif:3442	?ITEM	already bound (forall/KappaFn); validator false positive
+VirusProteinAndCellPart.kif:984	?INDEX	universal over part types intended; better: move (subclass ?INDEX CellPart) into the antecedent

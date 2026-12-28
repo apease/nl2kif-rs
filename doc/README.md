@@ -13,6 +13,7 @@ Build with `make`, or `pdflatex main && pdflatex main`. Needs a TeX Live (or MiK
 | `figures/*.mmd`, `figures/*.pdf` | UML class and state diagrams: Mermaid sources and their PDFs |
 | `figures/timing-*.tex`, `figures/timing-lanes.tex` | UML timing diagrams in TikZ, and their macros |
 | `render-figures.sh` | Re-renders the Mermaid PDFs (`make figures`; needs `mmdc` from @mermaid-js/mermaid-cli) |
+| `problems20261207.txt` | 26 SUMO axioms (file:line) whose variables a validator flagged, with the variables and a verdict on each: intended universal, or a validator false positive (2026-12-07) |
 | `report.md` | Evaluation on the OMCS (Open Mind Common Sense) sentences: coverage, why sentences fail, and SUMO contradiction checks (2026-12-07) |
 | `report-clinical-cases.md` | Evaluation on clinical case-report sentences: what fails to translate, ranked, with fixes; its tests are `tests/clinical-tests.txt` |
 | `report-clinical-cases-sentences.tsv` | Every sentence of that evaluation with its result, issue tags and reason |
