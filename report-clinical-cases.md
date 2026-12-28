@@ -1,17 +1,18 @@
-# nl2kif-rs on clinical case reports: what fails, and what to fix first for differential diagnosis
+# nl2kif-rs on clinical case reports: what fails to translate, and what to fix first
 
-> **Research use only.** This report is about translating published case
-> text into SUO-KIF for a research program on differential diagnosis over
-> SUMO (sumo-ddx). It is not medical advice. The case sentences quoted come
-> from open-access PubMed Central case reports (CC BY, CC BY-SA, CC BY-NC,
-> CC BY-NC-SA, per article; the PMC id is given with each), the DDXPlus test
-> set (CC BY 4.0), and sumo-ddx's own synthetic cases (CC BY 4.0).
+> This report measures how well nl2kif-rs translates clinical English, the
+> language of published case reports, into SUO-KIF over SUMO's medical
+> terms. It is not medical advice. The case sentences quoted come from
+> open-access PubMed Central case reports (CC BY, CC BY-SA, CC BY-NC,
+> CC BY-NC-SA, per article; the PMC id is given with each), the DDXPlus
+> questionnaire data set (CC BY 4.0), and a few synthetic cases written for
+> testing (CC BY 4.0).
 
 Date: 2026-12-28.
 
 ## Bottom line
 
-sumo-ddx's case corpus was run through nl2kif-rs:
+A corpus of clinical case presentations was run through nl2kif-rs:
 - 783 cases;
 - 10,887 sentences, 6,670 of them unique.
 
@@ -21,25 +22,25 @@ sumo-ddx's case corpus was run through nl2kif-rs:
 | No translation | 6,538 | 98.0% |
 | Sentences that name a SUMO finding | 1,858 | 28% |
 | ...of those, translated | 13 | 0.7% |
-| ...of those, translated so the finding is attributed to the patient | 0 | 0% |
+| ...of those, translated correctly (the finding stated of the patient) | 0 | 0% |
 | First sentence of a case translated | 2 of 783 | 0.3% |
 
-None of the translations would help a diagnosis yet. Two kinds of problem add up to this:
+None of the translations states a finding of the patient correctly. Two kinds of problem add up to this:
 
 - **Most sentences fail outright.** 85% of failures name an unknown word. The unknown word is usually an ordinary preposition ("with", "to", "in", "for"), not a medical term.
 - **The sentences that do translate are wrong where it matters.** Short sentences such as "She has a fever." parse, but "has" becomes `possesses`, `propertyAmenity` or `windRelativePosition`, the first and last against the relation's own `domain`. Worse, "She denies chest pain." asserts that there is chest pain.
 
-A new test file, `tests/clinical-tests.txt`, holds 97 tests in 14 categories. The categories follow the order of the issues below. Each test gives a clinical sentence and the SUO-KIF that sumo-ddx can use.
+A new test file, `tests/clinical-tests.txt`, holds 97 tests in 14 categories. The categories follow the order of the issues below. Each test gives a clinical sentence and its intended SUO-KIF.
 
 Results today:
 - 6 pass: medical and family history, a stated age, a mosquito bite, travel, and smoking.
 - 59 give a wrong translation.
 - 32 give no translation.
 
-The issues are ranked by their effect on differential diagnosis, using four measures:
-1. the number of finding-bearing sentences they affect;
-2. whether they turn a finding into its opposite;
-3. whether they block the case's opening sentence;
+The issues are ranked by how much of the meaning of case text they lose, using four measures:
+1. the number of sentences naming a finding that they affect;
+2. whether they turn a statement into its opposite;
+3. whether they block the case's opening sentence, which carries the most information;
 4. whether one fix covers many sentence shapes.
 
 | # | Issue | Failing finding sentences | Cases | Tests (category) |
@@ -60,7 +61,7 @@ The issues are ranked by their effect on differential diagnosis, using four meas
 | 14 | Exposures and drugs (mostly works) | - | - | 14 |
 
 How to read the counts:
-- A "failing finding sentence" is a unique sentence that names a term in the sumo-ddx findings matrix, has no translation, and shows the issue's surface pattern.
+- A "failing finding sentence" is a unique sentence that names one of SUMO's condition or finding terms (by its English name), has no translation, and shows the issue's surface pattern.
 - The counts overlap, because most sentences show several issues.
 - "Cases" is the number of cases with at least one such sentence.
 
@@ -77,16 +78,16 @@ The per-sentence detail is in `report-clinical-cases-sentences.tsv`. It has one 
 |---|---|
 | Translator | nl2kif 2026-12-08.1 (`9cb2267`), `target/release/nl2kif` |
 | Grammar | built for this run from SUMO master `abefb5e1` (2026-12-27): 86 files plus the project's four data files. The project's `sumo.grammar` (SUMO of 2026-11-25) predates `MedicalConditions.kif` and lacks most clinical terms |
-| Input | the `presentation` paragraphs of every case in sumo-ddx's `corpus/`, split into sentences: 498 PMC cases (6,299 sentences), 279 DDXPlus cases (4,556), 6 synthetic cases (32) |
+| Input | the presentation paragraphs of 783 cases, split into sentences: 498 PMC cases (6,299 sentences), 279 DDXPlus cases (4,556), 6 synthetic cases (32) |
 
 The command:
 
 ```
-nl2kif build ddx.grammar SUMO data/extra-formats.kif data/extra-terms.kif \
+nl2kif build med.grammar SUMO data/extra-formats.kif data/extra-terms.kif \
   data/tense.kif data/example.kif
-nl2kif translate ddx.grammar --no-frontier --process-types none \
+nl2kif translate med.grammar --no-frontier --process-types none \
   --no-transcript --no-ask --log /dev/null --kif-out OUT.kif < sentences
-nl2kif status ddx.grammar tests/clinical-tests.txt --process-types none
+nl2kif status med.grammar tests/clinical-tests.txt --process-types none
 ```
 
 - **Settings:** the same as the OMCS run (`report.md`), for the same reasons:
@@ -101,7 +102,7 @@ nl2kif status ddx.grammar tests/clinical-tests.txt --process-types none
 |---|---:|
 | A word not in the lexicon, in that position | 5,633 |
 | Every word known, but no construction covers the sentence | 830 |
-| A question (the DDXPlus evidence text) with no reading | 22 |
+| A question (the DDXPlus questionnaire text) with no reading | 22 |
 | A leading "When" taken for an unsupported question | 22 |
 
 The most frequent unknown words are almost all function words, as in the OMCS run:
@@ -153,7 +154,7 @@ Three separate faults are mixed here.
 - The same holds for multiword names against a compositional reading of their parts: "stiff neck", "sore throat", "high blood pressure", "loss of appetite".
 - Today the WordNet sense or the compositional reading usually scores higher.
 
-**(c) A type-directed reading of "X has F" for a condition or finding F.** This is the reading sumo-ddx needs:
+**(c) A type-directed reading of "X has F" for a condition or finding F.** This is the reading the sentence means:
 - If F is an instance of `DiseaseOrSyndrome` (so also a `ClinicalFinding`) or another attribute: `(attribute X F)`.
 - If F is a subclass of a process (`PathologicProcess`, `OrganismProcess`): `(exists (?F) (and (instance ?F F) (experiencer ?F X)))`.
 
@@ -182,7 +183,7 @@ Case reports list findings. Of the 1,858 sentences that name a finding, 1,258 co
 - "The patient denied fevers, chest pain, extremity weakness, abnormal gait, recent travel or insect bites." (PMC10257861; every word known, no construction)
 - "A previously healthy 27-year-old female presented fever, nausea, vomiting, and diarrhea on February, 2017." (PMC12285773; every word known)
 
-Nothing parses yet, so the fix needs no new semantics. A coordinated noun phrase in object position, of the form "A, B(,) and/or C", should distribute over the clause, and negation should cover every member (issue 4). Distributing "and" into a conjunction of the same clause is enough for sumo-ddx. "or" can stay a disjunction.
+Nothing parses yet, so the fix needs no new semantics. A coordinated noun phrase in object position, of the form "A, B(,) and/or C", should distribute over the clause, and negation should cover every member (issue 4). Distributing "and" into a conjunction of the same clause is enough for these sentences. "or" can stay a disjunction.
 
 The tests are in category 2. Category 4 covers lists under negation, and category 5 lists in the opening sentence.
 
@@ -225,7 +226,7 @@ Corpus sentences that fail:
 - "However, there was no recent history of palpitations, rash, hemoptysis, lability, or abnormal movement." (PMC10151002)
 - "No edema in the legs or jugular vein distention." (PMC10309396)
 
-Negation is ranked above the larger counts that follow because a wrong negation is worse than a missed finding. An absent finding counts against a candidate. Reading "denies chest pain" as chest pain both removes that evidence and adds the opposite.
+Negation is ranked above the larger counts that follow because a wrong negation is worse than no translation. Case reports state absent findings deliberately, and reading "denies chest pain" as chest pain both loses that statement and asserts its opposite.
 
 Suggestion: the clinical negation cues should all give the negation of the issue 1 formula:
 - "no X", "without X", "denied/denies X", "negative for X", "absence of X";
@@ -245,13 +246,13 @@ She had no fever, cough or rash.
        (not (attribute ?SHE Rash))))
 ```
 
-"Denied" is a report of absence, not a fact. Keeping the `Stating` with the negated content inside is a faithful alternative. Either is fine for sumo-ddx, as long as the finding is not asserted.
+"Denied" is a report of absence, not a fact. Keeping the `Stating` with the negated content inside is a faithful alternative. Either is acceptable, as long as the finding is not asserted.
 
 The tests are in category 4.
 
 ### 5. The case-opening sentence
 
-The opening sentence names the chief complaint, the findings that weigh most in a differential. 388 of the 498 PMC cases open with "A N-year-old ...", and only 2 of 783 opening sentences translate today. Three parts of it fail:
+The opening sentence names the patient and the chief complaint, and most later sentences refer back to it. 388 of the 498 PMC cases open with "A N-year-old ...", and only 2 of 783 opening sentences translate today. Three parts of it fail:
 - **Hyphenated attributive ages.** "A 45-year-old man" gives no reading, though "Mary is 45 years old." passes as `(age ?MARY (MeasureFn 45 YearDuration))`. Spelled-out ages ("an eight-year-old female") and units other than years ("a 15-day-old neonate") follow the same pattern.
 - **"presented with X".** It is read as a `Demonstrating` whose instrument is the finding. For a patient, it states the finding (issue 1). "presented to the ED with X" is the commonest variant.
 - **"complained of X" and "complaints of X".** These give no reading.
@@ -279,7 +280,7 @@ In `translate` mode every sentence quantifies its own `?SHE`, so the facts of a 
 - **A finding with no stated bearer is not tied to anyone.** "There was no lymphadenopathy." and "Examination revealed hepatomegaly." state the patient's findings in a case.
 - **"Her" in "Her father had hypertension." is not resolved.** A relative's condition must also not become the patient's. The test accepts either `(father ?W ?F) (attribute ?F HighBloodPressure)` or `(familyHistory ?W HighBloodPressure)`.
 
-Suggestion: a document mode for `translate` (for example `--discourse` or `--subject NAME`). It would keep chat mode's discourse across the lines of one input and resolve "the patient", "he/she" and bearer-less findings to one referent. A blank line or a marker could separate cases. sumo-ddx can work around this by assuming every human in a case is the patient, but that is exactly the error the family-history test guards against.
+Suggestion: a document mode for `translate` (for example `--discourse` or `--subject NAME`). It would keep chat mode's discourse across the lines of one input and resolve "the patient", "he/she" and bearer-less findings to one referent. A blank line or a marker could separate cases. Assuming instead that every person in a case is the patient is exactly the error the family-history test guards against.
 
 The tests are in category 6. They use `&` lines, as the existing discourse tests do.
 
@@ -307,7 +308,7 @@ Suggestions:
 2. Accept SUMO `termFormat`s for adjectival and verbal names where SUMO provides them.
 3. Read "be ADJ" and "feel ADJ" of a person, when ADJ names a finding, as issue 1's "has F".
 
-Several mappings (tired to `Fatigue`, racing heart to `Palpitation`) need SUMO names that are not there yet. They are listed for SUMO at the end. These are the same words sumo-ddx's lexical extractor misses in its reasoning-pitfall cases ("fainted", "swollen", "coughed up blood", "racing heart", "vomited", "confused", "lost her appetite").
+Several mappings (tired to `Fatigue`, racing heart to `Palpitation`) need SUMO names that are not there yet. They are listed for SUMO at the end. The synthetic cases use exactly this everyday wording ("fainted", "swollen", "coughed up blood", "racing heart", "vomited", "confused", "lost her appetite").
 
 The tests are in category 7.
 
@@ -340,13 +341,13 @@ Corpus sentences that fail:
 
 Suggestions:
 - "EXAM/TEST revealed/showed/demonstrated F" should state F of the patient, with the examination optionally kept as a `DiagnosticProcess` whose patient is the patient.
-- "a culture of SITE grew ORGANISM" should state that the organism is located in the patient: `(located ?S PATIENT)`, the shape sumo-ddx uses for pathogens.
+- "a culture of SITE grew ORGANISM" should state that the organism is located in the patient: `(located ?S PATIENT)`.
 
 The tests are in category 9.
 
 ### 10. Duration and onset
 
-"for N days", "since", "ago" and "after" are unknown in these positions, so the finding is lost with the time. sumo-ddx does not yet score duration, so the first need is that the clause survives (issue 3). The full reading, for later, is:
+"for N days", "since", "ago" and "after" are unknown in these positions, so the finding is lost with the time. The first need is that the clause survives (issue 3); the time can follow. The full reading, for later, is:
 
 ```
 She had a fever for three days.
@@ -376,7 +377,7 @@ The tests are in category 11.
 
 ### 12. Measurements and lab values
 
-sumo-ddx does not use values yet, so this is ranked low. Values do carry findings, for example a temperature of 39 C is a fever, and a low platelet count is thrombocytopenia:
+This is ranked low because the clause around a value usually states the finding in words as well. Values do carry findings, for example a temperature of 39 C is a fever, and a low platelet count is thrombocytopenia:
 - "Her temperature was 39 degrees." gives the `shape` of a `Perception` in `AngularDegree`.
 - "She has a temperature of 39 C." gives `equipmentCount`.
 - "Her platelet count was low." gives no reading.
@@ -424,13 +425,13 @@ One gap: "She takes aspirin." gives some `IntentionalProcess` with aspirin as it
 
 The tests are in category 14.
 
-### Also: the DDXPlus evidence text
+### Also: the DDXPlus questionnaire text
 
 The DDXPlus cases are questionnaire answers written as "question? answer.", for example:
 - "Do you feel pain somewhere? lower chest."
 - "Characterize your pain: heavy."
 
-nl2kif reads some of these questions and gives the proposition, for example "read as 'you have a cough'". That is all sumo-ddx needs from a "yes" answer. This is better fixed in sumo-ddx's DDXPlus converter, by writing the evidence as statements ("She has a cough."), than in nl2kif. It is listed only so its 22 "question with no reading" failures are not mistaken for parser gaps.
+nl2kif reads some of these questions and gives the proposition, for example "read as 'you have a cough'". For a "yes" answer that proposition is the statement intended. This is better fixed where the data set is converted to text, by writing the answers as statements ("She has a cough."), than in nl2kif. It is listed only so its 22 "question with no reading" failures are not mistaken for parser gaps.
 
 ## For SUMO: names the translations need
 

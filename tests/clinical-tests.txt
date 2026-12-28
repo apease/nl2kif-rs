@@ -1,13 +1,13 @@
-# Clinical case-report sentences: translation tests for differential diagnosis.
+# Clinical case-report sentences: translation tests.
 #
 # Run with
 #   nl2kif status GRAMMAR tests/clinical-tests.txt -o clinical-status.html
 # GRAMMAR should be built from a SUMO checkout that has MedicalConditions.kif
 # (SUMO master of 2026-12-27 or later); sumo.grammar of 2026-11-25 lacks it.
 #
-# The categories are in order of importance for differential diagnosis (see
-# report-clinical-cases.md): the earlier a category, the more case sentences
-# it covers and the more a wrong reading costs the diagnosis.
+# The categories are in order of importance (see report-clinical-cases.md):
+# the earlier a category, the more case sentences it covers and the more of
+# their meaning a wrong reading loses.
 #
 # Conventions of the expected translations:
 # - A finding that SUMO defines as an instance (of DiseaseOrSyndrome,
@@ -17,7 +17,6 @@
 #   instance of the class that the patient is the experiencer of.
 # - Absence is the negation of the same formula.
 # - A body part of the patient is (part PART PATIENT).
-# These are the shapes the sumo-ddx engine reads (crates/ddx-engine/src/facts.rs).
 
 ## category: 1. Having a finding (relation and sense)
 ## options: --tense ignore --process-types none
