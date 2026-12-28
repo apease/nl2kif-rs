@@ -4,6 +4,7 @@ version = "2026.11.29"
 edition = "2021"
 rust-version = "1.82"
 description = "Translates restricted English into SUO-KIF, the logic of the SUMO ontology (a Rust port of NL2KIF)"
+license = "GPL-3.0"
 
 [lib]
 name = "nl2kif"

@@ -1227,3 +1227,9 @@ order, `String.format` rounding, `java.util.regex` matching and `LocalDateTime`.
 - Agreement is accepted, not checked: "I wants" also parses.
 - Noun-phrase coordination ("a book and a pen are on the table") and pronoun anaphora ("it") are not handled yet. "the X" does refer back.
 - A template without `%n`, `%n{}` or `%p{}` has no negated form, so it can't be negated.
+
+## Licence
+
+The code is GPL-3.0 (`LICENSE`). Text quoted from other sources, such as the case
+sentences in `doc/report-clinical-cases-sentences.tsv`, keeps its source's licence; see
+`LICENSE.md`.

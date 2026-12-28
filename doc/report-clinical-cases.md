@@ -70,7 +70,7 @@ The per-sentence detail is in `doc/report-clinical-cases-sentences.tsv`. It has 
 - the finding terms it names;
 - its issue tags (I1 to I13);
 - nl2kif's reason;
-- the cases it occurs in.
+- the cases it occurs in, and the licences of their sources (see `LICENSE.md`).
 
 ## What was run
 
@@ -452,6 +452,6 @@ These are SUMO content issues that the tests above depend on. They are not nl2ki
 |---|---|
 | `doc/report-clinical-cases.md` | this report |
 | `tests/clinical-tests.txt` | 97 tests in 14 categories, in the order of the issues above, in the format of `tests/nl2kif-tests.txt` |
-| `doc/report-clinical-cases-sentences.tsv` | every unique corpus sentence with its result, finding terms, issue tags, reason and case ids |
+| `doc/report-clinical-cases-sentences.tsv` | every unique corpus sentence with its result, finding terms, issue tags, reason, case ids and source licences; its text is under the sources' licences (`LICENSE.md`) |
 
 Written with the help of a Frontier model LLM.
