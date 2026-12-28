@@ -1,6 +1,7 @@
 # OMCS (omcsraw.txt) through nl2kif-rs, plus SUMO contradiction checks (2026-12-07)
 
-The input was `/home/apease/ontology/OpenMind/omcsraw.txt`. The request said `omcsray.txt`, which does not exist.
+The input was `omcsraw.txt`, the raw sentences of the Open Mind Common Sense (OMCS) corpus,
+available at https://ontologyportal.org/content/omcsraw.txt.bz2.
 The file has 574,014 non-blank lines (569,528 unique).
 The translator was nl2kif 2026-12-06.1 with `sumo.grammar`, which `kb-check` reports is current.
 The prover was sigma-rs `sumo` 2.4.1 (beaf651) with embedded Vampire.
@@ -16,11 +17,8 @@ The prover was sigma-rs `sumo` 2.4.1 (beaf651) with embedded Vampire.
 review of 60 random translations, **15 were correct, 13 partly right, and 32 wrong**.
 That puts correct translations at roughly 3% of the corpus (see "Accuracy" below).
 
-Files:
-- Translations only (69,999 sentence/formula pairs, 12 MB): `omcsraw-translated.kif` in this folder.
-- Every sentence, with the reason for each failure (131 MB):
-  `/tmp/claude-1000/-home-apease-workspace-sigma-rs/ab291dc5-51f4-4a45-bf98-45288ac6c415/scratchpad/omcs/omcsraw-all.kif`.
-- The 60 reviewed translations: `review_sample.txt` in this folder.
+The translations (12 MB) and every sentence with the reason for each failure (131 MB) can be
+regenerated with the command below; they are not kept in this repository.
 
 ## Options chosen, and why
 
@@ -32,7 +30,7 @@ nl2kif translate sumo.grammar --no-frontier --process-types none --no-transcript
 | Option | Effect on coverage | Decision |
 |---|---|---|
 | `--process-types none` | 462 vs 450 translated on the first 2,000 sentences (+2.7%). The spreadsheet only removes readings. | used |
-| LLM simplifier, default Claude (`--frontier`) | The Anthropic API key has no credits. Every failed sentence made a failing API call (~0.25 s each), with no gain | turned off (`--no-frontier`) |
+| LLM simplifier, the default Frontier model LLM (`--frontier`) | The API key in use had no credits. Every failed sentence made a failing API call (~0.25 s each), with no gain | turned off (`--no-frontier`) |
 | LLM simplifier, local Ollama `llama3.1:8b` | 15 → 24 of 53 sampled sentences (+60%), but ~28 s per sentence: ~6 months for the corpus | not used for the full run; measured on a sample only |
 | `--strict` | only removes readings | not used |
 | `--validate` (sigma-rs) | reorders or removes readings, never adds any; one `sumo` call per reading | not used |
@@ -137,7 +135,7 @@ sentences should be read as "if A then B".
 
 ## Accuracy of the translations (hand review of 60 random translations)
 
-The sample is in `review_sample.txt`. My verdicts: **15 correct, 13 partly right, 32 wrong**.
+My verdicts: **15 correct, 13 partly right, 32 wrong**.
 The errors repeat in recognizable ways:
 - **Wrong word sense (the most common error):**
   - chair → Professor ("some chairs are made of metal")
@@ -161,7 +159,7 @@ The errors repeat in recognizable ways:
 ### Method
 
 - **Sentences:** 36 randomly chosen translated sentences from the first 2,000 lines of the corpus.
-- **KB:** full SUMO from `~/workspace/sumo` at db997019 (57 files), plus nl2kif's
+- **KB:** full SUMO at db997019 (57 files), plus nl2kif's
   `data/extra-*.kif`, `tense.kif` and `example.kif`, all loaded into a fresh sigma-rs database.
 - **Check:** each formula was checked with `sumo audit BUNDLE --backend embedded --timeout 60`,
   using a SInE budget of 20,000. That selects about 18,400 of the 148,614 axioms.
