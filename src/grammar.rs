@@ -128,6 +128,9 @@ pub struct Grammar {
     /// The "phrase key\tsymbol" pairs that come from termFormat statements (SUMO's or the
     /// project's), not from WordNet or a symbol's name.
     term_formats: std::collections::HashSet<String>,
+    /// The findings an adjective or verb names, keyed "pos\tword" ("a\tfebrile": Fever),
+    /// from WordNet's derivation and pertainym links ([`Grammar::add_finding`]).
+    findings: BTreeMap<String, Vec<String>>,
     wordnet: HashMap<char, HashMap<String, Vec<WnSense>>>,
     first_names: BTreeMap<String, String>,
     genders: BTreeMap<String, String>,
@@ -167,6 +170,7 @@ impl Grammar {
             lexicon: JMap::linked(),
             priors: HashMap::default(),
             term_formats: std::collections::HashSet::new(),
+            findings: BTreeMap::new(),
             wordnet: HashMap::default(),
             first_names: BTreeMap::new(),
             genders: BTreeMap::new(),
@@ -378,6 +382,31 @@ impl Grammar {
     /// Returns true if it is.
     pub fn is_term_format(&self, key: &str, symbol: &str) -> bool {
         self.term_formats.contains(&format!("{}\t{}", key, symbol))
+    }
+
+    //=======================================
+    /// Record that an adjective or verb names a finding: "febrile" Fever, "faint" Syncope.
+    /// Side effect: changes the record.
+    ///
+    /// * `pos` - a or v
+    /// * `word` - the word (a verb's lemma)
+    /// * `symbol` - the finding
+    pub fn add_finding(&mut self, pos: char, word: &str, symbol: &str) {
+        let symbols = self.findings.entry(format!("{}\t{}", pos, word)).or_default();
+        if !symbols.iter().any(|s| s == symbol) {
+            symbols.push(symbol.to_string());
+        }
+    }
+
+    //=======================================
+    /// The findings an adjective or verb names.
+    ///
+    /// * `pos` - a or v
+    /// * `word` - the word (a verb's lemma)
+    ///
+    /// Returns them, in the order found.
+    pub fn findings(&self, pos: char, word: &str) -> &[String] {
+        self.findings.get(&format!("{}\t{}", pos, word)).map(Vec::as_slice).unwrap_or(&[])
     }
 
     //=======================================
@@ -763,6 +792,12 @@ impl Grammar {
                 }
             }
         }
+        for (key, symbols) in &self.findings {
+            let (pos, word) = key.split_once('\t').unwrap_or(("", key));
+            for sym in symbols {
+                out.push_str(&row(&["FINDING", pos, word, sym]));
+            }
+        }
         let mut parts: Vec<&char> = self.exceptions.keys().collect();
         parts.sort();
         for pos in parts {
@@ -908,6 +943,7 @@ impl Grammar {
                 };
                 self.add_word_net_sense(field(1)?.chars().next().unwrap_or(' '), field(2)?, sense);
             }
+            "FINDING" => self.add_finding(field(1)?.chars().next().unwrap_or(' '), field(2)?, field(3)?),
             "EXCEPTION" => self.add_exception(field(1)?.chars().next().unwrap_or(' '), field(2)?, field(3)?),
             "NAME" => self.add_first_name(field(1)?, fields.get(2).copied()),
             "INSTANCE" => self.taxonomy.add_instance(field(1)?, field(2)?),
@@ -1085,6 +1121,7 @@ pub fn show_help() {
     println!("  s <grammar> - print the size of the grammar");
     println!("  t <grammar> \"<phrase>\" - print the SUMO symbols of an English phrase, with their priors");
     println!("  w <grammar> <v|a|r> <word> - print the WordNet senses of a verb, adjective or adverb");
+    println!("  f <grammar> <n|a|v> <word> - print the findings a noun, adjective or verb names");
     println!("  d <grammar> - print the whole graph of states and transitions (long)");
     println!("  p <Symbol> - print the English phrase made from a symbol's name");
 }
@@ -1117,6 +1154,15 @@ pub fn main(args: &[String]) -> Result<i32, String> {
             let key = tokenizer::key(&tokenizer::tokenize_lower(&args[2]));
             for symbol in grammar.lookup_term(&key) {
                 println!("{}\t{}", symbol, jfmt::double(grammar.prior(&key, symbol)));
+            }
+        }
+        "-f" => {
+            if args.len() < 4 {
+                show_help();
+                return Ok(0);
+            }
+            for sym in grammar.findings(args[2].chars().next().unwrap_or(' '), &args[3].to_lowercase()) {
+                println!("{}", sym);
             }
         }
         "-w" => {

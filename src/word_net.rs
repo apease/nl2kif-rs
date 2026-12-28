@@ -48,6 +48,9 @@ struct Synset {
     first_word: String,
     words: Vec<String>,
     frames: Vec<(u32, usize)>,
+    /// Derivation (+) and pertainym (\\) pointers to noun synsets: the number of the word
+    /// they start from (0 for every word) and the noun synset's key, "offset:n".
+    links: Vec<(usize, String)>,
 }
 
 impl Synset {
@@ -71,6 +74,8 @@ struct SenseTable {
     individuals: HashMap<String, usize>,
     frames: HashMap<String, u64>,
     unmapped: usize,
+    /// Each noun's first (most frequent) sense: lemma to "offset:n".
+    first_noun_sense: HashMap<String, String>,
 }
 
 /// The counts of what was added.
@@ -116,6 +121,7 @@ pub fn load(dir: &Path, grammar: &mut Grammar) -> Result<Stats, String> {
     for (key, weights) in table.weights.iter() {
         add_senses(key, weights, &table, &synsets, &stop, grammar, &mut counts);
     }
+    add_findings(&synsets, &by_key, &table.first_noun_sense, grammar);
     read_exceptions(&dir.join("noun.exc"), 'n', grammar)?;
     read_exceptions(&dir.join("verb.exc"), 'v', grammar)?;
     let names = read_first_names(&dir.join("FirstNames.csv"), grammar)?;
@@ -133,6 +139,98 @@ pub fn load(dir: &Path, grammar: &mut Grammar) -> Result<Stats, String> {
 }
 
 //=======================================
+/// Record the findings that nouns name through their synsets, and that adjectives and
+/// verbs name through WordNet's derivation and pertainym links to nouns: "febrile"
+/// (pertainym of "fever") names Fever, "dizzy" Dizziness, "faint" Syncope. An adjective with
+/// a negative prefix whose stem is an adjective linked to the same noun names nothing:
+/// "afebrile" is the absence of fever, and "anicteric" of jaundice. Side effect: adds to
+/// the grammar.
+///
+/// * `synsets` - the synsets
+/// * `by_key` - each synset's number, keyed "offset:pos"
+/// * `first_sense` - each noun's first sense
+/// * `grammar` - the grammar
+fn add_findings(synsets: &[Synset], by_key: &HashMap<String, usize>, first_sense: &HashMap<String, String>, grammar: &mut Grammar) {
+    const NEGATIVE_PREFIXES: [&str; 8] = ["non", "un", "an", "a", "in", "im", "il", "ir"];
+    let mut found: Vec<(char, String, String)> = Vec::new();
+    // a noun names the findings its synset names ("cough", with "coughing", Coughing)
+    for (synset_key, &index) in by_key.iter() {
+        if !synset_key.ends_with(":n") {
+            continue;
+        }
+        let noun = &synsets[index];
+        for sym in synset_findings(noun, synset_key, first_sense, grammar) {
+            for word in &noun.words {
+                found.push(('n', word.replace('_', " "), sym.clone()));
+            }
+        }
+    }
+    // the links of each adjective and verb word: (pos, word, noun synset key)
+    let mut links: Vec<(char, String, String)> = Vec::new();
+    for (synset_key, &index) in by_key.iter() {
+        let Some((_, pos)) = synset_key.split_once(':') else { continue };
+        let pos = pos.chars().next().unwrap_or('n');
+        let synset = &synsets[index];
+        for (source, target) in &synset.links {
+            for (number, word) in synset.words.iter().enumerate() {
+                if *source == 0 || *source == number + 1 {
+                    links.push((pos, word.replace('_', " "), target.clone()));
+                }
+            }
+        }
+    }
+    let linked: HashSet<(char, String, String)> = links.iter().cloned().collect();
+    for (pos, word, target) in &links {
+        let negated = *pos == 'a'
+            && NEGATIVE_PREFIXES.iter().any(|prefix| word.strip_prefix(prefix).is_some_and(|stem| stem.len() > 2 && linked.contains(&('a', stem.to_string(), target.clone()))));
+        let Some(&noun_index) = by_key.get(target) else { continue };
+        if negated {
+            continue;
+        }
+        for sym in synset_findings(&synsets[noun_index], target, first_sense, grammar) {
+            found.push((*pos, word.clone(), sym));
+        }
+    }
+    found.sort();
+    for (pos, word, sym) in found {
+        grammar.add_finding(pos, &word, &sym);
+    }
+}
+
+//=======================================
+/// The findings a noun synset names: its own mapping, if that is a finding with an
+/// equivalent mapping; and the findings its words are termFormats of, where the termFormat
+/// agrees with the synset's mapping (is it, an instance of it, or a subclass of it) or the
+/// synset is the word's first sense. So the synset {pallor, paleness} names Pallor though
+/// WordNet maps it to ColorAttribute, while {acrimony, bitterness, jaundice} does not name
+/// Jaundice.
+///
+/// * `noun` - the synset
+/// * `key` - its key, "offset:n"
+/// * `first_sense` - each noun's first sense
+/// * `grammar` - the grammar
+///
+/// Returns them.
+fn synset_findings(noun: &Synset, key: &str, first_sense: &HashMap<String, String>, grammar: &Grammar) -> Vec<String> {
+    let tax = &grammar.taxonomy;
+    let agrees = |sym: &str| sym == noun.term || tax.is_instance(sym, &noun.term) || (tax.is_class(sym) && tax.is_subclass(sym, &noun.term));
+    let mut symbols: Vec<String> = Vec::new();
+    for word in &noun.words {
+        let phrase = tokenizer::key(&tokenizer::tokenize_lower(&word.replace('_', " ")));
+        let first = first_sense.get(word).is_some_and(|sense| sense == key);
+        for sym in grammar.lookup_term(&phrase) {
+            if grammar.is_term_format(&phrase, sym) && tax.is_finding(sym) && (first || agrees(sym)) && !symbols.contains(sym) {
+                symbols.push(sym.clone());
+            }
+        }
+    }
+    if symbols.is_empty() && noun.mark == '=' && tax.is_finding(&noun.term) {
+        symbols.push(noun.term.clone());
+    }
+    symbols
+}
+
+//=======================================
 /// Read index.sense and sum each word's sense weights by SUMO term, using the mappings.
 ///
 /// * `file` - the index.sense file
@@ -141,7 +239,7 @@ pub fn load(dir: &Path, grammar: &mut Grammar) -> Result<Stats, String> {
 ///
 /// Returns the weights.
 fn read_senses(file: &Path, synsets: &[Synset], by_key: &HashMap<String, usize>) -> Result<SenseTable, String> {
-    let mut table = SenseTable { weights: JMap::linked(), totals: HashMap::default(), individuals: HashMap::default(), frames: HashMap::default(), unmapped: 0 };
+    let mut table = SenseTable { weights: JMap::linked(), totals: HashMap::default(), individuals: HashMap::default(), frames: HashMap::default(), unmapped: 0, first_noun_sense: HashMap::default() };
     for line in latin1_lines(file)? {
         let fields: Vec<&str> = crate::jre::jstr::split_char(&line, ' ');
         if fields.len() < 4 {
@@ -158,6 +256,9 @@ fn read_senses(file: &Path, synsets: &[Synset], by_key: &HashMap<String, usize>)
         };
         let (Ok(count), Ok(number)) = (fields[3].parse::<i64>(), fields[2].parse::<i64>()) else { continue };
         let value = count as f64 + 0.5 / number as f64;
+        if pos == 'n' && number == 1 {
+            table.first_noun_sense.insert(lemma.to_string(), format!("{}:n", fields[1]));
+        }
         let key = format!("{}:{}", pos, lemma);
         *table.totals.entry(key.clone()).or_insert(0.0) += value;
         let Some(&synset_index) = by_key.get(&format!("{}:{}", fields[1], pos)) else {
@@ -344,6 +445,15 @@ fn read_mappings(file: &Path, pos: char, out: &mut Vec<Synset>, by_key: &mut Has
         let first_word = strip_marker(fields[4]);
         let mut field = 4 + 2 * word_count;
         let pointers: usize = fields.get(field).ok_or_else(parse_error)?.parse().map_err(|_| parse_error())?;
+        let mut links = Vec::new();
+        for pointer in 0..pointers {
+            let at = field + 1 + 4 * pointer;
+            let (Some(symbol), Some(offset), Some(target_pos), Some(ends)) = (fields.get(at), fields.get(at + 1), fields.get(at + 2), fields.get(at + 3)) else { break };
+            if (*symbol == "+" || *symbol == "\\") && *target_pos == "n" && pos != 'n' {
+                let source = usize::from_str_radix(ends.get(..2).unwrap_or("00"), 16).unwrap_or(0);
+                links.push((source, format!("{}:n", offset)));
+            }
+        }
         field += 1 + 4 * pointers;
         let mut frames = Vec::new();
         if pos == 'v' && field < fields.len() {
@@ -355,7 +465,7 @@ fn read_mappings(file: &Path, pos: char, out: &mut Vec<Synset>, by_key: &mut Has
             }
         }
         let key = format!("{}:{}", fields[0], pos);
-        let synset = Synset { term, mark, first_word, words, frames };
+        let synset = Synset { term, mark, first_word, words, frames, links };
         match by_key.get(&key) {
             Some(&index) => out[index] = synset,
             None => {

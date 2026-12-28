@@ -271245,6 +271245,2567 @@ WORDNET	v	zoom	Translocation	+	0.0857	10
 WORDNET	v	zoom	Increasing	+	0.0571	6
 WORDNET	v	zoom along	Motion	+	1	400010
 WORDNET	v	zoom in	Seeing	+	1	400000
+FINDING	a	accentual	EmotionalStress
+FINDING	a	accidental	AccidentalInjury
+FINDING	a	accidental	Stroke
+FINDING	a	achondroplastic	Achondroplasia
+FINDING	a	acneiform	Acne
+FINDING	a	actinomycotic	Actinomycosis
+FINDING	a	active	BiologicalProcess
+FINDING	a	adolescent	Teenager
+FINDING	a	adult	FullyFormed
+FINDING	a	adult	HumanAdult
+FINDING	a	agamogenetic	AsexualReproduction
+FINDING	a	agonal	Pain
+FINDING	a	albinal	Albinism
+FINDING	a	albinic	Albinism
+FINDING	a	albinistic	Albinism
+FINDING	a	albinotic	Albinism
+FINDING	a	albuminuric	Proteinuria
+FINDING	a	alive	Living
+FINDING	a	allergic	AllergicReaction
+FINDING	a	alopecic	Alopecia
+FINDING	a	amenorrheal	Amenorrhea
+FINDING	a	amenorrheic	Amenorrhea
+FINDING	a	amenorrhoeal	Amenorrhea
+FINDING	a	amenorrhoeic	Amenorrhea
+FINDING	a	amnesic	Amnesia
+FINDING	a	amnestic	Amnesia
+FINDING	a	anaemic	Anemia
+FINDING	a	anaphylactic	Anaphylaxis
+FINDING	a	anemic	Anemia
+FINDING	a	anencephalic	Anencephaly
+FINDING	a	anencephalous	Anencephaly
+FINDING	a	anginal	AnginaPectoris
+FINDING	a	anginose	AnginaPectoris
+FINDING	a	anginous	AnginaPectoris
+FINDING	a	angry	Anger
+FINDING	a	ankylotic	Ankylosis
+FINDING	a	anorectic	Anorexia
+FINDING	a	anorexic	Anorexia
+FINDING	a	antagonistic	AntagonisticInteraction
+FINDING	a	anticancer	Cancer
+FINDING	a	anuretic	Anuria
+FINDING	a	anuric	Anuria
+FINDING	a	anxiolytic	Anxiety
+FINDING	a	aphasic	Aphasia
+FINDING	a	aphonic	Aphonia
+FINDING	a	apoplectic	Stroke
+FINDING	a	apractic	Apraxia
+FINDING	a	apraxic	Apraxia
+FINDING	a	arrhythmic	Arrhythmia
+FINDING	a	arteriosclerotic	Atherosclerosis
+FINDING	a	arthralgic	JointPainWithoutArthritis
+FINDING	a	arthritic	Arthritis
+FINDING	a	ascitic	Ascites
+FINDING	a	asthmatic	Asthma
+FINDING	a	atactic	Ataxia
+FINDING	a	ataxic	Ataxia
+FINDING	a	atherosclerotic	Atherosclerosis
+FINDING	a	atrophic	Atrophy
+FINDING	a	autistic	Autism
+FINDING	a	autumnal	AccidentalFall
+FINDING	a	biogenetic	Replication
+FINDING	a	biogenic	BiologicalProcess
+FINDING	a	biogenous	Replication
+FINDING	a	biologic	BiologicalProcess
+FINDING	a	biological	BiologicalProcess
+FINDING	a	biotic	Living
+FINDING	a	blastomycotic	Blastomycosis
+FINDING	a	blind	Blind
+FINDING	a	breathless	Dyspnea
+FINDING	a	brokenhearted	Grief
+FINDING	a	bronchitic	Bronchitis
+FINDING	a	cachectic	Cachexia
+FINDING	a	callous	Callus
+FINDING	a	cancerous	Cancer
+FINDING	a	cankerous	AphthousUlcer
+FINDING	a	carbuncular	Carbuncle
+FINDING	a	cardiorespiratory	AerobicRespiration
+FINDING	a	carious	DentalCaries
+FINDING	a	carnivorous	Carnivore
+FINDING	a	catamenial	Menstruation
+FINDING	a	celiac	CeliacDisease
+FINDING	a	chancroidal	Chancroid
+FINDING	a	childly	HumanChild
+FINDING	a	choleraic	Cholera
+FINDING	a	choleric	Anger
+FINDING	a	chunky	SubcutaneousMass
+FINDING	a	color-blind	ColorBlind
+FINDING	a	colour-blind	ColorBlind
+FINDING	a	comatose	Coma
+FINDING	a	compassionate	Compassion
+FINDING	a	compulsive	Compulsion
+FINDING	a	compulsive	Obsession
+FINDING	a	conceptional	Fertilization
+FINDING	a	conceptual	Fertilization
+FINDING	a	confused	Confusion
+FINDING	a	contagious	Infecting
+FINDING	a	contemptuous	Contempt
+FINDING	a	corpulent	Overweight
+FINDING	a	crapulent	Drinking
+FINDING	a	crapulous	Drinking
+FINDING	a	crazy	Delirium
+FINDING	a	crazy	Fury
+FINDING	a	cretinous	CongenitalIodineDeficiencySyndrome
+FINDING	a	crookback	Kyphosis
+FINDING	a	croupy	Croup
+FINDING	a	curious	Curiosity
+FINDING	a	daughterly	Girl
+FINDING	a	dead	Dead
+FINDING	a	deaf	Deaf
+FINDING	a	debile	AgeRelatedDebility
+FINDING	a	delirious	Delirium
+FINDING	a	delirious	Fury
+FINDING	a	delusional	Delusion
+FINDING	a	demented	Dementia
+FINDING	a	developmental	Growth
+FINDING	a	diabetic	Diabetes
+FINDING	a	diaphoretic	Perspiring
+FINDING	a	diaphoretic	Sweating
+FINDING	a	diarrheal	Diarrhea
+FINDING	a	diarrhetic	Diarrhea
+FINDING	a	diarrhoeal	Diarrhea
+FINDING	a	diarrhoetic	Diarrhea
+FINDING	a	dizzy	Dizziness
+FINDING	a	dizzy	Dizzy
+FINDING	a	dizzy	Vertigo
+FINDING	a	dizzy	VestibularDisorder
+FINDING	a	dreamy	Dreaming
+FINDING	a	dropsical	Edema
+FINDING	a	drowsy	Somnolence
+FINDING	a	drunk	Drunk
+FINDING	a	dyslectic	Dyslexia
+FINDING	a	dyslexic	Dyslexia
+FINDING	a	dyspeptic	FunctionalDyspepsia
+FINDING	a	dyspneal	Dyspnea
+FINDING	a	dyspnoeal	Dyspnea
+FINDING	a	edematous	Edema
+FINDING	a	embryonal	Embryonic
+FINDING	a	embryonic	Embryonic
+FINDING	a	embryotic	Embryonic
+FINDING	a	emphatic	EmotionalStress
+FINDING	a	emphysematous	Emphysema
+FINDING	a	epileptic	Epilepsy
+FINDING	a	euphoric	Euphoria
+FINDING	a	excretory	Excreting
+FINDING	a	faint	Syncope
+FINDING	a	fearful	Fear
+FINDING	a	febrile	Fever
+FINDING	a	feeble	AgeRelatedDebility
+FINDING	a	felicitous	Happiness
+FINDING	a	female	Female
+FINDING	a	feminine	Female
+FINDING	a	feverish	Fever
+FINDING	a	feverous	Fever
+FINDING	a	flatulent	Flatulence
+FINDING	a	fleshy	Obesity
+FINDING	a	frail	AgeRelatedDebility
+FINDING	a	fretful	Irritability
+FINDING	a	furious	Fury
+FINDING	a	furious	Rage
+FINDING	a	fussy	Irritability
+FINDING	a	gangrenous	Gangrene
+FINDING	a	gangrenous	Necrosis
+FINDING	a	gassy	Flatulence
+FINDING	a	giddy	Dizziness
+FINDING	a	giddy	Dizzy
+FINDING	a	giddy	Vertigo
+FINDING	a	giddy	VestibularDisorder
+FINDING	a	gloomy	Sadness
+FINDING	a	gouty	Gout
+FINDING	a	growing	Growth
+FINDING	a	grownup	HumanAdult
+FINDING	a	gruff	Dysphonia
+FINDING	a	guilty	Guilt
+FINDING	a	gustative	Tasting
+FINDING	a	gustatorial	Tasting
+FINDING	a	gustatory	Tasting
+FINDING	a	haemolytic	Hemolysis
+FINDING	a	haemorrhagic	Bleeding
+FINDING	a	haemorrhagic	Hemorrhage
+FINDING	a	happy	Happiness
+FINDING	a	hemolytic	Hemolysis
+FINDING	a	hemorrhagic	Bleeding
+FINDING	a	hemorrhagic	Hemorrhage
+FINDING	a	hoarse	Dysphonia
+FINDING	a	husky	Dysphonia
+FINDING	a	hydrocephalic	Hydrocephalus
+FINDING	a	hyperthermal	Hyperthermia
+FINDING	a	hyperthermal	Hypothermia
+FINDING	a	hypothermic	Hypothermia
+FINDING	a	hysterical	Delirium
+FINDING	a	hysterical	Fury
+FINDING	a	icteric	Jaundice
+FINDING	a	inanimate	Dead
+FINDING	a	infectious	Infecting
+FINDING	a	infirm	AgeRelatedDebility
+FINDING	a	inimical	AntagonisticInteraction
+FINDING	a	injurious	Injuring
+FINDING	a	insentient	Dead
+FINDING	a	irregular	Constipation
+FINDING	a	irritable	Irritability
+FINDING	a	itchy	Itching
+FINDING	a	itchy	Pruritus
+FINDING	a	joyful	Joy
+FINDING	a	joyous	Joy
+FINDING	a	kyphotic	Kyphosis
+FINDING	a	larval	Larval
+FINDING	a	leprous	Leprosy
+FINDING	a	lifeless	Dead
+FINDING	a	light	Elation
+FINDING	a	lightheaded	Dizziness
+FINDING	a	lightheaded	Dizzy
+FINDING	a	lightheaded	Vertigo
+FINDING	a	lightheaded	VestibularDisorder
+FINDING	a	livid	Pallor
+FINDING	a	loose	Diarrhea
+FINDING	a	lordotic	Lordosis
+FINDING	a	lousy	Pediculosis
+FINDING	a	lugubrious	Sadness
+FINDING	a	lumpy	SubcutaneousMass
+FINDING	a	lurid	Pallor
+FINDING	a	mad	Fury
+FINDING	a	mad	Rage
+FINDING	a	malarial	Malaria
+FINDING	a	male	Male
+FINDING	a	manic	ManicEpisode
+FINDING	a	masculine	Male
+FINDING	a	maturational	Growth
+FINDING	a	mature	FullyFormed
+FINDING	a	meiotic	Miosis
+FINDING	a	meiotic	PupilsConstriction
+FINDING	a	menopausal	Menopausal
+FINDING	a	menstrual	Menstruation
+FINDING	a	microcephalic	Microcephaly
+FINDING	a	microcephalous	Microcephaly
+FINDING	a	molal	MelanocyticNevus
+FINDING	a	molar	MelanocyticNevus
+FINDING	a	mongoloid	DownSyndrome
+FINDING	a	moody	Anger
+FINDING	a	mortal	Mortal
+FINDING	a	mortuary	Death
+FINDING	a	myalgic	Myalgia
+FINDING	a	nanocephalic	Microcephaly
+FINDING	a	narcoleptic	Narcolepsy
+FINDING	a	nascent	Birth
+FINDING	a	natal	Birth
+FINDING	a	nauseous	Nausea
+FINDING	a	necrotic	Necrosis
+FINDING	a	neonatal	Newborn
+FINDING	a	numb	Numbness
+FINDING	a	obese	Obesity
+FINDING	a	observant	Perception
+FINDING	a	obsessional	Obsession
+FINDING	a	ontogenetic	Growth
+FINDING	a	overweight	Overweight
+FINDING	a	pale	Pallor
+FINDING	a	pallid	Pallor
+FINDING	a	panicky	Panic
+FINDING	a	panicky	Terror
+FINDING	a	paralytic	Paralysis
+FINDING	a	paralytical	Paralysis
+FINDING	a	paraplegic	Paraplegia
+FINDING	a	parturient	Birth
+FINDING	a	pathologic	PathologicProcess
+FINDING	a	pathological	PathologicProcess
+FINDING	a	peevish	Irritability
+FINDING	a	perceptive	Perception
+FINDING	a	perceptual	Perception
+FINDING	a	pestilent	Plague
+FINDING	a	pestilential	Plague
+FINDING	a	petulant	Irritability
+FINDING	a	phobic	PhobicAnxietyDisorder
+FINDING	a	photosynthetic	Photosynthesis
+FINDING	a	physiologic	PhysiologicProcess
+FINDING	a	physiological	PhysiologicProcess
+FINDING	a	placid	Serenity
+FINDING	a	placid	Tranquility
+FINDING	a	plaguey	Plague
+FINDING	a	pleasant	Pleasure
+FINDING	a	postmenopausal	Menopausal
+FINDING	a	premature	PretermBirth
+FINDING	a	premenopausal	Menopausal
+FINDING	a	prideful	Pride
+FINDING	a	pubescent	Puberty
+FINDING	a	puerile	HumanChild
+FINDING	a	puffy	Edema
+FINDING	a	rabid	Rabies
+FINDING	a	red	Inflammation
+FINDING	a	repugnant	Horror
+FINDING	a	respiratory	AerobicRespiration
+FINDING	a	reverent	Fear
+FINDING	a	reverential	Fear
+FINDING	a	rheumatic	RheumatoidArthritis
+FINDING	a	sad	Sadness
+FINDING	a	sad	Unhappiness
+FINDING	a	scarey	Panic
+FINDING	a	schizoid	Schizophrenia
+FINDING	a	schizophrenic	Schizophrenia
+FINDING	a	sciatic	Sciatica
+FINDING	a	scorbutic	Scurvy
+FINDING	a	secure	Happiness
+FINDING	a	semiconscious	Stupor
+FINDING	a	septic	Sepsis
+FINDING	a	septicemic	Sepsis
+FINDING	a	shaky	Trembling
+FINDING	a	sick	Nausea
+FINDING	a	sightless	Blind
+FINDING	a	sleepless	Awake
+FINDING	a	sleepy	Asleep
+FINDING	a	sleepy	Somnolence
+FINDING	a	slumbery	Asleep
+FINDING	a	sneezy	Sneezing
+FINDING	a	sociable	Social
+FINDING	a	social	Social
+FINDING	a	somnolent	Somnolence
+FINDING	a	sore	Irritation
+FINDING	a	sorrowful	Sadness
+FINDING	a	spastic	CerebralPalsy
+FINDING	a	spastic	MuscleSpasm
+FINDING	a	spastic	SpasticParalysis
+FINDING	a	spastic	Spasticity
+FINDING	a	squint-eyed	Strabismus
+FINDING	a	squinty	Strabismus
+FINDING	a	stomatal	ArtificialOpeningStatus
+FINDING	a	stomatous	ArtificialOpeningStatus
+FINDING	a	stout	Overweight
+FINDING	a	stuporous	Stupor
+FINDING	a	sudorific	Perspiring
+FINDING	a	sudorific	Sweating
+FINDING	a	synergetic	SynergisticInteraction
+FINDING	a	synergistic	SynergisticInteraction
+FINDING	a	syphilitic	Syphilis
+FINDING	a	tactile	TactilePerception
+FINDING	a	tedious	Boredom
+FINDING	a	thyrotoxic	Hyperthyroidism
+FINDING	a	tired	Fatigue
+FINDING	a	traumatic	Injuring
+FINDING	a	tubercular	Tuberculosis
+FINDING	a	tuberculoid	Tuberculosis
+FINDING	a	ulcerative	Ulceration
+FINDING	a	ulcerous	Ulceration
+FINDING	a	unconscious	Unconscious
+FINDING	a	undescended	UndescendedTestis
+FINDING	a	uneasy	Malaise
+FINDING	a	unhappy	Sadness
+FINDING	a	unhappy	Unhappiness
+FINDING	a	vertiginous	Dizziness
+FINDING	a	vertiginous	Dizzy
+FINDING	a	vertiginous	Vertigo
+FINDING	a	vertiginous	VestibularDisorder
+FINDING	a	vibrational	Trembling
+FINDING	a	visionary	Imagining
+FINDING	a	vitiliginous	Vitiligo
+FINDING	a	vocal	Vocalizing
+FINDING	a	voiceless	Aphonia
+FINDING	a	wakeful	Awake
+FINDING	a	wan	Pallor
+FINDING	a	weak	Weakness
+FINDING	a	weary	Fatigue
+FINDING	a	young	HumanYouth
+FINDING	n	a capella singing	MakingVocalMusic
+FINDING	n	a cappella singing	MakingVocalMusic
+FINDING	n	abortion	SpontaneousAbortion
+FINDING	n	abruptio placentae	PlacentalAbruption
+FINDING	n	absence	AbsenceSeizure
+FINDING	n	absence seizure	AbsenceSeizure
+FINDING	n	acanthosis nigricans	AcanthosisNigricans
+FINDING	n	accent	EmotionalStress
+FINDING	n	accident	AccidentalInjury
+FINDING	n	accident	Stroke
+FINDING	n	accidental injury	AccidentalInjury
+FINDING	n	achondroplasia	Achondroplasia
+FINDING	n	achondroplasty	Achondroplasia
+FINDING	n	achromasia	Pallor
+FINDING	n	acne	Acne
+FINDING	n	acne rosacea	Rosacea
+FINDING	n	acne vulgaris	Acne
+FINDING	n	acquired immune deficiency syndrome	AcquiredImmunoDeficiencySyndrome
+FINDING	n	actinomycosis	Actinomycosis
+FINDING	n	activity	BiologicalProcess
+FINDING	n	acute anterior poliomyelitis	Poliomyelitis
+FINDING	n	acute kidney failure	AcuteKidneyFailure
+FINDING	n	acute kidney failure	AcuteKidneyInjury
+FINDING	n	acute renal failure	AcuteKidneyFailure
+FINDING	n	acute renal failure	AcuteKidneyInjury
+FINDING	n	adams-stokes syndrome	HeartBlock
+FINDING	n	add	ADHD
+FINDING	n	addison's disease	AddisonsDisease
+FINDING	n	addison's disease	AdrenocorticalInsufficiency
+FINDING	n	addison's syndrome	AddisonsDisease
+FINDING	n	addison's syndrome	AdrenocorticalInsufficiency
+FINDING	n	adenomyosis	Adenomyosis
+FINDING	n	adenomyosis	Endometriosis
+FINDING	n	adhd	ADHD
+FINDING	n	adipose tumor	Lipoma
+FINDING	n	adiposis	Overweight
+FINDING	n	adolescent	Teenager
+FINDING	n	adult	FullyFormed
+FINDING	n	adult	HumanAdult
+FINDING	n	adult-onset diabetes	DiabetesType2
+FINDING	n	adult-onset diabetes mellitus	DiabetesType2
+FINDING	n	adulthood	FullyFormed
+FINDING	n	affright	Panic
+FINDING	n	affright	Terror
+FINDING	n	agamogenesis	AsexualReproduction
+FINDING	n	agnosia	Agnosia
+FINDING	n	agony	Pain
+FINDING	n	aids	AcquiredImmunoDeficiencySyndrome
+FINDING	n	albinism	Albinism
+FINDING	n	albuminuria	Proteinuria
+FINDING	n	alcohol addiction	AlcoholUseDisorder
+FINDING	n	alcoholism	AlcoholUseDisorder
+FINDING	n	aldosteronism	Hyperaldosteronism
+FINDING	n	aliveness	Living
+FINDING	n	allergic reaction	AllergicReaction
+FINDING	n	allergic rhinitis	AllergicRhinitis
+FINDING	n	allergy	AllergicReaction
+FINDING	n	alleviation	Happiness
+FINDING	n	alopecia	Alopecia
+FINDING	n	alopecia areata	AlopeciaAreata
+FINDING	n	alpine scurvy	Pellagra
+FINDING	n	alzheimer's	AlzheimersDisease
+FINDING	n	alzheimer's disease	AlzheimersDisease
+FINDING	n	alzheimers	AlzheimersDisease
+FINDING	n	ambulatory	Ambulatory
+FINDING	n	amebiasis	Amebiasis
+FINDING	n	amebic dysentery	Amebiasis
+FINDING	n	amebiosis	Amebiasis
+FINDING	n	amenia	Amenorrhea
+FINDING	n	amenorrhea	Amenorrhea
+FINDING	n	amenorrhoea	Amenorrhea
+FINDING	n	amnesia	Amnesia
+FINDING	n	amoebiasis	Amebiasis
+FINDING	n	amoebic dysentery	Amebiasis
+FINDING	n	amoebiosis	Amebiasis
+FINDING	n	amphimixis	SexualReproduction
+FINDING	n	amusement	Amusement
+FINDING	n	amyloidosis	Amyloidosis
+FINDING	n	anaemia	Anemia
+FINDING	n	anaphylaxis	Anaphylaxis
+FINDING	n	anchylosis	Ankylosis
+FINDING	n	anemia	Anemia
+FINDING	n	anencephalia	Anencephaly
+FINDING	n	anencephaly	Anencephaly
+FINDING	n	anger	Anger
+FINDING	n	angina	AnginaPectoris
+FINDING	n	angina pectoris	AnginaPectoris
+FINDING	n	angriness	Anger
+FINDING	n	angst	Fear
+FINDING	n	anhidrosis	Anhidrosis
+FINDING	n	anhydrosis	Anhidrosis
+FINDING	n	animation	Living
+FINDING	n	ankylosing spondylitis	AnkylosingSpondylitis
+FINDING	n	ankylosis	Ankylosis
+FINDING	n	annoyance	Annoyance
+FINDING	n	annoyance	Irritation
+FINDING	n	anorexia	Anorexia
+FINDING	n	anorexia nervosa	Anorexia
+FINDING	n	antagonism	AntagonisticInteraction
+FINDING	n	anthracosis	Anthracosis
+FINDING	n	anthrax	Anthrax
+FINDING	n	anuresis	Anuria
+FINDING	n	anuria	Anuria
+FINDING	n	anxiety	Anxiety
+FINDING	n	anxiety disorder	AnxietyDisorder
+FINDING	n	anxiousness	Anxiety
+FINDING	n	aphagia	Aphagia
+FINDING	n	aphasia	Aphasia
+FINDING	n	aphonia	Aphonia
+FINDING	n	aphthous ulcer	AphthousUlcer
+FINDING	n	aplastic anaemia	AplasticAnemia
+FINDING	n	aplastic anemia	AplasticAnemia
+FINDING	n	apoplexy	Stroke
+FINDING	n	appendicitis	Appendicitis
+FINDING	n	apraxia	Apraxia
+FINDING	n	apyretic tetanus	Tetany
+FINDING	n	argentine hemorrhagic fever	ArgentinianHemorrhagicFever
+FINDING	n	arrhythmia	Arrhythmia
+FINDING	n	arterial sclerosis	Atherosclerosis
+FINDING	n	arteriosclerosis	Atherosclerosis
+FINDING	n	arthralgia	JointPainWithoutArthritis
+FINDING	n	arthritis	Arthritis
+FINDING	n	asbestosis	Asbestosis
+FINDING	n	ascariasis	Ascariasis
+FINDING	n	ascites	Ascites
+FINDING	n	asexual reproduction	AsexualReproduction
+FINDING	n	asiatic cholera	Cholera
+FINDING	n	aspergillosis	Aspergillosis
+FINDING	n	asphyxiation	Asphyxiation
+FINDING	n	assam fever	Leishmaniasis
+FINDING	n	assuagement	Happiness
+FINDING	n	asthma	Asthma
+FINDING	n	asthma attack	Asthma
+FINDING	n	asystole	CardiacArrest
+FINDING	n	ataraxis	Serenity
+FINDING	n	ataxia	Ataxia
+FINDING	n	ataxy	Ataxia
+FINDING	n	atherosclerosis	Atherosclerosis
+FINDING	n	atopic dermatitis	Eczema
+FINDING	n	atopic eczema	Eczema
+FINDING	n	atrial fibrillation	AtrialFibrillation
+FINDING	n	atrial septal defect	AtrialSeptalDefect
+FINDING	n	atrioventricular block	HeartBlock
+FINDING	n	atrophic arthritis	RheumatoidArthritis
+FINDING	n	atrophy	Atrophy
+FINDING	n	attention deficit disorder	ADHD
+FINDING	n	attention deficit hyperactivity disorder	ADHD
+FINDING	n	autism	Autism
+FINDING	n	autoimmune diabetes	DiabetesType1
+FINDING	n	autoimmune disease	AutoImmuneDisorder
+FINDING	n	autoimmune disorder	AutoImmuneDisorder
+FINDING	n	autumn	AccidentalFall
+FINDING	n	awakening	WakingUp
+FINDING	n	awe	Fear
+FINDING	n	babe	HumanBaby
+FINDING	n	baby	HumanBaby
+FINDING	n	baby	HumanChild
+FINDING	n	baby	MammalCub
+FINDING	n	bacillary dysentery	Shigellosis
+FINDING	n	badgering	Worrying
+FINDING	n	ball	SubcutaneousMass
+FINDING	n	bang's disease	Brucellosis
+FINDING	n	bedevilment	Worrying
+FINDING	n	bedsore	PressureUlcer
+FINDING	n	beholding	Seeing
+FINDING	n	benign prostatic hyperplasia	BenignProstaticHyperplasia
+FINDING	n	beriberi	Beriberi
+FINDING	n	bilharzia	Schistosomiasis
+FINDING	n	bilharziasis	Schistosomiasis
+FINDING	n	binge-eating syndrome	Bulimia
+FINDING	n	biogenesis	Replication
+FINDING	n	biogeny	Replication
+FINDING	n	biological process	BiologicalProcess
+FINDING	n	biology	BiologicalProcess
+FINDING	n	bipolar disorder	BipolarDisorder
+FINDING	n	birth	Birth
+FINDING	n	birthing	Birth
+FINDING	n	black lung	Anthracosis
+FINDING	n	black lung disease	Anthracosis
+FINDING	n	black vomit	YellowFever
+FINDING	n	blackout	Amnesia
+FINDING	n	blastomycosis	Blastomycosis
+FINDING	n	bleeding	Bleeding
+FINDING	n	bleeding	Hemorrhage
+FINDING	n	blindness	Blind
+FINDING	n	blood poisoning	Sepsis
+FINDING	n	bodily function	BiologicalProcess
+FINDING	n	bodily process	BiologicalProcess
+FINDING	n	body process	BiologicalProcess
+FINDING	n	boil	Furuncle
+FINDING	n	boozing	Drinking
+FINDING	n	boredom	Boredom
+FINDING	n	bosin's disease	SubacuteSclerosingPanencephalitis
+FINDING	n	botheration	Annoyance
+FINDING	n	botheration	Irritation
+FINDING	n	botulism	Botulism
+FINDING	n	boy	Boy
+FINDING	n	bph	BenignProstaticHyperplasia
+FINDING	n	bradycardia	Bradycardia
+FINDING	n	breakbone fever	DengueFever
+FINDING	n	breast cancer	BreastCancer
+FINDING	n	breath	Breath
+FINDING	n	breath	Breathing
+FINDING	n	breathing	Breathing
+FINDING	n	breathlessness	Dyspnea
+FINDING	n	breeding	SexualReproduction
+FINDING	n	brokenheartedness	Grief
+FINDING	n	bronchial asthma	Asthma
+FINDING	n	bronchiolitis	Bronchiolitis
+FINDING	n	bronchitis	Bronchitis
+FINDING	n	brooder pneumonia	Aspergillosis
+FINDING	n	brucellosis	Brucellosis
+FINDING	n	bubonic plague	BubonicPlague
+FINDING	n	bulimia	Bulimia
+FINDING	n	bunion	AcquiredToeDeformity
+FINDING	n	bunny	Bunny
+FINDING	n	bunny girl	Bunny
+FINDING	n	bunny rabbit	Bunny
+FINDING	n	burn	Sunburn
+FINDING	n	burning	Burning
+FINDING	n	burning	Electrocution
+FINDING	n	bursitis	Bursitis
+FINDING	n	cachexia	Cachexia
+FINDING	n	cachexy	Cachexia
+FINDING	n	cacoethes	ManicEpisode
+FINDING	n	calf	Calf
+FINDING	n	callosity	Callus
+FINDING	n	callus	Callus
+FINDING	n	cancer	Cancer
+FINDING	n	cancer of the liver	LiverCancer
+FINDING	n	candidiasis	Candidiasis
+FINDING	n	canine chorea	Chorea
+FINDING	n	canker	AphthousUlcer
+FINDING	n	canker sore	AphthousUlcer
+FINDING	n	carbuncle	Carbuncle
+FINDING	n	cardiac arrest	CardiacArrest
+FINDING	n	cardiac arrhythmia	Arrhythmia
+FINDING	n	cardiac murmur	HeartMurmur
+FINDING	n	cardiogenic shock	CardiogenicShock
+FINDING	n	cardiomyopathy	Cardiomyopathy
+FINDING	n	cardiopathy	HeartDisease
+FINDING	n	cardiopulmonary arrest	CardiacArrest
+FINDING	n	cardiovascular disease	HeartDisease
+FINDING	n	caries	DentalCaries
+FINDING	n	carnivora	Carnivore
+FINDING	n	carnivore	Carnivore
+FINDING	n	catamenia	Menstruation
+FINDING	n	cataract	Cataract
+FINDING	n	caterpillar	Caterpillar
+FINDING	n	cavity	DentalCaries
+FINDING	n	cecity	Blind
+FINDING	n	celiac disease	CeliacDisease
+FINDING	n	cellular respiration	AerobicRespiration
+FINDING	n	cellulitis	Cellulitis
+FINDING	n	cephalalgia	Headache
+FINDING	n	cephalhematoma	Cephalohematoma
+FINDING	n	cephalitis	Encephalitis
+FINDING	n	cephalohematoma	Cephalohematoma
+FINDING	n	cerebral aneurysm	CerebralAneurysm
+FINDING	n	cerebral palsy	CerebralPalsy
+FINDING	n	cerebral palsy	SpasticParalysis
+FINDING	n	cerebrovascular accident	Stroke
+FINDING	n	cf	CysticFibrosis
+FINDING	n	chafe	Annoyance
+FINDING	n	chance event	AccidentalInjury
+FINDING	n	chance event	Stroke
+FINDING	n	chancroid	Chancroid
+FINDING	n	change of life	Menopausal
+FINDING	n	cheer	Vocalizing
+FINDING	n	cheilitis	Cheilitis
+FINDING	n	cheiloschisis	CleftLip
+FINDING	n	cheloid	Keloid
+FINDING	n	chest pain	ChestPain
+FINDING	n	chickenpox	Varicella
+FINDING	n	child	HumanChild
+FINDING	n	childbed fever	PuerperalSepsis
+FINDING	n	chill	Shivering
+FINDING	n	chlamydia	ChlamydialInfection
+FINDING	n	choking	Choking
+FINDING	n	cholangitis	Cholangitis
+FINDING	n	cholecystitis	Cholecystitis
+FINDING	n	cholelithiasis	Cholelithiasis
+FINDING	n	choler	Anger
+FINDING	n	choler	Irritability
+FINDING	n	cholera	Cholera
+FINDING	n	chondrodystrophy	Achondroplasia
+FINDING	n	chorea	Chorea
+FINDING	n	christmas disease	HemophiliaB
+FINDING	n	chromoblastomycosis	Chromomycosis
+FINDING	n	chronic bronchitis	ChronicBronchitis
+FINDING	n	chronic myelocytic leukemia	MyeloidLeukemia
+FINDING	n	chronic obstructive pulmonary disease	ChronicObstructivePulmonaryDisease
+FINDING	n	chunk	SubcutaneousMass
+FINDING	n	cirrhosis	Cirrhosis
+FINDING	n	cirrhosis of the liver	Cirrhosis
+FINDING	n	citric acid cycle	CitricAcidCycle
+FINDING	n	cjd	CreutzfeldtJakobDisease
+FINDING	n	clap	Gonorrhea
+FINDING	n	classical haemophilia	HemophiliaA
+FINDING	n	classical hemophilia	HemophiliaA
+FINDING	n	cleft lip	CleftLip
+FINDING	n	cleft palate	CleftPalate
+FINDING	n	clenched fist	Fist
+FINDING	n	climacteric	Menopausal
+FINDING	n	clinical depression	Depression
+FINDING	n	clod	SubcutaneousMass
+FINDING	n	clotting	Clotting
+FINDING	n	clubfoot	Clubfoot
+FINDING	n	clump	SubcutaneousMass
+FINDING	n	coagulation	Clotting
+FINDING	n	coal miner's lung	Anthracosis
+FINDING	n	coccidioidomycosis	Coccidioidomycosis
+FINDING	n	coccidiomycosis	Coccidioidomycosis
+FINDING	n	cognitive operation	PsychologicalProcess
+FINDING	n	cognitive process	PsychologicalProcess
+FINDING	n	cold	CommonCold
+FINDING	n	colitis	Colitis
+FINDING	n	colitis	InflammatoryBowelDisease
+FINDING	n	colligation	PhaseIIDrugMetabolism
+FINDING	n	color blindness	ColorBlind
+FINDING	n	color vision deficiency	ColorBlind
+FINDING	n	colour blindness	ColorBlind
+FINDING	n	colour vision deficiency	ColorBlind
+FINDING	n	coma	Coma
+FINDING	n	comatoseness	Coma
+FINDING	n	combustion	Burning
+FINDING	n	common cold	CommonCold
+FINDING	n	compassion	Compassion
+FINDING	n	compassionateness	Compassion
+FINDING	n	compound fracture	OpenFracture
+FINDING	n	compulsion	Compulsion
+FINDING	n	compulsion	Obsession
+FINDING	n	concept	Fertilization
+FINDING	n	conception	Fertilization
+FINDING	n	conceptus	Embryonic
+FINDING	n	concern	Concern
+FINDING	n	concern	Headache
+FINDING	n	concern	Worry
+FINDING	n	concussion	Concussion
+FINDING	n	conduction deafness	ConductiveHearingLoss
+FINDING	n	conductive hearing loss	ConductiveHearingLoss
+FINDING	n	confusedness	Confusion
+FINDING	n	confusion	Confusion
+FINDING	n	congestive heart failure	HeartFailure
+FINDING	n	conjugation	Mating
+FINDING	n	conjugation	PhaseIIDrugMetabolism
+FINDING	n	conjunction	PhaseIIDrugMetabolism
+FINDING	n	conjunctivitis	Conjunctivitis
+FINDING	n	constipation	Constipation
+FINDING	n	construct	Fertilization
+FINDING	n	consumption	Ingesting
+FINDING	n	consumption	PulmonaryTuberculosis
+FINDING	n	contagion	Infecting
+FINDING	n	contagious abortion	Brucellosis
+FINDING	n	contempt	Contempt
+FINDING	n	contentment	Contentment
+FINDING	n	contraction	MuscularContraction
+FINDING	n	conversion disorder	DissociativeDisorder
+FINDING	n	conversion hysteria	DissociativeDisorder
+FINDING	n	conversion reaction	DissociativeDisorder
+FINDING	n	cor pulmonale	PulmonaryHeartDisease
+FINDING	n	corn	Callus
+FINDING	n	coronary artery disease	Atherosclerosis
+FINDING	n	coronary failure	HeartFailure
+FINDING	n	coronary-artery disease	Atherosclerosis
+FINDING	n	corpulence	Overweight
+FINDING	n	corpulency	Obesity
+FINDING	n	cough	Coughing
+FINDING	n	coughing	Coughing
+FINDING	n	coupling	Mating
+FINDING	n	cramp	MuscleSpasm
+FINDING	n	crapulence	Drinking
+FINDING	n	craze	Delirium
+FINDING	n	craze	Fury
+FINDING	n	crescent-cell anaemia	SickleCellDisease
+FINDING	n	crescent-cell anemia	SickleCellDisease
+FINDING	n	cretinism	CongenitalIodineDeficiencySyndrome
+FINDING	n	creutzfeldt-jakob disease	CreutzfeldtJakobDisease
+FINDING	n	crimea-congo hemorrhagic fever	CrimeanCongoHemorrhagicFever
+FINDING	n	crohn's disease	CrohnsDisease
+FINDING	n	crookback	Kyphosis
+FINDING	n	crossness	Irritability
+FINDING	n	croup	Croup
+FINDING	n	crying	Crying
+FINDING	n	cryopathy	Frostbite
+FINDING	n	cryptococcosis	Cryptococcosis
+FINDING	n	cryptorchidism	UndescendedTestis
+FINDING	n	cryptorchidy	UndescendedTestis
+FINDING	n	cryptorchism	UndescendedTestis
+FINDING	n	cub	MammalCub
+FINDING	n	curdling	Clotting
+FINDING	n	curiosity	Curiosity
+FINDING	n	cushing's syndrome	CushingSyndrome
+FINDING	n	cva	Stroke
+FINDING	n	cyanosis	Cyanosis
+FINDING	n	cystic breast disease	BenignMammaryDysplasia
+FINDING	n	cystic fibrosis	CysticFibrosis
+FINDING	n	cystic mastitis	BenignMammaryDysplasia
+FINDING	n	cystitis	Cystitis
+FINDING	n	dandruff	SeborrheicDermatitis
+FINDING	n	dandy fever	DengueFever
+FINDING	n	daughter	Girl
+FINDING	n	dawson's encephalitis	SubacuteSclerosingPanencephalitis
+FINDING	n	daze	Shock
+FINDING	n	daze	Stupor
+FINDING	n	ddi	DrugInteraction
+FINDING	n	dead	Dead
+FINDING	n	deadness	Dead
+FINDING	n	deaf	Deaf
+FINDING	n	deafness	Deaf
+FINDING	n	death	Dead
+FINDING	n	death	Death
+FINDING	n	debility	AgeRelatedDebility
+FINDING	n	decease	Death
+FINDING	n	decubitus ulcer	PressureUlcer
+FINDING	n	deer fly fever	Tularemia
+FINDING	n	defecation	Defecation
+FINDING	n	degenerative arthritis	Osteoarthritis
+FINDING	n	degenerative joint disease	Osteoarthritis
+FINDING	n	dehydration	Dehydration
+FINDING	n	dehydration	VolumeDepletion
+FINDING	n	deliquium	Syncope
+FINDING	n	delirium	Delirium
+FINDING	n	delirium	Fury
+FINDING	n	delivery	Birth
+FINDING	n	delusion	Delusion
+FINDING	n	delusional disorder	DelusionalDisorder
+FINDING	n	dementedness	Dementia
+FINDING	n	dementia	Dementia
+FINDING	n	dementia praecox	Schizophrenia
+FINDING	n	demyelination	Demyelination
+FINDING	n	dengue	DengueFever
+FINDING	n	dengue fever	DengueFever
+FINDING	n	dental caries	DentalCaries
+FINDING	n	departure	Death
+FINDING	n	depression	Depression
+FINDING	n	depressive disorder	Depression
+FINDING	n	dermatitis	Dermatitis
+FINDING	n	dermatomycosis	Dermatophytosis
+FINDING	n	dermatophytosis	Dermatophytosis
+FINDING	n	dermatosclerosis	Scleroderma
+FINDING	n	dermatosclerosis	SystemicSclerosis
+FINDING	n	desert rheumatism	Coccidioidomycosis
+FINDING	n	desiccation	Dehydration
+FINDING	n	desiccation	VolumeDepletion
+FINDING	n	despair	Despair
+FINDING	n	desperation	Despair
+FINDING	n	despite	Contempt
+FINDING	n	desquamation	Desquamation
+FINDING	n	destruction	Death
+FINDING	n	detached retina	RetinalDetachment
+FINDING	n	detachment of the retina	RetinalDetachment
+FINDING	n	development	Growth
+FINDING	n	diabetes	Diabetes
+FINDING	n	diabetes mellitus	Diabetes
+FINDING	n	diabetic acidosis	Ketoacidosis
+FINDING	n	diabetic retinopathy	DiabeticRetinopathy
+FINDING	n	diaphoresis	Perspiring
+FINDING	n	diaphoresis	Sweating
+FINDING	n	diaphragmatic hernia	DiaphragmaticHernia
+FINDING	n	diarrhea	Diarrhea
+FINDING	n	diarrhoea	Diarrhea
+FINDING	n	didanosine	DrugInteraction
+FINDING	n	dideoxyinosine	DrugInteraction
+FINDING	n	diphtheria	Diphtheria
+FINDING	n	diplopia	Diplopia
+FINDING	n	dipsomania	AlcoholUseDisorder
+FINDING	n	disappointment	Disappointment
+FINDING	n	disarray	Confusion
+FINDING	n	discoid lupus erythematosus	DiscoidLupusErythematosus
+FINDING	n	discombobulation	Confusion
+FINDING	n	discomfort	Irritation
+FINDING	n	disdain	Contempt
+FINDING	n	disgorgement	Vomiting
+FINDING	n	disgust	Disgust
+FINDING	n	dislocation	JointDislocation
+FINDING	n	disorientation	Disorientation
+FINDING	n	disruption	JointDislocation
+FINDING	n	disseminated lupus erythematosus	Lupus
+FINDING	n	disseminated lupus erythematosus	SystemicLupusErythematosus
+FINDING	n	disseminated multiple sclerosis	MultipleSclerosis
+FINDING	n	disseminated sclerosis	MultipleSclerosis
+FINDING	n	dissociative disorder	DissociativeDisorder
+FINDING	n	distributive shock	DistributiveShock
+FINDING	n	diverticulitis	Diverticulitis
+FINDING	n	diverticulosis	Diverticulosis
+FINDING	n	dizziness	Dizziness
+FINDING	n	dizziness	Dizzy
+FINDING	n	dizziness	Vertigo
+FINDING	n	dizziness	VestibularDisorder
+FINDING	n	dle	DiscoidLupusErythematosus
+FINDING	n	dm	Diabetes
+FINDING	n	double vision	Diplopia
+FINDING	n	down syndrome	DownSyndrome
+FINDING	n	down's syndrome	DownSyndrome
+FINDING	n	dracunculiasis	Dracunculiasis
+FINDING	n	dream	Dreaming
+FINDING	n	dreaming	Dreaming
+FINDING	n	drepanocytic anaemia	SickleCellDisease
+FINDING	n	drepanocytic anemia	SickleCellDisease
+FINDING	n	dressing	Fertilization
+FINDING	n	drink	Drinking
+FINDING	n	drinking	Drinking
+FINDING	n	dropsy	Edema
+FINDING	n	drowsiness	Somnolence
+FINDING	n	drunk	Drunk
+FINDING	n	drunkard	Drunk
+FINDING	n	drunkenness	AlcoholUseDisorder
+FINDING	n	drunkenness	Drinking
+FINDING	n	dry mouth	Xerostomia
+FINDING	n	dumdum fever	Leishmaniasis
+FINDING	n	duodenal ulcer	DuodenalUlcer
+FINDING	n	dysarthria	Dysarthria
+FINDING	n	dysentery	Dysentery
+FINDING	n	dyslexia	Dyslexia
+FINDING	n	dyspepsia	FunctionalDyspepsia
+FINDING	n	dysphagia	Dysphagia
+FINDING	n	dysphonia	Dysphonia
+FINDING	n	dyspnea	Dyspnea
+FINDING	n	dyspnoea	Dyspnea
+FINDING	n	dyssynergia	Ataxia
+FINDING	n	dystrophy	PrimaryMuscleDisorder
+FINDING	n	dysuria	Dysuria
+FINDING	n	earache	Otalgia
+FINDING	n	eating disorder	EatingDisorder
+FINDING	n	ebola	EbolaHemorrhagicFever
+FINDING	n	ebola fever	EbolaHemorrhagicFever
+FINDING	n	ebola hemorrhagic fever	EbolaHemorrhagicFever
+FINDING	n	eccyesis	EctopicPregnancy
+FINDING	n	echinococcosis	Echinococcosis
+FINDING	n	echo sounding	Echolocation
+FINDING	n	echolocation	Echolocation
+FINDING	n	eclampsia	Eclampsia
+FINDING	n	ectopic gestation	EctopicPregnancy
+FINDING	n	ectopic pregnancy	EctopicPregnancy
+FINDING	n	eczema	Eczema
+FINDING	n	ed	ErectileDysfunction
+FINDING	n	edema	Edema
+FINDING	n	efflorescence	Rash
+FINDING	n	efflorescence	SkinEruption
+FINDING	n	efflorescence	SkinRash
+FINDING	n	elation	Elation
+FINDING	n	electric shock	Electrocution
+FINDING	n	electrocution	Electrocution
+FINDING	n	elephantiasis	Filariasis
+FINDING	n	elimination	Excreting
+FINDING	n	embarrassment	Embarrassment
+FINDING	n	embolism	Embolism
+FINDING	n	embryo	Embryonic
+FINDING	n	emesis	Vomiting
+FINDING	n	emphasis	EmotionalStress
+FINDING	n	emphysema	Emphysema
+FINDING	n	empyema	Empyema
+FINDING	n	encephalitis	Encephalitis
+FINDING	n	encephalitis lethargica	AfricanTrypanosomiasis
+FINDING	n	encephalocele	Encephalocele
+FINDING	n	encephalomyelitis	Encephalomyelitis
+FINDING	n	end	Death
+FINDING	n	endemic typhus	MurineTyphus
+FINDING	n	endocarditis	Endocarditis
+FINDING	n	endometriosis	Adenomyosis
+FINDING	n	endometriosis	Endometriosis
+FINDING	n	enmity	AntagonisticInteraction
+FINDING	n	ennui	Boredom
+FINDING	n	enteric fever	EntericFever
+FINDING	n	enteric fever	TyphoidFever
+FINDING	n	enteritis	Enteritis
+FINDING	n	enterobiasis	Enterobiasis
+FINDING	n	enuresis	UrinaryIncontinence
+FINDING	n	epidemic cholera	Cholera
+FINDING	n	epidemic encephalitis	AfricanTrypanosomiasis
+FINDING	n	epidemic parotitis	Mumps
+FINDING	n	epidemic roseola	Rubella
+FINDING	n	epididymitis	Orchitis
+FINDING	n	epiglottitis	Epiglottitis
+FINDING	n	epilepsy	Epilepsy
+FINDING	n	epileptic seizure	Seizure
+FINDING	n	epistaxis	Epistaxis
+FINDING	n	equine encephalitis	EasternEquineEncephalitis
+FINDING	n	equine encephalomyelitis	EasternEquineEncephalitis
+FINDING	n	erectile dysfunction	ErectileDysfunction
+FINDING	n	erotic love	Love
+FINDING	n	erysipelas	Erysipelas
+FINDING	n	erythema	Erythema
+FINDING	n	erythema multiforme	ErythemaMultiforme
+FINDING	n	erythema nodosum	ErythemaNodosum
+FINDING	n	esophagitis	Esophagitis
+FINDING	n	eternal rest	Dead
+FINDING	n	eternal sleep	Dead
+FINDING	n	euphoria	Euphoria
+FINDING	n	euphory	Euphoria
+FINDING	n	evacuation	Excreting
+FINDING	n	exanthem	SkinEruption
+FINDING	n	exanthema	SkinEruption
+FINDING	n	excitability	Irritability
+FINDING	n	excitation	Excitement
+FINDING	n	excitation	Irritation
+FINDING	n	excitement	Excitement
+FINDING	n	excreting	Excreting
+FINDING	n	excretion	Excreting
+FINDING	n	excruciation	Pain
+FINDING	n	exhilaration	Excitement
+FINDING	n	exit	Death
+FINDING	n	exophthalmic goiter	GravesDisease
+FINDING	n	expiration	Death
+FINDING	n	expiry	Death
+FINDING	n	external respiration	Breathing
+FINDING	n	extrauterine gestation	EctopicPregnancy
+FINDING	n	extrauterine pregnancy	EctopicPregnancy
+FINDING	n	eye infection	Hordeolum
+FINDING	n	facts of life	SexualReproduction
+FINDING	n	failing	Weakness
+FINDING	n	faint	Syncope
+FINDING	n	fall	AccidentalFall
+FINDING	n	fallot's syndrome	TetralogyOfFallot
+FINDING	n	fallot's tetralogy	TetralogyOfFallot
+FINDING	n	famishment	NutritionalMarasmus
+FINDING	n	fas	FetalAlcoholSyndrome
+FINDING	n	fasciculation	Fasciculation
+FINDING	n	fatigue	Fatigue
+FINDING	n	fatty liver	FattyLiver
+FINDING	n	fear	Fear
+FINDING	n	fearfulness	Fear
+FINDING	n	febricity	Fever
+FINDING	n	febrility	Fever
+FINDING	n	fecundation	Fertilization
+FINDING	n	feebleness	AgeRelatedDebility
+FINDING	n	felicity	Happiness
+FINDING	n	female	Female
+FINDING	n	female child	Girl
+FINDING	n	female offspring	Girl
+FINDING	n	femaleness	Female
+FINDING	n	feminineness	Female
+FINDING	n	fertilisation	Fertilization
+FINDING	n	fertilization	Fertilization
+FINDING	n	fertilized egg	Embryonic
+FINDING	n	fervor	Excitement
+FINDING	n	fervour	Excitement
+FINDING	n	fetal alcohol syndrome	FetalAlcoholSyndrome
+FINDING	n	fever	Fever
+FINDING	n	feverishness	Fever
+FINDING	n	fibrocystic breast disease	BenignMammaryDysplasia
+FINDING	n	fibrocystic disease of the breast	BenignMammaryDysplasia
+FINDING	n	fibrocystic disease of the pancreas	CysticFibrosis
+FINDING	n	fibrosis	Scarring
+FINDING	n	filariasis	Filariasis
+FINDING	n	fille	Girl
+FINDING	n	fist	Fist
+FINDING	n	flaccid paralysis	FlaccidParalysis
+FINDING	n	flatfoot	AcquiredLimbDeformity
+FINDING	n	flatulence	Flatulence
+FINDING	n	flatulency	Flatulence
+FINDING	n	fleshiness	Obesity
+FINDING	n	flow	Menstruation
+FINDING	n	focal seizure	FocalSeizure
+FINDING	n	folie a deux	SharedPsychoticDisorder
+FINDING	n	fortuity	AccidentalInjury
+FINDING	n	fortuity	Stroke
+FINDING	n	frailness	AgeRelatedDebility
+FINDING	n	frailty	AgeRelatedDebility
+FINDING	n	frambesia	Yaws
+FINDING	n	framboesia	Yaws
+FINDING	n	freak out	Disorientation
+FINDING	n	frenzy	Delirium
+FINDING	n	frenzy	Fury
+FINDING	n	fretfulness	Irritability
+FINDING	n	fright	Fear
+FINDING	n	frightening	Frightening
+FINDING	n	frostbite	Frostbite
+FINDING	n	fry	HumanChild
+FINDING	n	furuncle	Furuncle
+FINDING	n	fury	Delirium
+FINDING	n	fury	Fury
+FINDING	n	fury	Rage
+FINDING	n	fussiness	Irritability
+FINDING	n	gangrene	Gangrene
+FINDING	n	gangrene	Necrosis
+FINDING	n	gas	Flatulence
+FINDING	n	gastric ulcer	GastricUlcer
+FINDING	n	gastritis	Gastritis
+FINDING	n	gastroenteritis	Gastroenteritis
+FINDING	n	genital herpes	GenitalHerpes
+FINDING	n	german measles	Rubella
+FINDING	n	gibraltar fever	Brucellosis
+FINDING	n	giddiness	Dizziness
+FINDING	n	giddiness	Dizzy
+FINDING	n	giddiness	Vertigo
+FINDING	n	giddiness	VestibularDisorder
+FINDING	n	gingivitis	Gingivitis
+FINDING	n	girl	Girl
+FINDING	n	giving birth	Birth
+FINDING	n	glanders	Glanders
+FINDING	n	glandular fever	InfectiousMononucleosis
+FINDING	n	glandular plague	BubonicPlague
+FINDING	n	glaucoma	Glaucoma
+FINDING	n	glob	SubcutaneousMass
+FINDING	n	glomerulonephritis	Glomerulonephritis
+FINDING	n	gloominess	Sadness
+FINDING	n	glossitis	Glossitis
+FINDING	n	glycogenesis	Glycogenesis
+FINDING	n	glycolysis	Glycolysis
+FINDING	n	glycosuria	Glycosuria
+FINDING	n	going	Death
+FINDING	n	gonorrhea	Gonorrhea
+FINDING	n	gonorrhoea	Gonorrhea
+FINDING	n	gout	Gout
+FINDING	n	gouty arthritis	Gout
+FINDING	n	gram molecule	MelanocyticNevus
+FINDING	n	granuloma inguinale	GranulomaInguinale
+FINDING	n	granuloma venereum	GranulomaInguinale
+FINDING	n	gratification	Satisfaction
+FINDING	n	graves' disease	GravesDisease
+FINDING	n	green monkey disease	MarburgDisease
+FINDING	n	green-eyed monster	Jealousy
+FINDING	n	greenhorn	MammalCub
+FINDING	n	grief	Grief
+FINDING	n	grogginess	Stupor
+FINDING	n	growing	Growth
+FINDING	n	grownup	HumanAdult
+FINDING	n	growth	Growth
+FINDING	n	growth-onset diabetes	DiabetesType1
+FINDING	n	gruffness	Dysphonia
+FINDING	n	guillain-barre syndrome	InflammatoryPolyneuropathy
+FINDING	n	guilt	Guilt
+FINDING	n	guilt feelings	Guilt
+FINDING	n	guilt trip	Guilt
+FINDING	n	guiltiness	Guilt
+FINDING	n	guilty conscience	Guilt
+FINDING	n	guinea worm	Dracunculiasis
+FINDING	n	guinea worm disease	Dracunculiasis
+FINDING	n	gustatory perception	Tasting
+FINDING	n	gustatory sensation	Tasting
+FINDING	n	haemangioma	Hemangioma
+FINDING	n	haematolysis	Hemolysis
+FINDING	n	haematuria	Hematuria
+FINDING	n	haemolysis	Hemolysis
+FINDING	n	haemophilia a	HemophiliaA
+FINDING	n	haemophilia b	HemophiliaB
+FINDING	n	haemoptysis	Hemoptysis
+FINDING	n	haemorrhage	Bleeding
+FINDING	n	haemorrhage	Hemorrhage
+FINDING	n	haemorrhoid	Hemorrhoids
+FINDING	n	halitosis	Halitosis
+FINDING	n	hallucination	Hallucination
+FINDING	n	handstand	Handstand
+FINDING	n	hansen's disease	Leprosy
+FINDING	n	happiness	Happiness
+FINDING	n	hardening of the arteries	Atherosclerosis
+FINDING	n	harelip	CleftLip
+FINDING	n	harm	Injuring
+FINDING	n	hate	Hate
+FINDING	n	hatred	Hate
+FINDING	n	hay fever	AllergicRhinitis
+FINDING	n	head ache	Headache
+FINDING	n	headache	Headache
+FINDING	n	headache	Worry
+FINDING	n	hearing	Hearing
+FINDING	n	hearing loss	Deaf
+FINDING	n	heart attack	HeartAttack
+FINDING	n	heart attack	MyocardialInfarction
+FINDING	n	heart block	HeartBlock
+FINDING	n	heart disease	HeartDisease
+FINDING	n	heart failure	HeartFailure
+FINDING	n	heart murmur	HeartMurmur
+FINDING	n	heartache	Grief
+FINDING	n	heartbreak	Grief
+FINDING	n	heartburn	Heartburn
+FINDING	n	heartsease	Serenity
+FINDING	n	heat hyperpyrexia	Heatstroke
+FINDING	n	heatstroke	Heatstroke
+FINDING	n	hemangioma	Hemangioma
+FINDING	n	hematolysis	Hemolysis
+FINDING	n	hematuria	Hematuria
+FINDING	n	hemicrania	Migraine
+FINDING	n	hemiplegia	Hemiplegia
+FINDING	n	hemolysis	Hemolysis
+FINDING	n	hemophilia a	HemophiliaA
+FINDING	n	hemophilia b	HemophiliaB
+FINDING	n	hemoptysis	Hemoptysis
+FINDING	n	hemorrhage	Bleeding
+FINDING	n	hemorrhage	Hemorrhage
+FINDING	n	hemorrhoid	Hemorrhoids
+FINDING	n	hepatitis a	HepatitisA
+FINDING	n	hepatitis b	HepatitisB
+FINDING	n	hepatitis c	HepatitisC
+FINDING	n	hepatomegaly	Hepatomegaly
+FINDING	n	herbivore	Herbivore
+FINDING	n	herniated disc	LumbarDiscDisorder
+FINDING	n	herpes genitalis	GenitalHerpes
+FINDING	n	herpes zoster	HerpesZoster
+FINDING	n	hiatal hernia	DiaphragmaticHernia
+FINDING	n	hiatus hernia	DiaphragmaticHernia
+FINDING	n	hiccough	Hiccup
+FINDING	n	hiccup	Hiccup
+FINDING	n	hidrosis	Perspiring
+FINDING	n	hidrosis	Sweating
+FINDING	n	high blood pressure	HighBloodPressure
+FINDING	n	high spirits	Elation
+FINDING	n	histiocytic leukaemia	MonocyticLeukemia
+FINDING	n	histiocytic leukemia	MonocyticLeukemia
+FINDING	n	hiv	HivAids
+FINDING	n	hives	Hives
+FINDING	n	hoarseness	Dysphonia
+FINDING	n	hollow-back	Lordosis
+FINDING	n	hookworm	HookwormDisease
+FINDING	n	hookworm disease	HookwormDisease
+FINDING	n	hope	Hope
+FINDING	n	hordeolum	Hordeolum
+FINDING	n	horror	Horror
+FINDING	n	hostility	AntagonisticInteraction
+FINDING	n	humor	Anger
+FINDING	n	humour	Anger
+FINDING	n	humpback	Kyphosis
+FINDING	n	hunchback	Kyphosis
+FINDING	n	huntington's chorea	HuntingtonsDisease
+FINDING	n	huntington's disease	HuntingtonsDisease
+FINDING	n	hurt	Injuring
+FINDING	n	hurting	Pain
+FINDING	n	huskiness	Dysphonia
+FINDING	n	hyaline membrane disease	NeonatalRespiratoryDistressSyndrome
+FINDING	n	hydatid disease	Echinococcosis
+FINDING	n	hydatid mole	HydatidiformMole
+FINDING	n	hydatidiform mole	HydatidiformMole
+FINDING	n	hydatidosis	Echinococcosis
+FINDING	n	hydrocele	Hydrocele
+FINDING	n	hydrocephalus	Hydrocephalus
+FINDING	n	hydrocephaly	Hydrocephalus
+FINDING	n	hydronephrosis	ObstructiveUropathy
+FINDING	n	hydrophobia	Rabies
+FINDING	n	hydrops	Edema
+FINDING	n	hyperadrenocorticism	CushingSyndrome
+FINDING	n	hyperaldosteronism	Hyperaldosteronism
+FINDING	n	hypercholesteremia	Hypercholesterolemia
+FINDING	n	hypercholesterolemia	Hypercholesterolemia
+FINDING	n	hyperdactyly	Polydactyly
+FINDING	n	hyperemesis gravidarum	HyperemesisGravidarum
+FINDING	n	hyperglycaemia	Hyperglycemia
+FINDING	n	hyperglycemia	Hyperglycemia
+FINDING	n	hyperhidrosis	Hyperhidrosis
+FINDING	n	hyperidrosis	Hyperhidrosis
+FINDING	n	hyperkalemia	Hyperkalemia
+FINDING	n	hyperkinetic syndrome	ADHD
+FINDING	n	hyperlipaemia	Hyperlipidemia
+FINDING	n	hyperlipemia	Hyperlipidemia
+FINDING	n	hyperlipidaemia	Hyperlipidemia
+FINDING	n	hyperlipidemia	Hyperlipidemia
+FINDING	n	hyperlipoidaemia	Hyperlipidemia
+FINDING	n	hyperlipoidemia	Hyperlipidemia
+FINDING	n	hypermenorrhea	Menorrhagia
+FINDING	n	hyperparathyroidism	Hyperparathyroidism
+FINDING	n	hypertension	HighBloodPressure
+FINDING	n	hyperthermia	Hyperthermia
+FINDING	n	hyperthermy	Hyperthermia
+FINDING	n	hyperthyroidism	Hyperthyroidism
+FINDING	n	hyperventilation	Hyperventilation
+FINDING	n	hypoadrenalism	AddisonsDisease
+FINDING	n	hypoadrenalism	AdrenocorticalInsufficiency
+FINDING	n	hypoadrenocorticism	AddisonsDisease
+FINDING	n	hypoadrenocorticism	AdrenocorticalInsufficiency
+FINDING	n	hypoglycaemia	Hypoglycemia
+FINDING	n	hypoglycemia	Hypoglycemia
+FINDING	n	hypoparathyroidism	Hypoparathyroidism
+FINDING	n	hypospadias	Hypospadias
+FINDING	n	hypotension	Hypotension
+FINDING	n	hypotension	LowBloodPressure
+FINDING	n	hypothermia	Hypothermia
+FINDING	n	hypothyroidism	Hypothyroidism
+FINDING	n	hypovolemic shock	HypovolemicShock
+FINDING	n	hysteria	Delirium
+FINDING	n	hysteria	Fury
+FINDING	n	icterus	Jaundice
+FINDING	n	icterus neonatorum	NeonatalJaundice
+FINDING	n	ictus	Seizure
+FINDING	n	iddm	DiabetesType1
+FINDING	n	ileus	IntestinalObstruction
+FINDING	n	imbibing	Drinking
+FINDING	n	imbibition	Drinking
+FINDING	n	immersion	Drowning
+FINDING	n	imperforate anus	ImperforateAnus
+FINDING	n	impetigo	Impetigo
+FINDING	n	impregnation	Fertilization
+FINDING	n	impression	Imagining
+FINDING	n	inanimateness	Dead
+FINDING	n	inborn error of metabolism	InbornMetabolicError
+FINDING	n	inclusion body encephalitis	SubacuteSclerosingPanencephalitis
+FINDING	n	indian cholera	Cholera
+FINDING	n	indian corn	Callus
+FINDING	n	indigestion	FunctionalDyspepsia
+FINDING	n	individual	Mortal
+FINDING	n	induration of the arteries	Atherosclerosis
+FINDING	n	inebriate	Drunk
+FINDING	n	inebriation	AlcoholUseDisorder
+FINDING	n	infant	HumanBaby
+FINDING	n	infantile paralysis	Poliomyelitis
+FINDING	n	infarct	Infarction
+FINDING	n	infarction	Infarction
+FINDING	n	infection	Infecting
+FINDING	n	infectious hepatitis	HepatitisA
+FINDING	n	infectious mononucleosis	InfectiousMononucleosis
+FINDING	n	infectious polyneuritis	InflammatoryPolyneuropathy
+FINDING	n	infirmity	AgeRelatedDebility
+FINDING	n	inflammation	Excitement
+FINDING	n	inflammation	Inflammation
+FINDING	n	inflammatory bowel disease	Colitis
+FINDING	n	inflammatory bowel disease	InflammatoryBowelDisease
+FINDING	n	infliction	Injuring
+FINDING	n	infolding	Intussusception
+FINDING	n	ingestion	Ingesting
+FINDING	n	inguinal hernia	InguinalHernia
+FINDING	n	injury	AccidentalInjury
+FINDING	n	injury	Injuring
+FINDING	n	innervation	Irritation
+FINDING	n	insentience	Dead
+FINDING	n	insomnia	Insomnia
+FINDING	n	insulin-dependent diabetes mellitus	DiabetesType1
+FINDING	n	intake	Ingesting
+FINDING	n	intercalation	Embolism
+FINDING	n	interest	Interested
+FINDING	n	intermittent cramp	Tetany
+FINDING	n	intermittent tetanus	Tetany
+FINDING	n	internal representation	Imagining
+FINDING	n	internal respiration	AerobicRespiration
+FINDING	n	intestinal flu	Gastroenteritis
+FINDING	n	intestinal obstruction	IntestinalObstruction
+FINDING	n	intoxication	Poisoning
+FINDING	n	introversion	Intussusception
+FINDING	n	intussusception	Intussusception
+FINDING	n	invagination	Intussusception
+FINDING	n	involvement	Interested
+FINDING	n	ire	Anger
+FINDING	n	iridocyclitis	Iridocyclitis
+FINDING	n	iron deficiency anaemia	IronDeficiencyAnemia
+FINDING	n	iron deficiency anemia	IronDeficiencyAnemia
+FINDING	n	irregularity	Constipation
+FINDING	n	irresistible impulse	Compulsion
+FINDING	n	irritability	Irritability
+FINDING	n	irritable bowel syndrome	IrritableBowelSyndrome
+FINDING	n	irritation	Annoyance
+FINDING	n	irritation	Irritation
+FINDING	n	ischaemia	Ischemia
+FINDING	n	ischaemic stroke	CerebralInfarction
+FINDING	n	ischemia	Ischemia
+FINDING	n	ischemic stroke	CerebralInfarction
+FINDING	n	itch	Itching
+FINDING	n	itch	Pruritus
+FINDING	n	itch	Scabies
+FINDING	n	itchiness	Itching
+FINDING	n	itchiness	Pruritus
+FINDING	n	itching	Itching
+FINDING	n	itching	Pruritus
+FINDING	n	jakob-creutzfeldt disease	CreutzfeldtJakobDisease
+FINDING	n	jaundice	Jaundice
+FINDING	n	jaundice of the newborn	NeonatalJaundice
+FINDING	n	jealousy	Jealousy
+FINDING	n	joy	Joy
+FINDING	n	joyfulness	Joy
+FINDING	n	joyousness	Joy
+FINDING	n	junction	PhaseIIDrugMetabolism
+FINDING	n	juvenile diabetes	DiabetesType1
+FINDING	n	juvenile-onset diabetes	DiabetesType1
+FINDING	n	kala azar	Leishmaniasis
+FINDING	n	kala-azar	Leishmaniasis
+FINDING	n	keloid	Keloid
+FINDING	n	keratitis	Keratitis
+FINDING	n	keratoderma	Keratoderma
+FINDING	n	keratodermia	Keratoderma
+FINDING	n	keratosis nigricans	AcanthosisNigricans
+FINDING	n	kernicterus	Kernicterus
+FINDING	n	ketoacidosis	Ketoacidosis
+FINDING	n	ketoacidosis-prone diabetes	DiabetesType1
+FINDING	n	ketoacidosis-resistant diabetes	DiabetesType2
+FINDING	n	ketoacidosis-resistant diabetes mellitus	DiabetesType2
+FINDING	n	ketosis-prone diabetes	DiabetesType1
+FINDING	n	ketosis-resistant diabetes	DiabetesType2
+FINDING	n	ketosis-resistant diabetes mellitus	DiabetesType2
+FINDING	n	kid	HumanChild
+FINDING	n	kidney stone	KidneyStone
+FINDING	n	kissing disease	InfectiousMononucleosis
+FINDING	n	kitten	Kitten
+FINDING	n	kitty	Kitten
+FINDING	n	klinefelter syndrome	KlinefelterSyndrome
+FINDING	n	klinefelter's syndrome	KlinefelterSyndrome
+FINDING	n	knee bend	Squatting
+FINDING	n	kneel	Kneeling
+FINDING	n	kneeling	Kneeling
+FINDING	n	krebs citric acid cycle	CitricAcidCycle
+FINDING	n	krebs cycle	CitricAcidCycle
+FINDING	n	kwashiorkor	Kwashiorkor
+FINDING	n	kyphosis	Kyphosis
+FINDING	n	lactase deficiency	LactoseIntolerance
+FINDING	n	lactose intolerance	LactoseIntolerance
+FINDING	n	lamb	Lamb
+FINDING	n	landry's paralysis	InflammatoryPolyneuropathy
+FINDING	n	larva	Larval
+FINDING	n	laryngitis	Laryngitis
+FINDING	n	lassa fever	LassaFever
+FINDING	n	last	Death
+FINDING	n	laxation	Defecation
+FINDING	n	legionnaires' disease	Legionellosis
+FINDING	n	leishmaniasis	Leishmaniasis
+FINDING	n	leishmaniosis	Leishmaniasis
+FINDING	n	leprosy	Leprosy
+FINDING	n	leptospirosis	Leptospirosis
+FINDING	n	letdown	Disappointment
+FINDING	n	lethargic encephalitis	AfricanTrypanosomiasis
+FINDING	n	leucopenia	Leukopenia
+FINDING	n	leukopenia	Leukopenia
+FINDING	n	lgv	LymphogranulomaVenereum
+FINDING	n	lichen planus	LichenPlanus
+FINDING	n	lichen ruber planus	LichenPlanus
+FINDING	n	life	Living
+FINDING	n	lifelessness	Dead
+FINDING	n	lightheadedness	Dizziness
+FINDING	n	lightheadedness	Dizzy
+FINDING	n	lightheadedness	Vertigo
+FINDING	n	lightheadedness	VestibularDisorder
+FINDING	n	lightness	Elation
+FINDING	n	lipaemia	Hyperlipidemia
+FINDING	n	lipemia	Hyperlipidemia
+FINDING	n	lipidaemia	Hyperlipidemia
+FINDING	n	lipidemia	Hyperlipidemia
+FINDING	n	lipoidaemia	Hyperlipidemia
+FINDING	n	lipoidemia	Hyperlipidemia
+FINDING	n	lipoma	Lipoma
+FINDING	n	listeria meningitis	Listeriosis
+FINDING	n	listeriosis	Listeriosis
+FINDING	n	little girl	Girl
+FINDING	n	liver cancer	LiverCancer
+FINDING	n	lividity	Pallor
+FINDING	n	lividness	Pallor
+FINDING	n	living	Living
+FINDING	n	lockjaw	Tetanus
+FINDING	n	looseness	Diarrhea
+FINDING	n	looseness of the bowels	Diarrhea
+FINDING	n	lordosis	Lordosis
+FINDING	n	loss	Death
+FINDING	n	lousiness	Pediculosis
+FINDING	n	love	Love
+FINDING	n	lues	Syphilis
+FINDING	n	lues venerea	Syphilis
+FINDING	n	lugubriousness	Sadness
+FINDING	n	lump	Edema
+FINDING	n	lump	SubcutaneousMass
+FINDING	n	lupus	Lupus
+FINDING	n	luridness	Pallor
+FINDING	n	lyme arthritis	LymeDisease
+FINDING	n	lyme disease	LymeDisease
+FINDING	n	lymphadenitis	Lymphadenitis
+FINDING	n	lymphadenopathy	Lymphadenopathy
+FINDING	n	lymphangioma	Hemangioma
+FINDING	n	lymphangitis	Lymphangitis
+FINDING	n	lymphedema	Lymphedema
+FINDING	n	lymphogranuloma venereum	LymphogranulomaVenereum
+FINDING	n	lymphoma	Lymphoma
+FINDING	n	lymphopathia venereum	LymphogranulomaVenereum
+FINDING	n	lyssa	Rabies
+FINDING	n	madness	Fury
+FINDING	n	madness	Rabies
+FINDING	n	madness	Rage
+FINDING	n	maidism	Pellagra
+FINDING	n	maize	Callus
+FINDING	n	mal de la rosa	Pellagra
+FINDING	n	mal rosso	Pellagra
+FINDING	n	malabsorption	IntestinalMalabsorption
+FINDING	n	malaise	Malaise
+FINDING	n	malaria	Malaria
+FINDING	n	male	Male
+FINDING	n	male child	Boy
+FINDING	n	male erecticle dysfunction	ErectileDysfunction
+FINDING	n	male pattern baldness	AndrogeneticAlopecia
+FINDING	n	male-patterned baldness	AndrogeneticAlopecia
+FINDING	n	maleness	Male
+FINDING	n	malignant anaemia	PerniciousAnemia
+FINDING	n	malignant anemia	PerniciousAnemia
+FINDING	n	malignant melanoma	Melanoma
+FINDING	n	malignant neoplastic disease	Cancer
+FINDING	n	malnutrition	Malnutrition
+FINDING	n	malta fever	Brucellosis
+FINDING	n	mania	ManicEpisode
+FINDING	n	manic depression	BipolarDisorder
+FINDING	n	manic depressive illness	BipolarDisorder
+FINDING	n	manic disorder	ManicEpisode
+FINDING	n	manic-depressive psychosis	BipolarDisorder
+FINDING	n	marburg disease	MarburgDisease
+FINDING	n	marburg hemorrhagic fever	MarburgDisease
+FINDING	n	marie-strumpell disease	AnkylosingSpondylitis
+FINDING	n	masculinity	Male
+FINDING	n	mastitis	Mastitis
+FINDING	n	mastoiditis	Mastoiditis
+FINDING	n	mating	Mating
+FINDING	n	maturation	Growth
+FINDING	n	mature-onset diabetes	DiabetesType2
+FINDING	n	matureness	FullyFormed
+FINDING	n	maturity	FullyFormed
+FINDING	n	maturity-onset diabetes	DiabetesType2
+FINDING	n	maturity-onset diabetes mellitus	DiabetesType2
+FINDING	n	mayidism	Pellagra
+FINDING	n	mbd	ADHD
+FINDING	n	measles	Measles
+FINDING	n	mediterranean anaemia	Thalassemia
+FINDING	n	mediterranean anemia	Thalassemia
+FINDING	n	mediterranean fever	Brucellosis
+FINDING	n	megalohepatia	Hepatomegaly
+FINDING	n	megrim	Migraine
+FINDING	n	meiosis	Miosis
+FINDING	n	meiosis	PupilsConstriction
+FINDING	n	melaena	Melena
+FINDING	n	melanoma	Melanoma
+FINDING	n	melena	Melena
+FINDING	n	memory	Remembering
+FINDING	n	memory loss	Amnesia
+FINDING	n	meningioma	MeningealBenignTumor
+FINDING	n	meningitis	Meningitis
+FINDING	n	menopause	Menopausal
+FINDING	n	menorrhagia	Menorrhagia
+FINDING	n	menses	Menstruation
+FINDING	n	menstruation	Menstruation
+FINDING	n	menstruum	Menstruation
+FINDING	n	mental confusion	Confusion
+FINDING	n	mental picture	Imagining
+FINDING	n	mental process	PsychologicalProcess
+FINDING	n	mental representation	Imagining
+FINDING	n	mesothelioma	Mesothelioma
+FINDING	n	metabolic disorder	InbornMetabolicError
+FINDING	n	metacyesis	EctopicPregnancy
+FINDING	n	mi	HeartAttack
+FINDING	n	mi	MyocardialInfarction
+FINDING	n	microcephalus	Microcephaly
+FINDING	n	microcephaly	Microcephaly
+FINDING	n	micturition	Urination
+FINDING	n	middle-ear deafness	ConductiveHearingLoss
+FINDING	n	migraine	Migraine
+FINDING	n	miliary tuberculosis	MiliaryTuberculosis
+FINDING	n	milk intolerance	LactoseIntolerance
+FINDING	n	mind	Perception
+FINDING	n	mind	Remembering
+FINDING	n	minimal brain damage	ADHD
+FINDING	n	minimal brain dysfunction	ADHD
+FINDING	n	minor	HumanChild
+FINDING	n	miosis	Miosis
+FINDING	n	miosis	PupilsConstriction
+FINDING	n	miscarriage	SpontaneousAbortion
+FINDING	n	miscarriage	Stillbirth
+FINDING	n	miss	Girl
+FINDING	n	missy	Girl
+FINDING	n	mitral stenosis	RheumaticMitralValveDisease
+FINDING	n	mitral valve stenosis	RheumaticMitralValveDisease
+FINDING	n	mixer	Social
+FINDING	n	mol	MelanocyticNevus
+FINDING	n	molar pregnancy	HydatidiformMole
+FINDING	n	mole	MelanocyticNevus
+FINDING	n	mongolianism	DownSyndrome
+FINDING	n	mongolism	DownSyndrome
+FINDING	n	monilia disease	Candidiasis
+FINDING	n	moniliasis	Candidiasis
+FINDING	n	mono	InfectiousMononucleosis
+FINDING	n	monoblastic leukaemia	MonocyticLeukemia
+FINDING	n	monoblastic leukemia	MonocyticLeukemia
+FINDING	n	monocytic leukaemia	MonocyticLeukemia
+FINDING	n	monocytic leukemia	MonocyticLeukemia
+FINDING	n	mononeuropathy	Mononeuropathy
+FINDING	n	mononucleosis	InfectiousMononucleosis
+FINDING	n	mood	Anger
+FINDING	n	morbilli	Measles
+FINDING	n	morphea	Scleroderma
+FINDING	n	mortal	Mortal
+FINDING	n	mortification	Necrosis
+FINDING	n	motor ataxia	Ataxia
+FINDING	n	mountain fever	RockyMountainSpottedFever
+FINDING	n	ms	MultipleSclerosis
+FINDING	n	ms.	MultipleSclerosis
+FINDING	n	mucous colitis	IrritableBowelSyndrome
+FINDING	n	mucoviscidosis	CysticFibrosis
+FINDING	n	muddiness	Confusion
+FINDING	n	multiple myeloma	MultipleMyeloma
+FINDING	n	multiple sclerosis	MultipleSclerosis
+FINDING	n	mumps	Mumps
+FINDING	n	murine typhus	MurineTyphus
+FINDING	n	murmur	HeartMurmur
+FINDING	n	muscle contraction	MuscularContraction
+FINDING	n	muscle spasm	MuscleSpasm
+FINDING	n	muscular contraction	MuscularContraction
+FINDING	n	muscular dystrophy	PrimaryMuscleDisorder
+FINDING	n	myalgia	Myalgia
+FINDING	n	myasthenia	MyastheniaGravis
+FINDING	n	myasthenia gravis	MyastheniaGravis
+FINDING	n	mydriasis	Mydriasis
+FINDING	n	myelitis	Myelitis
+FINDING	n	myeloid leukemia	MyeloidLeukemia
+FINDING	n	myiasis	Myiasis
+FINDING	n	myocardial infarct	HeartAttack
+FINDING	n	myocardial infarct	MyocardialInfarction
+FINDING	n	myocardial infarction	HeartAttack
+FINDING	n	myocardial infarction	MyocardialInfarction
+FINDING	n	myocardial inflammation	Myocarditis
+FINDING	n	myocardiopathy	Cardiomyopathy
+FINDING	n	myocarditis	Myocarditis
+FINDING	n	myodynia	Myalgia
+FINDING	n	myopathy	Myopathy
+FINDING	n	myositis	Myositis
+FINDING	n	nanocephaly	Microcephaly
+FINDING	n	narcolepsy	Narcolepsy
+FINDING	n	nascence	Birth
+FINDING	n	nascency	Birth
+FINDING	n	nativity	Birth
+FINDING	n	nausea	Nausea
+FINDING	n	necrosis	Necrosis
+FINDING	n	neonate	Newborn
+FINDING	n	nephrolith	KidneyStone
+FINDING	n	nephrolithiasis	KidneyStone
+FINDING	n	nephrosis	NephroticSyndrome
+FINDING	n	nephrotic syndrome	NephroticSyndrome
+FINDING	n	nerve deafness	SensorineuralHearingLoss
+FINDING	n	nestling	HumanChild
+FINDING	n	nettle rash	Hives
+FINDING	n	neurofibromatosis	Neurofibromatosis
+FINDING	n	neuropathy	Neuropathy
+FINDING	n	neutropenia	Neutropenia
+FINDING	n	newborn	Newborn
+FINDING	n	newborn baby	Newborn
+FINDING	n	newborn infant	Newborn
+FINDING	n	niddm	DiabetesType2
+FINDING	n	nipper	HumanChild
+FINDING	n	nocturia	Nocturia
+FINDING	n	non-insulin-dependent diabetes	DiabetesType2
+FINDING	n	non-insulin-dependent diabetes mellitus	DiabetesType2
+FINDING	n	nosebleed	Epistaxis
+FINDING	n	notice	Perception
+FINDING	n	numbness	Numbness
+FINDING	n	nycturia	Nocturia
+FINDING	n	nystagmus	Nystagmus
+FINDING	n	obesity	Obesity
+FINDING	n	observance	Perception
+FINDING	n	observation	Perception
+FINDING	n	obsession	Obsession
+FINDING	n	obstetrical delivery	Birth
+FINDING	n	obstructive shock	ObstructiveShock
+FINDING	n	odor	Smelling
+FINDING	n	odour	Smelling
+FINDING	n	oedema	Edema
+FINDING	n	oesophagitis	Esophagitis
+FINDING	n	olfactory perception	Smelling
+FINDING	n	olfactory sensation	Smelling
+FINDING	n	oliguria	Oliguria
+FINDING	n	omnivore	Omnivore
+FINDING	n	omphalocele	Gastroschisis
+FINDING	n	omphalocele	UmbilicalHernia
+FINDING	n	onchocerciasis	Onchocerciasis
+FINDING	n	ontogenesis	Growth
+FINDING	n	ontogeny	Growth
+FINDING	n	onycholysis	Onycholysis
+FINDING	n	open fracture	OpenFracture
+FINDING	n	operation	PsychologicalProcess
+FINDING	n	orchitis	Orchitis
+FINDING	n	order carnivora	Carnivore
+FINDING	n	organic phenomenon	BiologicalProcess
+FINDING	n	organic process	BiologicalProcess
+FINDING	n	organification	Organification
+FINDING	n	ornithosis	Psittacosis
+FINDING	n	ossification	Ossification
+FINDING	n	osteitis deformans	OsteitisDeformans
+FINDING	n	osteoarthritis	Osteoarthritis
+FINDING	n	osteogenesis imperfecta	OsteogenesisImperfecta
+FINDING	n	osteomalacia	Osteomalacia
+FINDING	n	osteomyelitis	Osteomyelitis
+FINDING	n	osteoporosis	Osteoporosis
+FINDING	n	osteosclerosis congenita	Achondroplasia
+FINDING	n	otalgia	Otalgia
+FINDING	n	otitis externa	OtitisExterna
+FINDING	n	otitis media	OtitisMedia
+FINDING	n	otosclerosis	Otosclerosis
+FINDING	n	ovarian cyst	OvarianCyst
+FINDING	n	overexertion	Overexertion
+FINDING	n	overweight	Overweight
+FINDING	n	oxidative phosphorylation	OxidativePhosphorylation
+FINDING	n	paget's disease	OsteitisDeformans
+FINDING	n	pain	Pain
+FINDING	n	pain sensation	Pain
+FINDING	n	painful sensation	Pain
+FINDING	n	pairing	Mating
+FINDING	n	paleness	Pallor
+FINDING	n	pallidness	Pallor
+FINDING	n	pallor	Pallor
+FINDING	n	palpitation	Palpitation
+FINDING	n	palpitation	Trembling
+FINDING	n	palsy	Paralysis
+FINDING	n	pancreatic fibrosis	CysticFibrosis
+FINDING	n	pancreatitis	Pancreatitis
+FINDING	n	panic	Panic
+FINDING	n	panic	Terror
+FINDING	n	paraesthesia	Paresthesia
+FINDING	n	paralysis	Paralysis
+FINDING	n	paraphilia	Paraphilia
+FINDING	n	paraplegia	Paraplegia
+FINDING	n	paratyphoid	ParatyphoidFever
+FINDING	n	paratyphoid fever	ParatyphoidFever
+FINDING	n	paresthesia	Paresthesia
+FINDING	n	parrot disease	Psittacosis
+FINDING	n	parrot fever	Psittacosis
+FINDING	n	parturition	Birth
+FINDING	n	passing	Death
+FINDING	n	passion	ManicEpisode
+FINDING	n	passion	Rage
+FINDING	n	patent ductus arteriosus	PatentDuctusArteriosus
+FINDING	n	pathologic process	PathologicProcess
+FINDING	n	pathological process	PathologicProcess
+FINDING	n	pathology	PathologicProcess
+FINDING	n	patrolman	AcquiredLimbDeformity
+FINDING	n	peace	Serenity
+FINDING	n	peace of mind	Serenity
+FINDING	n	peacefulness	Serenity
+FINDING	n	pediculosis	Pediculosis
+FINDING	n	peeling	Desquamation
+FINDING	n	peevishness	Irritability
+FINDING	n	peliosis	Purpura
+FINDING	n	pellagra	Pellagra
+FINDING	n	pelvic inflammatory disease	PelvicInflammatoryDisease
+FINDING	n	pemphigus	Pemphigus
+FINDING	n	peptic ulcer	PepticUlcers
+FINDING	n	peptic ulceration	PepticUlcers
+FINDING	n	percept	Perception
+FINDING	n	perception	Perception
+FINDING	n	perceptual experience	Perception
+FINDING	n	periarteritis nodosa	PolyarteritisNodosa
+FINDING	n	pericarditis	Pericarditis
+FINDING	n	period	Menstruation
+FINDING	n	period of time	Menstruation
+FINDING	n	periodontal disease	Periodontitis
+FINDING	n	periodontitis	Periodontitis
+FINDING	n	peritoneal inflammation	Peritonitis
+FINDING	n	peritonitis	Peritonitis
+FINDING	n	peritonsillar abscess	PeritonsillarAbscess
+FINDING	n	pernicious anaemia	PerniciousAnemia
+FINDING	n	pernicious anemia	PerniciousAnemia
+FINDING	n	person	Mortal
+FINDING	n	perspiration	Perspiring
+FINDING	n	perspiration	Sweating
+FINDING	n	pertussis	Pertussis
+FINDING	n	pest	Plague
+FINDING	n	pestilence	Plague
+FINDING	n	pestis	Plague
+FINDING	n	pestis bubonica	BubonicPlague
+FINDING	n	petulance	Irritability
+FINDING	n	pharmacokinetics	PharmacokineticProcess
+FINDING	n	pharyngitis	Pharyngitis
+FINDING	n	phenylketonuria	Phenylketonuria
+FINDING	n	phimosis	Phimosis
+FINDING	n	phlebitis	Phlebitis
+FINDING	n	phobia	PhobicAnxietyDisorder
+FINDING	n	phobic disorder	PhobicAnxietyDisorder
+FINDING	n	phobic neurosis	PhobicAnxietyDisorder
+FINDING	n	phonation	Vocalizing
+FINDING	n	photalgia	Photophobia
+FINDING	n	photophobia	Photophobia
+FINDING	n	photosynthesis	Photosynthesis
+FINDING	n	phrenitis	Encephalitis
+FINDING	n	phthisis	PulmonaryTuberculosis
+FINDING	n	physiological jaundice of the newborn	NeonatalJaundice
+FINDING	n	physiology	PhysiologicProcess
+FINDING	n	picture	Imagining
+FINDING	n	pid	PelvicInflammatoryDisease
+FINDING	n	piles	Hemorrhoids
+FINDING	n	pinkeye	Conjunctivitis
+FINDING	n	pins and needles	Paresthesia
+FINDING	n	pit	DentalCaries
+FINDING	n	pityriasis rosea	PityriasisRosea
+FINDING	n	pku	Phenylketonuria
+FINDING	n	placenta previa	PlacentaPrevia
+FINDING	n	placidity	Serenity
+FINDING	n	placidity	Tranquility
+FINDING	n	plague	Plague
+FINDING	n	plague pneumonia	PneumonicPlague
+FINDING	n	pleasance	Pleasure
+FINDING	n	pleasure	Pleasure
+FINDING	n	pleasure	SexualPleasure
+FINDING	n	pneumonia	Pneumonia
+FINDING	n	pneumonic plague	PneumonicPlague
+FINDING	n	pneumothorax	Pneumothorax
+FINDING	n	poisoning	Poisoning
+FINDING	n	polio	Poliomyelitis
+FINDING	n	poliomyelitis	Poliomyelitis
+FINDING	n	pollinosis	AllergicRhinitis
+FINDING	n	polyarteritis nodosa	PolyarteritisNodosa
+FINDING	n	polydactyly	Polydactyly
+FINDING	n	polydipsia	Polydipsia
+FINDING	n	polyhidrosis	Hyperhidrosis
+FINDING	n	polymyositis	Dermatopolymyositis
+FINDING	n	polyuria	Polyuria
+FINDING	n	pore	ArtificialOpeningStatus
+FINDING	n	portal hypertension	PortalHypertension
+FINDING	n	posing	Sitting
+FINDING	n	potomania	AlcoholUseDisorder
+FINDING	n	pox	Syphilis
+FINDING	n	pre-eclampsia	Preeclampsia
+FINDING	n	preeclampsia	Preeclampsia
+FINDING	n	prematureness	PretermBirth
+FINDING	n	prematurity	PretermBirth
+FINDING	n	pressure sore	PressureUlcer
+FINDING	n	pride	Pride
+FINDING	n	pridefulness	Pride
+FINDING	n	process	PsychologicalProcess
+FINDING	n	procreation	SexualReproduction
+FINDING	n	proctitis	Proctitis
+FINDING	n	prostate cancer	ProstateCancer
+FINDING	n	prostatic adenocarcinoma	ProstateCancer
+FINDING	n	prostatitis	Prostatitis
+FINDING	n	proteinuria	Proteinuria
+FINDING	n	pruritus	Itching
+FINDING	n	pruritus	Pruritus
+FINDING	n	psittacosis	Psittacosis
+FINDING	n	psoriasis	Psoriasis
+FINDING	n	psychotic belief	Delusion
+FINDING	n	puberty	Puberty
+FINDING	n	pubescence	Puberty
+FINDING	n	puerperal fever	PuerperalSepsis
+FINDING	n	puffiness	Edema
+FINDING	n	puking	Vomiting
+FINDING	n	pulmonary embolism	PulmonaryEmbolism
+FINDING	n	pulmonary emphysema	Emphysema
+FINDING	n	pulmonary tuberculosis	PulmonaryTuberculosis
+FINDING	n	pulmonic plague	PneumonicPlague
+FINDING	n	puppy	Puppy
+FINDING	n	purpura	Purpura
+FINDING	n	pyelonephritis	Pyelonephritis
+FINDING	n	pyloric stenosis	PyloricStenosis
+FINDING	n	pyrexia	Fever
+FINDING	n	pyrosis	Heartburn
+FINDING	n	q fever	QFever
+FINDING	n	quadriplegia	Paraplegia
+FINDING	n	quiet	Serenity
+FINDING	n	quiet	Tranquility
+FINDING	n	quietus	Dead
+FINDING	n	quinsy	PeritonsillarAbscess
+FINDING	n	quiver	Trembling
+FINDING	n	quivering	Trembling
+FINDING	n	rabbit fever	Tularemia
+FINDING	n	rabies	Rabies
+FINDING	n	rachischisis	SpinaBifida
+FINDING	n	rachitis	Rickets
+FINDING	n	radiation	RadiationSickness
+FINDING	n	radiation sickness	RadiationSickness
+FINDING	n	radiation syndrome	RadiationSickness
+FINDING	n	rage	Fury
+FINDING	n	rage	Rage
+FINDING	n	raptus	Seizure
+FINDING	n	rash	Rash
+FINDING	n	rash	SkinEruption
+FINDING	n	rash	SkinRash
+FINDING	n	rat typhus	MurineTyphus
+FINDING	n	raw throat	Pharyngitis
+FINDING	n	recollection	Remembering
+FINDING	n	recurrent fever	RelapsingFever
+FINDING	n	redness	Inflammation
+FINDING	n	reduction division	Miosis
+FINDING	n	reduction division	PupilsConstriction
+FINDING	n	regional enteritis	CrohnsDisease
+FINDING	n	regional ileitis	CrohnsDisease
+FINDING	n	regurgitation	Vomiting
+FINDING	n	relapsing fever	RelapsingFever
+FINDING	n	release	Death
+FINDING	n	relief	Happiness
+FINDING	n	remembering	Remembering
+FINDING	n	renal calculus	KidneyStone
+FINDING	n	renal lithiasis	KidneyStone
+FINDING	n	replication	Replication
+FINDING	n	repose	Serenity
+FINDING	n	repose	Tranquility
+FINDING	n	representation	Imagining
+FINDING	n	reproduction	Replication
+FINDING	n	reproduction	SexualReproduction
+FINDING	n	repugnance	Horror
+FINDING	n	repulsion	Horror
+FINDING	n	respiration	AerobicRespiration
+FINDING	n	respiration	Breathing
+FINDING	n	respiratory distress syndrome	NeonatalRespiratoryDistressSyndrome
+FINDING	n	respiratory distress syndrome of the newborn	NeonatalRespiratoryDistressSyndrome
+FINDING	n	rest	Dead
+FINDING	n	retinal detachment	RetinalDetachment
+FINDING	n	reverence	Fear
+FINDING	n	revulsion	Horror
+FINDING	n	rheumatic fever	RheumaticFever
+FINDING	n	rheumatism	RheumatoidArthritis
+FINDING	n	rheumatoid arthritis	RheumatoidArthritis
+FINDING	n	rheumatoid spondylitis	AnkylosingSpondylitis
+FINDING	n	rickets	Rickets
+FINDING	n	rift valley fever	RiftValleyFever
+FINDING	n	ringworm	Dermatophytosis
+FINDING	n	river blindness	Onchocerciasis
+FINDING	n	rock fever	Brucellosis
+FINDING	n	rocky mountain spotted fever	RockyMountainSpottedFever
+FINDING	n	rookie	MammalCub
+FINDING	n	rosacea	Rosacea
+FINDING	n	roseola	Rash
+FINDING	n	roseola	SkinEruption
+FINDING	n	roseola	SkinRash
+FINDING	n	roundworm	Dermatophytosis
+FINDING	n	rubella	Rubella
+FINDING	n	rubeola	Measles
+FINDING	n	rubor	Inflammation
+FINDING	n	rummy	Drunk
+FINDING	n	ruptured intervertebral disc	LumbarDiscDisorder
+FINDING	n	sadness	Sadness
+FINDING	n	sadness	Unhappiness
+FINDING	n	saint ignatius' itch	Pellagra
+FINDING	n	salmonellosis	Salmonellosis
+FINDING	n	salpingitis	PelvicInflammatoryDisease
+FINDING	n	sarcoidosis	Sarcoidosis
+FINDING	n	satisfaction	Satisfaction
+FINDING	n	scabies	Scabies
+FINDING	n	scare	Panic
+FINDING	n	scarlatina	ScarletFever
+FINDING	n	scarlet fever	ScarletFever
+FINDING	n	schadenfreude	Schadenfreude
+FINDING	n	schistorrhachis	SpinaBifida
+FINDING	n	schistosomiasis	Schistosomiasis
+FINDING	n	schizophrenia	Schizophrenia
+FINDING	n	schizophrenic disorder	Schizophrenia
+FINDING	n	schizophrenic psychosis	Schizophrenia
+FINDING	n	sciatica	Sciatica
+FINDING	n	scleroderma	Scleroderma
+FINDING	n	scleroderma	SystemicSclerosis
+FINDING	n	sclerosing leukoencephalitis	SubacuteSclerosingPanencephalitis
+FINDING	n	scoliosis	Scoliosis
+FINDING	n	scorbutus	Scurvy
+FINDING	n	scorn	Contempt
+FINDING	n	scrub typhus	ScrubTyphus
+FINDING	n	scurvy	Scurvy
+FINDING	n	seborrheic dermatitis	SeborrheicDermatitis
+FINDING	n	seborrheic eczema	SeborrheicDermatitis
+FINDING	n	seborrheic keratosis	SeborrheicKeratosis
+FINDING	n	secondary hypertension	SecondaryHypertension
+FINDING	n	security	Happiness
+FINDING	n	seeing	Seeing
+FINDING	n	seizure	Seizure
+FINDING	n	semiconsciousness	Stupor
+FINDING	n	sensing	Perception
+FINDING	n	sensorineural hearing loss	SensorineuralHearingLoss
+FINDING	n	sepsis	Sepsis
+FINDING	n	septic sore throat	StrepThroat
+FINDING	n	septicaemia	Sepsis
+FINDING	n	septicemia	Sepsis
+FINDING	n	serenity	Serenity
+FINDING	n	serenity	Tranquility
+FINDING	n	serum hepatitis	HepatitisB
+FINDING	n	sexual love	Love
+FINDING	n	sexual pleasure	SexualPleasure
+FINDING	n	sexual reproduction	SexualReproduction
+FINDING	n	sexual union	Mating
+FINDING	n	shakiness	Trembling
+FINDING	n	shaking	Trembling
+FINDING	n	shame	Shame
+FINDING	n	shaver	HumanChild
+FINDING	n	shedding	Desquamation
+FINDING	n	shigellosis	Shigellosis
+FINDING	n	shingles	HerpesZoster
+FINDING	n	shitting	Defecation
+FINDING	n	shivering	Shivering
+FINDING	n	shock	Shock
+FINDING	n	shock	Stupor
+FINDING	n	shortness of breath	Dyspnea
+FINDING	n	shot	Stroke
+FINDING	n	shudder	PathologicTremor
+FINDING	n	shuteye	Asleep
+FINDING	n	sialadenitis	Sialadenitis
+FINDING	n	sick headache	Migraine
+FINDING	n	sickle-cell anaemia	SickleCellDisease
+FINDING	n	sickle-cell anemia	SickleCellDisease
+FINDING	n	sickle-cell disease	SickleCellDisease
+FINDING	n	sickness	Nausea
+FINDING	n	sight	Seeing
+FINDING	n	sightlessness	Blind
+FINDING	n	silicosis	Silicosis
+FINDING	n	singing	MakingVocalMusic
+FINDING	n	singing	Singing
+FINDING	n	singing	Vocalizing
+FINDING	n	singultus	Hiccup
+FINDING	n	sitting	Sitting
+FINDING	n	skin eruption	SkinEruption
+FINDING	n	skin perceptiveness	TactilePerception
+FINDING	n	skin rash	Rash
+FINDING	n	skin rash	SkinEruption
+FINDING	n	skin rash	SkinRash
+FINDING	n	sle	Lupus
+FINDING	n	sle	SystemicLupusErythematosus
+FINDING	n	sleep	Asleep
+FINDING	n	sleep	Dead
+FINDING	n	sleep apnea	SleepApnea
+FINDING	n	sleep disorder	SleepDisorder
+FINDING	n	sleepiness	Somnolence
+FINDING	n	sleeping	Asleep
+FINDING	n	sleeping	Sleeping
+FINDING	n	sleeping sickness	AfricanTrypanosomiasis
+FINDING	n	sleeplessness	Awake
+FINDING	n	sleepy sickness	AfricanTrypanosomiasis
+FINDING	n	slipped disc	LumbarDiscDisorder
+FINDING	n	slough	Gangrene
+FINDING	n	slumber	Asleep
+FINDING	n	small fry	HumanChild
+FINDING	n	smallpox	Smallpox
+FINDING	n	smell	Smelling
+FINDING	n	smelling	Smelling
+FINDING	n	sneeze	Sneezing
+FINDING	n	sneezing	Sneezing
+FINDING	n	sniff	Smelling
+FINDING	n	snuff	Smelling
+FINDING	n	sob	Dyspnea
+FINDING	n	sociable	Social
+FINDING	n	social	Social
+FINDING	n	solitary	Solitary
+FINDING	n	solitary confinement	Solitary
+FINDING	n	somebody	Mortal
+FINDING	n	someone	Mortal
+FINDING	n	somnolence	Somnolence
+FINDING	n	son	Boy
+FINDING	n	song	MakingVocalMusic
+FINDING	n	sore throat	Pharyngitis
+FINDING	n	soreness	Irritation
+FINDING	n	sorrow	Sadness
+FINDING	n	sorrowfulness	Sadness
+FINDING	n	sot	Drunk
+FINDING	n	soul	Mortal
+FINDING	n	spasm	MuscleSpasm
+FINDING	n	spasmodic laryngitis	Croup
+FINDING	n	spastic colon	IrritableBowelSyndrome
+FINDING	n	spastic paralysis	CerebralPalsy
+FINDING	n	spastic paralysis	SpasticParalysis
+FINDING	n	spasticity	Spasticity
+FINDING	n	sphacelus	Gangrene
+FINDING	n	sphacelus	Necrosis
+FINDING	n	spina bifida	SpinaBifida
+FINDING	n	splenic fever	Anthrax
+FINDING	n	splenomegaly	Splenomegaly
+FINDING	n	split	Splitting
+FINDING	n	spontaneous abortion	SpontaneousAbortion
+FINDING	n	spontaneous abortion	Stillbirth
+FINDING	n	sporotrichosis	Sporotrichosis
+FINDING	n	spotted fever	SpottedFever
+FINDING	n	sprain	Sprain
+FINDING	n	spring chicken	HumanYouth
+FINDING	n	squat	Squatting
+FINDING	n	squatting	Squatting
+FINDING	n	squint	Strabismus
+FINDING	n	sspe	SubacuteSclerosingPanencephalitis
+FINDING	n	stake	Interested
+FINDING	n	standing	Standing
+FINDING	n	starvation	NutritionalMarasmus
+FINDING	n	sternutation	Sneezing
+FINDING	n	stillbirth	SpontaneousAbortion
+FINDING	n	stillbirth	Stillbirth
+FINDING	n	stokes-adams syndrome	HeartBlock
+FINDING	n	stoma	ArtificialOpeningStatus
+FINDING	n	stomach flu	Gastroenteritis
+FINDING	n	stomach upset	FunctionalDyspepsia
+FINDING	n	stomate	ArtificialOpeningStatus
+FINDING	n	stomatitis	Stomatitis
+FINDING	n	stoutness	Overweight
+FINDING	n	strabismus	Strabismus
+FINDING	n	strain	MakingVocalMusic
+FINDING	n	strep throat	StrepThroat
+FINDING	n	streptococcal sore throat	StrepThroat
+FINDING	n	streptococcus tonsilitis	StrepThroat
+FINDING	n	stress	EmotionalStress
+FINDING	n	stridor	Stridor
+FINDING	n	stripling	Teenager
+FINDING	n	stroke	AccidentalInjury
+FINDING	n	stroke	Stroke
+FINDING	n	stupefaction	Stupor
+FINDING	n	stupor	Shock
+FINDING	n	stupor	Stupor
+FINDING	n	sty	Hordeolum
+FINDING	n	stye	Hordeolum
+FINDING	n	subacute inclusion body encephalitis	SubacuteSclerosingPanencephalitis
+FINDING	n	subacute sclerosing leukoencephalitis	SubacuteSclerosingPanencephalitis
+FINDING	n	subacute sclerosing panencephalitis	SubacuteSclerosingPanencephalitis
+FINDING	n	submergence	Drowning
+FINDING	n	submerging	Drowning
+FINDING	n	submersion	Drowning
+FINDING	n	sudation	Perspiring
+FINDING	n	sudation	Sweating
+FINDING	n	suffering	Pain
+FINDING	n	suffocation	Asphyxiation
+FINDING	n	sunburn	Sunburn
+FINDING	n	suntan	Sunburn
+FINDING	n	surprise	Surprise
+FINDING	n	swamp fever	Leptospirosis
+FINDING	n	sweating	Perspiring
+FINDING	n	sweating	Sweating
+FINDING	n	swelling	Edema
+FINDING	n	swoon	Syncope
+FINDING	n	syncope	Syncope
+FINDING	n	syndactylism	Syndactyly
+FINDING	n	syndactyly	Syndactyly
+FINDING	n	synergism	SynergisticInteraction
+FINDING	n	synergy	SynergisticInteraction
+FINDING	n	synovitis	Synovitis
+FINDING	n	syph	Syphilis
+FINDING	n	syphilis	Syphilis
+FINDING	n	systemic lupus erythematosus	Lupus
+FINDING	n	systemic lupus erythematosus	SystemicLupusErythematosus
+FINDING	n	t.b.	Tuberculosis
+FINDING	n	tachycardia	Tachycardia
+FINDING	n	tactility	TactilePerception
+FINDING	n	tactual sensation	TactilePerception
+FINDING	n	talipes	Clubfoot
+FINDING	n	tan	Sunburn
+FINDING	n	tanning	Tanning
+FINDING	n	taste	Tasting
+FINDING	n	taste perception	Tasting
+FINDING	n	taste sensation	Tasting
+FINDING	n	tasting	Tasting
+FINDING	n	tb	Tuberculosis
+FINDING	n	tears	Crying
+FINDING	n	tedium	Boredom
+FINDING	n	teen	Teenager
+FINDING	n	teenager	Teenager
+FINDING	n	temper	Anger
+FINDING	n	tendinitis	Tendinitis
+FINDING	n	tendonitis	Tendinitis
+FINDING	n	tendonous synovitis	Tenosynovitis
+FINDING	n	tendosynovitis	Tenosynovitis
+FINDING	n	tenonitis	Tendinitis
+FINDING	n	tenosynovitis	Tenosynovitis
+FINDING	n	terror	Panic
+FINDING	n	terror	Terror
+FINDING	n	terrorisation	Frightening
+FINDING	n	terrorization	Frightening
+FINDING	n	tertiary syphilis	LateSyphilis
+FINDING	n	tetanilla	Tetany
+FINDING	n	tetanus	Tetanus
+FINDING	n	tetany	Tetany
+FINDING	n	tetralogy of fallot	TetralogyOfFallot
+FINDING	n	thalassaemia	Thalassemia
+FINDING	n	thalassemia	Thalassemia
+FINDING	n	three-day measles	Rubella
+FINDING	n	throat infection	StrepThroat
+FINDING	n	thrombocytopenia	Thrombocytopenia
+FINDING	n	thrombopenia	Thrombocytopenia
+FINDING	n	thrombophlebitis	Phlebitis
+FINDING	n	thrush	Candidiasis
+FINDING	n	thyroiditis	Thyroiditis
+FINDING	n	thyrotoxicosis	Hyperthyroidism
+FINDING	n	tia	TransientIschemicAttack
+FINDING	n	tic	Tic
+FINDING	n	tic douloureux	TrigeminalNeuralgia
+FINDING	n	tick fever	RockyMountainSpottedFever
+FINDING	n	tiddler	HumanChild
+FINDING	n	tike	HumanChild
+FINDING	n	time period	Menstruation
+FINDING	n	tinea	Dermatophytosis
+FINDING	n	tiredness	Fatigue
+FINDING	n	tonsillitis	Tonsillitis
+FINDING	n	tooth decay	DentalCaries
+FINDING	n	torment	Worrying
+FINDING	n	touch perception	TactilePerception
+FINDING	n	toxic condition	Poisoning
+FINDING	n	toxoplasmosis	Toxoplasmosis
+FINDING	n	tracheitis	Tracheitis
+FINDING	n	trachoma	Trachoma
+FINDING	n	tranquility	Serenity
+FINDING	n	tranquility	Tranquility
+FINDING	n	tranquillity	Serenity
+FINDING	n	tranquillity	Tranquility
+FINDING	n	transient ischemic attack	TransientIschemicAttack
+FINDING	n	transmission	Infecting
+FINDING	n	transpiration	Transpiration
+FINDING	n	trauma	Injuring
+FINDING	n	trembling	Trembling
+FINDING	n	tremor	PathologicTremor
+FINDING	n	trench fever	TrenchFever
+FINDING	n	tricarboxylic acid cycle	CitricAcidCycle
+FINDING	n	trichomoniasis	Trichomoniasis
+FINDING	n	trichuriasis	Trichuriasis
+FINDING	n	trigeminal neuralgia	TrigeminalNeuralgia
+FINDING	n	trisomy 21	DownSyndrome
+FINDING	n	tsutsugamushi disease	ScrubTyphus
+FINDING	n	tuberculosis	Tuberculosis
+FINDING	n	tularaemia	Tularemia
+FINDING	n	tularemia	Tularemia
+FINDING	n	tyke	HumanChild
+FINDING	n	type i diabetes	DiabetesType1
+FINDING	n	type ii diabetes	DiabetesType2
+FINDING	n	typhoid	EntericFever
+FINDING	n	typhoid	TyphoidFever
+FINDING	n	typhoid fever	EntericFever
+FINDING	n	typhoid fever	TyphoidFever
+FINDING	n	typhus	Typhus
+FINDING	n	typhus fever	Typhus
+FINDING	n	ulcer	Ulceration
+FINDING	n	ulceration	Ulceration
+FINDING	n	ulcerative colitis	UlcerativeColitis
+FINDING	n	umbilical hernia	Gastroschisis
+FINDING	n	umbilical hernia	UmbilicalHernia
+FINDING	n	unconscious	Unconscious
+FINDING	n	unconscious mind	Unconscious
+FINDING	n	unconsciousness	Unconscious
+FINDING	n	undescended testicle	UndescendedTestis
+FINDING	n	undescended testis	UndescendedTestis
+FINDING	n	undulant fever	Brucellosis
+FINDING	n	unease	Malaise
+FINDING	n	uneasiness	Malaise
+FINDING	n	unhappiness	Sadness
+FINDING	n	unhappiness	Unhappiness
+FINDING	n	unilateral paralysis	Hemiplegia
+FINDING	n	union	Mating
+FINDING	n	upset stomach	FunctionalDyspepsia
+FINDING	n	uptake	Ingesting
+FINDING	n	urarthritis	Gout
+FINDING	n	urban typhus	MurineTyphus
+FINDING	n	urethritis	Urethritis
+FINDING	n	urinary calculus	KidneyStone
+FINDING	n	urinary incontinence	UrinaryIncontinence
+FINDING	n	urinary retention	UrinaryRetention
+FINDING	n	urination	Urination
+FINDING	n	urticaria	Hives
+FINDING	n	urtication	Hives
+FINDING	n	vaginitis	Vaginitis
+FINDING	n	valetudinarianism	AgeRelatedDebility
+FINDING	n	valley fever	Coccidioidomycosis
+FINDING	n	van bogaert encephalitis	SubacuteSclerosingPanencephalitis
+FINDING	n	varicella	Varicella
+FINDING	n	variola	Smallpox
+FINDING	n	variola major	Smallpox
+FINDING	n	vasculitis	Vasculitis
+FINDING	n	veneration	Fear
+FINDING	n	ventilation	Breathing
+FINDING	n	ventricular septal defect	VentricularSeptalDefect
+FINDING	n	vertigo	Dizziness
+FINDING	n	vertigo	Dizzy
+FINDING	n	vertigo	Vertigo
+FINDING	n	vertigo	VestibularDisorder
+FINDING	n	vexation	Annoyance
+FINDING	n	vexation	Headache
+FINDING	n	vexation	Irritation
+FINDING	n	vexation	Worry
+FINDING	n	vibration	Trembling
+FINDING	n	viral pneumonia	ViralPneumonia
+FINDING	n	virion	Virion
+FINDING	n	visceral leishmaniasis	Leishmaniasis
+FINDING	n	vision	Imagining
+FINDING	n	vision	Seeing
+FINDING	n	vision defect	VisualImpairment
+FINDING	n	visual defect	VisualImpairment
+FINDING	n	visual disorder	VisualImpairment
+FINDING	n	visual impairment	VisualImpairment
+FINDING	n	visual perception	Seeing
+FINDING	n	visual sensation	Seeing
+FINDING	n	vitiligo	Vitiligo
+FINDING	n	vocal	MakingVocalMusic
+FINDING	n	vocal music	MakingVocalMusic
+FINDING	n	vocalisation	Vocalizing
+FINDING	n	vocalism	Vocalizing
+FINDING	n	vocalization	Vocalizing
+FINDING	n	vocalizing	MakingVocalMusic
+FINDING	n	vocalizing	Singing
+FINDING	n	vocalizing	Vocalizing
+FINDING	n	voice	Vocalizing
+FINDING	n	voicelessness	Aphonia
+FINDING	n	voiding	Excreting
+FINDING	n	volvulus	Volvulus
+FINDING	n	vomit	Vomiting
+FINDING	n	vomiting	Vomiting
+FINDING	n	von recklinghausen's disease	Neurofibromatosis
+FINDING	n	vox	Vocalizing
+FINDING	n	vulvitis	Vaginitis
+FINDING	n	wakefulness	Awake
+FINDING	n	wakening	WakingUp
+FINDING	n	waking	Awake
+FINDING	n	waking up	WakingUp
+FINDING	n	wanness	Pallor
+FINDING	n	wasting	Atrophy
+FINDING	n	wasting	Cachexia
+FINDING	n	wasting away	Atrophy
+FINDING	n	wasting disease	PulmonaryTuberculosis
+FINDING	n	weakness	Weakness
+FINDING	n	weariness	Fatigue
+FINDING	n	weeping	Crying
+FINDING	n	weil's disease	Leptospirosis
+FINDING	n	white plague	PulmonaryTuberculosis
+FINDING	n	whooping cough	Pertussis
+FINDING	n	wino	Drunk
+FINDING	n	withering	Atrophy
+FINDING	n	wonder	Curiosity
+FINDING	n	worry	Headache
+FINDING	n	worry	Worry
+FINDING	n	worrying	Worrying
+FINDING	n	xerostomia	Xerostomia
+FINDING	n	xxy-syndrome	KlinefelterSyndrome
+FINDING	n	yatobyo	Tularemia
+FINDING	n	yaws	Yaws
+FINDING	n	yellow fever	YellowFever
+FINDING	n	yellow jack	YellowFever
+FINDING	n	young	HumanYouth
+FINDING	n	young carnivore	MammalCub
+FINDING	n	young lady	Girl
+FINDING	n	young person	HumanYouth
+FINDING	n	young woman	Girl
+FINDING	n	youngster	HumanChild
+FINDING	n	younker	HumanYouth
+FINDING	n	youth	HumanYouth
+FINDING	n	zea mays	Callus
+FINDING	n	zoster	HerpesZoster
+FINDING	v	abort	SpontaneousAbortion
+FINDING	v	accent	EmotionalStress
+FINDING	v	accentuate	EmotionalStress
+FINDING	v	adolesce	Teenager
+FINDING	v	affright	Panic
+FINDING	v	affright	Terror
+FINDING	v	agonise	Pain
+FINDING	v	agonize	Pain
+FINDING	v	alleviate	Happiness
+FINDING	v	amuse	Amusement
+FINDING	v	anger	Anger
+FINDING	v	antagonise	AntagonisticInteraction
+FINDING	v	antagonize	AntagonisticInteraction
+FINDING	v	asphyxiate	Asphyxiation
+FINDING	v	assuage	Happiness
+FINDING	v	atrophy	Atrophy
+FINDING	v	awaken	WakingUp
+FINDING	v	baby	HumanBaby
+FINDING	v	be born	Birth
+FINDING	v	bedevil	Worrying
+FINDING	v	birth	Birth
+FINDING	v	bleed	Bleeding
+FINDING	v	bleed	Hemorrhage
+FINDING	v	bother	Annoyance
+FINDING	v	bother	Irritation
+FINDING	v	breathe	Breathing
+FINDING	v	breed	SexualReproduction
+FINDING	v	burn	Sunburn
+FINDING	v	callus	Callus
+FINDING	v	canker	AphthousUlcer
+FINDING	v	cheer	Vocalizing
+FINDING	v	choke	Choking
+FINDING	v	chunk	SubcutaneousMass
+FINDING	v	clot	Clotting
+FINDING	v	coagulate	Clotting
+FINDING	v	colligate	PhaseIIDrugMetabolism
+FINDING	v	combust	Burning
+FINDING	v	compassionate	Compassion
+FINDING	v	conceive	Fertilization
+FINDING	v	conceptualise	Fertilization
+FINDING	v	conceptualize	Fertilization
+FINDING	v	concern	Headache
+FINDING	v	concern	Worry
+FINDING	v	concuss	Concussion
+FINDING	v	confuse	Confusion
+FINDING	v	conjugate	Mating
+FINDING	v	conjugate	PhaseIIDrugMetabolism
+FINDING	v	constipate	Constipation
+FINDING	v	consume	Ingesting
+FINDING	v	content	Contentment
+FINDING	v	contract	MuscularContraction
+FINDING	v	corn	Callus
+FINDING	v	cough	Coughing
+FINDING	v	couple	Mating
+FINDING	v	craze	Delirium
+FINDING	v	craze	Fury
+FINDING	v	cry	Crying
+FINDING	v	cub	MammalCub
+FINDING	v	curdle	Clotting
+FINDING	v	daze	Shock
+FINDING	v	daze	Stupor
+FINDING	v	deaf	Deaf
+FINDING	v	debilitate	AgeRelatedDebility
+FINDING	v	decease	Death
+FINDING	v	defecate	Defecation
+FINDING	v	dehydrate	Dehydration
+FINDING	v	dehydrate	VolumeDepletion
+FINDING	v	deliver	Birth
+FINDING	v	delude	Delusion
+FINDING	v	depart	Death
+FINDING	v	desiccate	Dehydration
+FINDING	v	desiccate	VolumeDepletion
+FINDING	v	despair	Despair
+FINDING	v	desquamate	Desquamation
+FINDING	v	develop	Growth
+FINDING	v	die	Dead
+FINDING	v	die	Death
+FINDING	v	disappoint	Disappointment
+FINDING	v	discombobulate	Confusion
+FINDING	v	disdain	Contempt
+FINDING	v	disgorge	Vomiting
+FINDING	v	disgust	Disgust
+FINDING	v	dislocate	JointDislocation
+FINDING	v	dream	Dreaming
+FINDING	v	drink	Drinking
+FINDING	v	drink	Drunk
+FINDING	v	elate	Elation
+FINDING	v	electrocute	Electrocution
+FINDING	v	eliminate	Excreting
+FINDING	v	end	Death
+FINDING	v	evacuate	Excreting
+FINDING	v	excite	Excitement
+FINDING	v	excite	Irritation
+FINDING	v	excrete	Excreting
+FINDING	v	excruciate	Pain
+FINDING	v	exhilarate	Excitement
+FINDING	v	exit	Death
+FINDING	v	expire	Death
+FINDING	v	fail	Weakness
+FINDING	v	faint	Syncope
+FINDING	v	fatigue	Fatigue
+FINDING	v	fear	Fear
+FINDING	v	fecundate	Fertilization
+FINDING	v	fertilize	Fertilization
+FINDING	v	flow	Menstruation
+FINDING	v	fright	Fear
+FINDING	v	frighten	Frightening
+FINDING	v	gangrene	Gangrene
+FINDING	v	go	Death
+FINDING	v	gratify	Satisfaction
+FINDING	v	grow	Growth
+FINDING	v	hallucinate	Hallucination
+FINDING	v	hate	Hate
+FINDING	v	hemorrhage	Bleeding
+FINDING	v	hemorrhage	Hemorrhage
+FINDING	v	hiccough	Hiccup
+FINDING	v	hiccup	Hiccup
+FINDING	v	hope	Hope
+FINDING	v	horrify	Horror
+FINDING	v	humor	Anger
+FINDING	v	humour	Anger
+FINDING	v	hurt	Injuring
+FINDING	v	hurt	Pain
+FINDING	v	hyperventilate	Hyperventilation
+FINDING	v	imbibe	Drinking
+FINDING	v	impregnate	Fertilization
+FINDING	v	individualize	Mortal
+FINDING	v	inebriate	AlcoholUseDisorder
+FINDING	v	inebriate	Drunk
+FINDING	v	infect	Infecting
+FINDING	v	inflame	Inflammation
+FINDING	v	inflict	Injuring
+FINDING	v	infuriate	Delirium
+FINDING	v	infuriate	Fury
+FINDING	v	infuriate	Rage
+FINDING	v	ingest	Ingesting
+FINDING	v	injure	AccidentalInjury
+FINDING	v	injure	Injuring
+FINDING	v	interest	Interested
+FINDING	v	intoxicate	Poisoning
+FINDING	v	introvert	Intussusception
+FINDING	v	intussuscept	Intussusception
+FINDING	v	invaginate	Intussusception
+FINDING	v	involve	Interested
+FINDING	v	irritate	Annoyance
+FINDING	v	irritate	Irritation
+FINDING	v	itch	Itching
+FINDING	v	itch	Pruritus
+FINDING	v	itch	Scabies
+FINDING	v	jaundice	Jaundice
+FINDING	v	joy	Joy
+FINDING	v	kitten	Kitten
+FINDING	v	kneel	Kneeling
+FINDING	v	lamb	Lamb
+FINDING	v	let down	Disappointment
+FINDING	v	live	Living
+FINDING	v	love	Love
+FINDING	v	mate	Mating
+FINDING	v	maturate	Growth
+FINDING	v	mature	Growth
+FINDING	v	memorise	Remembering
+FINDING	v	memorize	Remembering
+FINDING	v	menstruate	Menstruation
+FINDING	v	micturate	Urination
+FINDING	v	mind	Perception
+FINDING	v	mind	Remembering
+FINDING	v	miscarry	SpontaneousAbortion
+FINDING	v	miscarry	Stillbirth
+FINDING	v	mortify	Necrosis
+FINDING	v	nauseate	Nausea
+FINDING	v	notice	Perception
+FINDING	v	observe	Perception
+FINDING	v	odorize	Smelling
+FINDING	v	odourise	Smelling
+FINDING	v	operate	PsychologicalProcess
+FINDING	v	ossify	Ossification
+FINDING	v	overexert	Overexertion
+FINDING	v	pacify	Serenity
+FINDING	v	pain	Pain
+FINDING	v	pair	Mating
+FINDING	v	pale	Pallor
+FINDING	v	palpitate	Palpitation
+FINDING	v	palpitate	Trembling
+FINDING	v	palsy	Paralysis
+FINDING	v	panic	Panic
+FINDING	v	panic	Terror
+FINDING	v	pass	Death
+FINDING	v	peel	Desquamation
+FINDING	v	perceive	Perception
+FINDING	v	personify	Mortal
+FINDING	v	perspire	Perspiring
+FINDING	v	perspire	Sweating
+FINDING	v	phonate	Vocalizing
+FINDING	v	picture	Imagining
+FINDING	v	plague	Plague
+FINDING	v	please	Pleasure
+FINDING	v	poison	Poisoning
+FINDING	v	pose	Sitting
+FINDING	v	procreate	SexualReproduction
+FINDING	v	puke	Vomiting
+FINDING	v	quiet	Serenity
+FINDING	v	quiet	Tranquility
+FINDING	v	quiver	Trembling
+FINDING	v	rage	Fury
+FINDING	v	rage	Rage
+FINDING	v	regurgitate	Vomiting
+FINDING	v	remember	Remembering
+FINDING	v	replicate	Replication
+FINDING	v	represent	Imagining
+FINDING	v	reproduce	Replication
+FINDING	v	reproduce	SexualReproduction
+FINDING	v	respire	AerobicRespiration
+FINDING	v	respire	Breathing
+FINDING	v	revere	Fear
+FINDING	v	reverence	Fear
+FINDING	v	scare	Panic
+FINDING	v	scorn	Contempt
+FINDING	v	see	Seeing
+FINDING	v	sense	Perception
+FINDING	v	shake	Trembling
+FINDING	v	shame	Shame
+FINDING	v	shit	Defecation
+FINDING	v	shiver	Shivering
+FINDING	v	shock	Shock
+FINDING	v	shock	Stupor
+FINDING	v	shudder	PathologicTremor
+FINDING	v	sight	Seeing
+FINDING	v	sing	MakingVocalMusic
+FINDING	v	sing	Singing
+FINDING	v	sing	Vocalizing
+FINDING	v	sit	Sitting
+FINDING	v	sleep	Asleep
+FINDING	v	sleep	Sleeping
+FINDING	v	slumber	Asleep
+FINDING	v	smell	Smelling
+FINDING	v	sneeze	Sneezing
+FINDING	v	sniff	Smelling
+FINDING	v	snuff	Smelling
+FINDING	v	sorrow	Sadness
+FINDING	v	sphacelate	Gangrene
+FINDING	v	sphacelate	Necrosis
+FINDING	v	sprain	Sprain
+FINDING	v	squat	Squatting
+FINDING	v	squint	Strabismus
+FINDING	v	starve	NutritionalMarasmus
+FINDING	v	stress	EmotionalStress
+FINDING	v	stroke	Stroke
+FINDING	v	submerge	Drowning
+FINDING	v	submerse	Drowning
+FINDING	v	sudate	Perspiring
+FINDING	v	sudate	Sweating
+FINDING	v	suffer	Pain
+FINDING	v	suffocate	Asphyxiation
+FINDING	v	sunburn	Sunburn
+FINDING	v	suntan	Sunburn
+FINDING	v	surprise	Surprise
+FINDING	v	sweat	Perspiring
+FINDING	v	sweat	Sweating
+FINDING	v	swell	Edema
+FINDING	v	swoon	Syncope
+FINDING	v	tan	Sunburn
+FINDING	v	tan	Tanning
+FINDING	v	taste	Tasting
+FINDING	v	terrify	Panic
+FINDING	v	terrify	Terror
+FINDING	v	terrorise	Frightening
+FINDING	v	terrorise	Panic
+FINDING	v	terrorise	Terror
+FINDING	v	terrorize	Frightening
+FINDING	v	terrorize	Panic
+FINDING	v	terrorize	Terror
+FINDING	v	torment	Worrying
+FINDING	v	transmit	Infecting
+FINDING	v	transpire	Transpiration
+FINDING	v	traumatise	Injuring
+FINDING	v	traumatize	Injuring
+FINDING	v	tremble	Trembling
+FINDING	v	ulcerate	Ulceration
+FINDING	v	urinate	Urination
+FINDING	v	venerate	Fear
+FINDING	v	vex	Annoyance
+FINDING	v	vex	Headache
+FINDING	v	vex	Irritation
+FINDING	v	vex	Worry
+FINDING	v	vibrate	Trembling
+FINDING	v	vocalise	Vocalizing
+FINDING	v	vocalize	MakingVocalMusic
+FINDING	v	vocalize	Singing
+FINDING	v	vocalize	Vocalizing
+FINDING	v	voice	Vocalizing
+FINDING	v	void	Excreting
+FINDING	v	vomit	Vomiting
+FINDING	v	wake	Awake
+FINDING	v	waken	WakingUp
+FINDING	v	waste	Cachexia
+FINDING	v	weep	Crying
+FINDING	v	wither	Atrophy
+FINDING	v	wonder	Curiosity
+FINDING	v	worry	Headache
+FINDING	v	worry	Worry
+FINDING	v	worry	Worrying
 EXCEPTION	n	aardwolves	aardwolf
 EXCEPTION	n	abaci	abacus
 EXCEPTION	n	aboideaux	aboideau

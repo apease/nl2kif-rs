@@ -830,6 +830,21 @@ The model only rewrites English; the parser still does all the translation, so t
 
 `tools/mock_llm_server.py` answers like Ollama or an OpenAI-compatible server with canned rewrites, to try the plumbing without a model: `python3 tools/mock_llm_server.py 11434`.
 
+### Clinical findings
+
+A finding of a person or animal is an instance of `BiologicalAttribute` (`Fever`, `Syncope`), stated with `attribute`, or a class of `BiologicalProcess` that is not intentional (`Headache`, `Coughing`), of which the bearer is the `experiencer`:
+
+| English | SUO-KIF |
+|---|---|
+| She has a fever. / She is febrile. | `(attribute ?SHE Fever)` |
+| She has a headache. | `(instance ?H Headache)`, `(experiencer ?H ?SHE)` |
+| She has a stiff neck. | `(attribute ?SHE NeckStiffness)` |
+| He fainted. | `(attribute ?HE Syncope)` |
+| She lost weight. / She lost her appetite. | `(attribute ?SHE WeightLoss)` / `LossOfAppetite` |
+| She takes aspirin. | an `Ingesting` with her as `agent` and the aspirin as `patient` |
+
+An adjective or verb names a finding through WordNet's derivation and pertainym links to nouns ("febrile" to "fever"), recorded in the grammar at build time (`nl2kif Grammar -f GRAMMAR a febrile`). A negated adjective ("afebrile") names none, and negated sentences are not read as findings. See `doc/phase2-20261228.md`.
+
 ### Names SUMO and WordNet don't know
 
 A run of capitalized words that no SUMO term or WordNet entry covers is read as a proper name (`NamedEntities`), and its type is guessed from the name itself:

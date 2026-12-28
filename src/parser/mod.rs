@@ -12,6 +12,7 @@
 //! translate, chat, selftest and status commands, the simplifier and question answering.
 
 mod clauses;
+mod findings;
 mod modal;
 mod render;
 mod sentence;

@@ -85,3 +85,36 @@ fn no_relation_name_as_a_plain_argument() {
     let output = run(&["Parser", "-p", sumo_grammar(), "Mary sings describes a chair."]);
     assert!(!output.out.contains("describes)"), "{}", output);
 }
+
+#[test]
+fn having_a_finding() {
+    let best = |sentence: &str| run(&["Parser", "-p", sumo_grammar(), sentence]).out.lines().next().unwrap_or("").to_string();
+    // an attribute SUMO defines as a finding, and a class of process the bearer experiences
+    assert!(best("She has diabetes.").starts_with("(exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Diabetes)))"), "{}", best("She has diabetes."));
+    let headache = best("She has a headache.");
+    assert!(headache.contains("(instance ?H Headache)") && headache.contains("(experiencer ?H ?SHE)"), "{}", headache);
+    // a thing that is no finding is still possessed
+    assert!(best("I have a book.").contains("(possesses ?I ?B)"));
+    // "it", an Object, bears no finding
+    assert!(!best("It is red.").contains("Inflammation"));
+}
+
+#[test]
+fn findings_of_adjectives_and_verbs() {
+    let best = |sentence: &str| run(&["Parser", "-p", sumo_grammar(), sentence]).out.lines().next().unwrap_or("").to_string();
+    assert!(best("She is febrile.").contains("(attribute ?SHE Fever)"));
+    assert!(best("She felt tired.").contains("(attribute ?SHE Fatigue)"));
+    assert!(best("He fainted.").contains("(attribute ?HE Syncope)"));
+    assert!(best("She lost weight.").contains("(attribute ?SHE WeightLoss)"));
+    // "afebrile" is not febrile
+    assert!(!best("She is afebrile.").contains("(attribute ?SHE Fever)"));
+    // "died" keeps its event reading
+    assert!(best("He died.").contains("(instance ?D Death)"));
+}
+
+#[test]
+fn taking_a_drug() {
+    let output = run(&["Parser", "-p", sumo_grammar(), "She takes aspirin."]);
+    let best = output.out.lines().next().unwrap_or("");
+    assert!(best.contains("Ingesting") && best.contains("(instance ?A Aspirin)"), "{}", output);
+}

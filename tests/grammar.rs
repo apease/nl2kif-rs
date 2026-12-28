@@ -50,3 +50,19 @@ fn term_formats_outrank_word_net() {
     // a relation's termFormat is not raised: "length" names the relation, Length the attribute
     contains_all(&run(&["Grammar", "-t", sumo_grammar(), "length"]).out, &["Length\t1.0\n", "length\t1.0\n"]);
 }
+
+#[test]
+fn findings_of_words() {
+    let findings = |pos: &str, word: &str| run(&["Grammar", "-f", sumo_grammar(), pos, word]).out;
+    // a pertainym or derivation link to a noun that names a finding
+    assert_eq!("Fever\n", findings("a", "febrile"));
+    assert!(findings("a", "pale").contains("Pallor\n"));
+    assert_eq!("Syncope\n", findings("v", "faint"));
+    // a noun names what its synonyms name: "cough", with "coughing"
+    assert!(findings("n", "cough").contains("Coughing\n"));
+    // a negated adjective names nothing; nor does another sense of the noun ("acerbic", bitterness)
+    assert_eq!("", findings("a", "afebrile"));
+    assert_eq!("", findings("a", "acerbic"));
+    // an intentional process is not a finding
+    assert_eq!("", findings("v", "walk"));
+}

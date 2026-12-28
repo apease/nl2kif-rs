@@ -709,6 +709,7 @@ impl Parser {
             out.push(csem);
         }
         self.copula(index, end, &mut out);
+        self.finding_clauses(index, end, &mut out);
         self.event_clause(index, end, &template_words, &mut out);
         out.sort_by(|a, b| (-a.score).total_cmp(&(-b.score)));
         out.truncate(BEAM);

@@ -334,6 +334,23 @@ impl Taxonomy {
     }
 
     //=======================================
+    /// Whether a symbol names a finding a body can have: an instance of BiologicalAttribute
+    /// (Fever, Syncope, Confusion), stated with `attribute`, or a class of BiologicalProcess
+    /// that is not intentional (Headache, Coughing, Tachycardia; not Walking), of which the
+    /// bearer is the `experiencer`.
+    ///
+    /// * `sym` - the symbol
+    ///
+    /// Returns true if it is.
+    pub fn is_finding(&self, sym: &str) -> bool {
+        if self.is_class(sym) {
+            self.is_subclass(sym, "BiologicalProcess") && !self.is_subclass(sym, "IntentionalProcess")
+        } else {
+            self.is_instance(sym, "BiologicalAttribute")
+        }
+    }
+
+    //=======================================
     /// Whether a symbol is a relation or function: an instance of Relation, or (SUMO's
     /// convention) a known symbol whose name starts with a lower-case letter.
     ///
