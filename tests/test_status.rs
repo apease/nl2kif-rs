@@ -66,8 +66,10 @@ fn language_to_logic_tests() {
 #[test]
 fn template_round_trips() {
     // the selftest of the full grammar: 2287 template round trips passed, as with the Java
-    // NL2KIF, with SUMO of 2026-11-25; SUMO master of 2026-12-28 has more templates
+    // NL2KIF, with SUMO of 2026-11-25; SUMO master of 2026-12-28 has more templates (2858
+    // passed), and 12 more pass since SUMO's own names outrank WordNet's and no relation name
+    // stands as a plain argument
     let output = run(&["selftest", sumo_grammar()]);
     let last = output.out.lines().last().unwrap_or("");
-    assert!(last.starts_with("2858 passed, 76 share their wording with another relation, 83 read better as another template"), "{}", last);
+    assert!(last.starts_with("2870 passed, 74 share their wording with another relation, 73 read better as another template"), "{}", last);
 }

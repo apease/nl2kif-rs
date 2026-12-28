@@ -35,6 +35,7 @@ struct Options {
     count: usize,
     strict: bool,
     named: bool,
+    no_type_check: bool,
     no_vampire_qa: bool,
     ask: bool,
     kif_out_file: Option<PathBuf>,
@@ -85,6 +86,7 @@ fn parse_options(args: &[String], grammar: &mut Grammar) -> Result<Options, Stri
         count: 1,
         strict: false,
         named: false,
+        no_type_check: false,
         no_vampire_qa: false,
         ask: true,
         kif_out_file: None,
@@ -133,6 +135,7 @@ fn parse_options(args: &[String], grammar: &mut Grammar) -> Result<Options, Stri
                 }
                 grammar.add_all(&reader);
                 grammar.add_default_phrases();
+                grammar.prefer_term_formats();
             }
             "-n" => options.count = number(&value()?)? as usize,
             "--vampire" => options.vampire_path = Some(value()?),
@@ -160,6 +163,7 @@ fn parse_options(args: &[String], grammar: &mut Grammar) -> Result<Options, Stri
                 takes = false;
                 match args[index].as_str() {
                     "--strict" => options.strict = true,
+                    "--no-type-check" => options.no_type_check = true,
                     "--named-individuals" => options.named = true,
                     "--no-vampire-qa" => options.no_vampire_qa = true,
                     "--validate" => options.validate = true,
@@ -268,7 +272,8 @@ pub fn translate(args: &[String]) -> Result<i32, String> {
         .tense_mode(options.tense)
         .clock(options.clock)
         .process_types(sheet.clone())
-        .named_individuals(options.named);
+        .named_individuals(options.named)
+        .type_check(!options.no_type_check);
     if let Some(sigma) = sigma.as_mut() {
         VampireQa::configure(sigma, options.vampire_path.as_deref(), options.vampire_options.as_deref(), options.no_vampire_qa, backend.as_deref(), parser.types());
     }
@@ -387,6 +392,9 @@ fn make_transcript(options: &Options, file: &Path) -> Transcript {
     }
     if options.named {
         test_options.push("--named-individuals".to_string());
+    }
+    if options.no_type_check {
+        test_options.push("--no-type-check".to_string());
     }
     if let Some(arg) = &options.process_types_arg {
         test_options.push("--process-types".to_string());

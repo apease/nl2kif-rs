@@ -131,6 +131,7 @@ pub fn build(args: &[String]) -> Result<i32, String> {
         let _task = progress::start(&format!("loading WordNet mappings from {}", dir.display()));
         stats = Some(word_net::load(dir, &mut grammar)?);
     }
+    let preferred = grammar.prefer_term_formats();
     grammar.set_kb_files(entries, development);
     {
         let _task = progress::start(&format!("writing {}", args[1]));
@@ -139,8 +140,8 @@ pub fn build(args: &[String]) -> Result<i32, String> {
     println!("Read {} files: {} format, {} termFormat, {} instance, {} subclass, {} subAttribute, {} subrelation, {} domain/domainSubclass, {} range/rangeSubclass statements",
              files.len(), reader.templates.len(), reader.terms.len(), reader.instances.len(), reader.subclasses.len(),
              reader.sub_attributes.len(), reader.subrelations.len(), reader.domains.len(), reader.ranges.len());
-    println!("Wrote {}: {} templates, {} states, {} term phrases ({} generated from symbol names), {} typed terms",
-             args[1], grammar.templates().len(), grammar.states().len(), grammar.lexicon().len(), generated, grammar.taxonomy.size());
+    println!("Wrote {}: {} templates, {} states, {} term phrases ({} generated from symbol names, {} termFormats raised above other readings), {} typed terms",
+             args[1], grammar.templates().len(), grammar.states().len(), grammar.lexicon().len(), generated, preferred, grammar.taxonomy.size());
     if let (Some(stats), Some(dir)) = (stats, wordnet) {
         println!("WordNet ({}): {} noun sense phrases, {} new named individuals, {} verbs, {} adjectives, {} adverbs, {} first names; {} noun complement mappings and {} senses without a mapping unused; {} stopwords get no noun/adjective/adverb senses",
                  dir.display(), stats.noun_phrases, stats.individuals, stats.verbs, stats.adjectives, stats.adverbs, stats.first_names,
@@ -231,6 +232,8 @@ pub const TRANSLATE_USAGE: &str = r#"  translate GRAMMAR [-t TERMFILE]... [-n N]
                                    -t  extra termFormat file(s) to add to the lexicon
                                    -n  show up to N readings (default 1)
                                    --strict  reject words that are not known terms
+                                   --no-type-check  keep readings whose arguments break a
+                                       relation's declared domain (they are thrown out by default)
                                    --named-individuals  a first name is one constant (Kim), not ?KIM
                                    --kif-out FILE  also write the translations to a .kif file, each
                                        sentence as a comment, with notes on failures; an input
@@ -569,7 +572,7 @@ pub fn selftest_cases(grammar: &Grammar) -> Vec<SelftestCase> {
 /// * `grammar` - the grammar
 pub fn selftest(grammar: std::rc::Rc<Grammar>) {
     let mut parser = Parser::new(grammar.clone());
-    parser.allow_unknown_terms(false).max_results(50);
+    parser.allow_unknown_terms(false).type_check(false).max_results(50);
     let cases = selftest_cases(&grammar);
     let mut same_english: HashMap<&str, HashSet<&str>> = HashMap::new();
     for case in &cases {

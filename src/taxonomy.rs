@@ -334,6 +334,57 @@ impl Taxonomy {
     }
 
     //=======================================
+    /// Whether a symbol is a relation or function: an instance of Relation, or (SUMO's
+    /// convention) a known symbol whose name starts with a lower-case letter.
+    ///
+    /// * `sym` - the symbol
+    ///
+    /// Returns true if it is.
+    pub fn is_relation(&self, sym: &str) -> bool {
+        self.is_instance(sym, "Relation") || (self.is_known(sym) && sym.starts_with(|c: char| c.is_ascii_lowercase()))
+    }
+
+    //=======================================
+    /// Whether an argument breaks the declared type of a relation's argument, so that a reading
+    /// with it is ill-typed and is thrown out (not only scored lower, as [`Taxonomy::fit`] does):
+    /// * a `domain`: a constant that is not an instance of it, or a variable whose class is
+    ///   neither under it nor above it; except the two coercions the parser makes, a process
+    ///   class where a Formula belongs (it becomes "some instance of it") and a class where a
+    ///   class (Class, SetOrClass or a class above them) belongs;
+    /// * a `domainSubclass`: a constant that is not a class at all (an instance or an attribute
+    ///   where a class belongs). A class that is not under the required one is only scored
+    ///   lower: "Vaccination prevents disease." is `(preventsSubclass Vaccination
+    ///   DiseaseOrSyndrome)` though `DiseaseOrSyndrome` is not a subclass of `Process`.
+    ///
+    /// An argument of unknown type, or whose class is more general than the domain, does not
+    /// break it.
+    ///
+    /// * `rel` - the relation
+    /// * `arg` - the argument's number
+    /// * `constant` - the argument, if it is a constant
+    /// * `instance_of` - the class of the argument's variable, if it is a variable
+    ///
+    /// Returns true if the argument cannot be of the required type.
+    pub fn breaks_domain(&self, rel: &str, arg: usize, constant: Option<&str>, instance_of: Option<&str>) -> bool {
+        if self.domain_subclass(rel, arg).is_some() {
+            return constant.is_some_and(|constant| self.is_known(constant) && !self.is_class(constant));
+        }
+        let Some(dom) = self.domain(rel, arg) else { return false };
+        if let Some(constant) = constant {
+            if !self.is_known(constant) || self.is_instance(constant, &dom) {
+                return false;
+            }
+            if self.is_class(constant) {
+                let formula = dom == "Formula" && self.is_subclass(constant, "Process");
+                let class_domain = ["Class", "SetOrClass"].contains(&dom.as_str()) || self.is_subclass("Class", &dom);
+                return !(formula || class_domain);
+            }
+            return true;
+        }
+        instance_of.is_some_and(|cls| self.compatible(cls, &dom) < 0)
+    }
+
+    //=======================================
     /// How compatible a class is with a required one: 1 if it is a subclass, 0 if it is more
     /// general (some of it may fit) or unknown, -1 otherwise.
     ///
@@ -468,6 +519,7 @@ pub fn show_help() {
     println!("  c <grammar> <term> - print the classes a term is an instance of");
     println!("  d <grammar> <relation> <n> - print the domain of argument n of a relation");
     println!("  f <grammar> <relation> <n> <constant> - print how well a constant fits argument n");
+    println!("  b <grammar> <relation> <n> <constant> - print whether a constant breaks the domain of argument n");
     println!("  r <grammar> <relation> - print the subrelations of a relation");
 }
 
@@ -489,7 +541,7 @@ pub fn main(args: &[String]) -> Result<i32, String> {
     match args[0].as_str() {
         "-s" => println!("{}", list_text(tax.superclasses(name).iter())),
         "-c" => println!("{}", list_text(tax.classes_of(name).iter())),
-        "-d" | "-f" => {
+        "-d" | "-f" | "-b" => {
             if args.len() < if args[0] == "-d" { 4 } else { 5 } {
                 show_help();
                 return Ok(0);
@@ -497,8 +549,10 @@ pub fn main(args: &[String]) -> Result<i32, String> {
             let arg: usize = args[3].parse().map_err(|_| format!("not a number: {}", args[3]))?;
             if args[0] == "-d" {
                 println!("domain {}, domainSubclass {}", show(tax.domain(name, arg)), show(tax.domain_subclass(name, arg)));
-            } else {
+            } else if args[0] == "-f" {
                 println!("{}", tax.fit(name, arg, Some(&args[4]), None, None));
+            } else {
+                println!("{}", tax.breaks_domain(name, arg, Some(&args[4]), None));
             }
         }
         "-r" => println!("{}", list_text(tax.subrelations_of(name).iter())),

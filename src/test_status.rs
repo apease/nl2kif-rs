@@ -325,7 +325,7 @@ pub fn selftest_cases(grammar: &Grammar) -> Vec<Test> {
     let cases = crate::main_cmd::selftest_cases(grammar);
     for case in &cases {
         let shared = cases.iter().filter(|other| other.english == case.english).map(|other| other.relation.clone()).collect::<std::collections::HashSet<_>>().len() > 1;
-        out.push(Test::simple("selftest", 0, "Template round trips (selftest)", "--tense ignore --strict --process-types none", &case.english, vec![case.expected.clone()], Some(format!("template of {}", case.relation)), shared));
+        out.push(Test::simple("selftest", 0, "Template round trips (selftest)", "--tense ignore --strict --process-types none --no-type-check", &case.english, vec![case.expected.clone()], Some(format!("template of {}", case.relation)), shared));
     }
     out
 }
@@ -380,7 +380,7 @@ impl TestStatus {
             let args: Vec<String> = if jstr::is_blank(options) { Vec::new() } else { regex::split(jstr::trim(options), "\\s+") };
             let mut tense = TenseMode::Ignore;
             let mut clock = LocalDateTime { year: 2026, month: 11, day: 25, hour: 16, minute: 23, second: 0 };
-            let (mut strict, mut named) = (false, false);
+            let (mut strict, mut named, mut type_check) = (false, false, true);
             let mut sheet = self.default_sheet.clone();
             let mut index = 0;
             while index < args.len() {
@@ -396,6 +396,7 @@ impl TestStatus {
                     }
                     "--strict" => strict = true,
                     "--named-individuals" => named = true,
+                    "--no-type-check" => type_check = false,
                     "--process-types" => {
                         sheet = value.clone();
                         index += 1;
@@ -413,7 +414,7 @@ impl TestStatus {
                 types = self.sheets[&sheet].clone();
             }
             let mut parser = Parser::new(self.grammar.clone());
-            parser.allow_unknown_terms(!strict).max_results(READINGS).tense_mode(tense).clock(Some(clock)).process_types(types).named_individuals(named);
+            parser.allow_unknown_terms(!strict).max_results(READINGS).tense_mode(tense).clock(Some(clock)).process_types(types).named_individuals(named).type_check(type_check);
             self.parsers.insert(options.to_string(), parser);
         }
         Ok(self.parsers.get_mut(options).unwrap())

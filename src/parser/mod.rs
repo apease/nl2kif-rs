@@ -82,6 +82,75 @@ impl std::fmt::Display for ParseResult {
 }
 
 //=======================================
+/// Relations whose names stand as plain arguments where no relation belongs: "weight" in
+/// `(loss ?SHE weight)`, "wavelength" in `(CellPartFn ?X wavelength)`. A relation's name is an
+/// argument only where the argument's declared domain is a kind of relation that it is an
+/// instance of (`agent`, a CaseRole, in `(capability ?P agent ?X)`), or of the statements
+/// about relations themselves (instance, subrelation, domain and the like).
+///
+/// * `tax` - the taxonomy
+/// * `kif` - the formula
+///
+/// Returns the misplaced names, in order.
+pub fn misplaced_relations(tax: &crate::taxonomy::Taxonomy, kif: &str) -> Vec<String> {
+    const ABOUT_RELATIONS: [&str; 10] = ["instance", "subrelation", "inverse", "disjointRelation", "domain", "domainSubclass", "range", "rangeSubclass", "equal", "termFormat"];
+    let mut out = Vec::new();
+    // each open list: its head (once read) and the number of the next argument
+    let mut stack: Vec<(Option<String>, usize)> = Vec::new();
+    let chars: Vec<char> = kif.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == '(' {
+            if let Some(top) = stack.last_mut() {
+                if top.0.is_some() {
+                    top.1 += 1;
+                } else {
+                    top.0 = Some(String::new());
+                }
+            }
+            stack.push((None, 1));
+            i += 1;
+        } else if c == ')' {
+            stack.pop();
+            i += 1;
+        } else if c == '"' {
+            i += 1;
+            while i < chars.len() && chars[i] != '"' {
+                i += 1;
+            }
+            i += 1;
+            if let Some(top) = stack.last_mut() {
+                top.1 += 1;
+            }
+        } else if c.is_whitespace() {
+            i += 1;
+        } else {
+            let start = i;
+            while i < chars.len() && !chars[i].is_whitespace() && chars[i] != '(' && chars[i] != ')' {
+                i += 1;
+            }
+            let atom: String = chars[start..i].iter().collect();
+            let Some(top) = stack.last_mut() else { continue };
+            let Some(head) = top.0.clone() else {
+                top.0 = Some(atom);
+                continue;
+            };
+            let arg = top.1;
+            top.1 += 1;
+            if !atom.starts_with(|c: char| c.is_ascii_alphabetic()) || !tax.is_relation(&atom) || ABOUT_RELATIONS.contains(&head.as_str()) {
+                continue;
+            }
+            let fits = tax.domain(&head, arg).is_some_and(|dom| dom != "Entity" && tax.is_instance(&atom, &dom));
+            if !fits && !out.contains(&atom) {
+                out.push(atom);
+            }
+        }
+    }
+    out
+}
+
+//=======================================
 /// The terms a reading invents that are not names it explains (a (names "..." T) atom).
 ///
 /// * `result` - the reading
@@ -726,6 +795,7 @@ pub(crate) struct Memo {
 pub struct Parser {
     pub(crate) g: Rc<Grammar>,
     pub(crate) allow_unknown_terms: bool,
+    pub(crate) type_check: bool,
     pub(crate) max_function_depth: usize,
     pub(crate) max_results: usize,
     pub(crate) tense_mode: TenseMode,
@@ -766,6 +836,7 @@ impl Parser {
         Parser {
             g: grammar,
             allow_unknown_terms: true,
+            type_check: true,
             max_function_depth: 3,
             max_results: 10,
             tense_mode: TenseMode::Ignore,
@@ -804,6 +875,20 @@ impl Parser {
     /// Returns the parser.
     pub fn allow_unknown_terms(&mut self, flag: bool) -> &mut Parser {
         self.allow_unknown_terms = flag;
+        self
+    }
+
+    //=======================================
+    /// Whether to throw out a reading whose argument breaks its relation's declared `domain`
+    /// ([`crate::taxonomy::Taxonomy::breaks_domain`]); on by default. The template round trips
+    /// turn it off: they fill templates with sample symbols whatever their types. Side
+    /// effect: sets the option.
+    ///
+    /// * `flag` - true to check
+    ///
+    /// Returns the parser.
+    pub fn type_check(&mut self, flag: bool) -> &mut Parser {
+        self.type_check = flag;
         self
     }
 
@@ -980,6 +1065,9 @@ impl Parser {
             let bad = self.unknown_symbols(&result.kif);
             if !bad.is_empty() {
                 self.dropped.extend(bad);
+                continue;
+            }
+            if !misplaced_relations(&self.g.taxonomy, &result.kif).is_empty() {
                 continue;
             }
             let specific = ParseResult { kif: self.specific_attributes(&result.kif), ..result };

@@ -18,4 +18,5 @@ Build with `make`, or `pdflatex main && pdflatex main`. Needs a TeX Live (or MiK
 | `report.md` | Evaluation on the OMCS (Open Mind Common Sense) sentences: coverage, why sentences fail, and SUMO contradiction checks (2026-12-07) |
 | `report-clinical-cases.md` | Evaluation on clinical case-report sentences: what fails to translate, ranked, with fixes; its tests are `tests/clinical-tests.txt` |
 | `baseline-20261228.md` | The baseline for the clinical-text fixes: the grammar from SUMO master of 2026-12-28, what the new SUMO changes by itself, the test numbers, and the reference set `tests/reference/reference.tsv` with `tools/reference.sh` |
+| `phase1-20261228.md` | Phase 1 of the clinical-text fixes: readings with wrong argument types thrown out, SUMO's own names before WordNet's, multiword names read whole, no relation name as a plain argument; the gate and the reviewed reference-set changes |
 | `report-clinical-cases-sentences.tsv` | Every sentence of that evaluation with its result, issue tags and reason |

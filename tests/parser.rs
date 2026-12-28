@@ -60,3 +60,28 @@ fn batch() {
     assert_eq!(0, output.exit, "{}", output);
     contains_all(&std::fs::read_to_string(&out).unwrap(), &["== My wheel is a part of my car.", "(part MyWheel MyCar)", "== John walks to a store."]);
 }
+
+#[test]
+fn ill_typed_readings_are_thrown_out() {
+    // windRelativePosition takes a RelationalAttribute, possesses an Object: Fever is neither
+    let output = run(&["Parser", "-p", sumo_grammar(), "The patient has a fever."]);
+    assert!(!output.out.contains("windRelativePosition") && !output.out.contains("(possesses ?P Fever)"), "{}", output);
+    // a reading a test expects is kept: prohibits takes a formula, made from the class Smoking
+    contains_all(&run(&["Parser", "-p", sumo_grammar(), "The government prohibits smoking."]).out, &["(prohibits ?G (exists (?S) (instance ?S Smoking)))"]);
+}
+
+#[test]
+fn multiword_term_format_is_not_split() {
+    // "stiff neck" is NeckStiffness, not a Neck with an adjective's attribute
+    let output = run(&["Parser", "-p", sumo_grammar(), "She has a stiff neck."]);
+    assert!(output.out.contains("NeckStiffness") && !output.out.contains("(instance ?N Neck)"), "{}", output);
+    // a shorter phrase that is no termFormat is still read as an adjective and a noun
+    contains_all(&run(&["Parser", "-p", sumo_grammar(), "She has a big dog."]).out, &["(instance ?D DomesticDog)", "(attribute ?D ?A)"]);
+}
+
+#[test]
+fn no_relation_name_as_a_plain_argument() {
+    // "describes" is a relation, not a place: no (destination ?S describes)
+    let output = run(&["Parser", "-p", sumo_grammar(), "Mary sings describes a chair."]);
+    assert!(!output.out.contains("describes)"), "{}", output);
+}

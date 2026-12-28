@@ -33,7 +33,8 @@ fn build() {
     let output = run(&["build", &grammar, "tests/data/tiny.kif", "--wordnet", "tests/data/WordNetMappings"]);
     assert_eq!(0, output.exit, "{}", output);
     contains_all(&format!("{}{}", output.out, output.err), &["1 templates"]);
-    assert!(run(&["Parser", "-p", &grammar, "Crater is a part of leech."]).out.starts_with("(part Crater Leech)"));
+    // (part Crater Leech) would be ill-typed: Crater and Leech are classes, part takes Objects
+    assert!(run(&["Parser", "-p", &grammar, "My wheel is a part of my car."]).out.starts_with("(part MyWheel MyCar)"));
 }
 
 #[test]

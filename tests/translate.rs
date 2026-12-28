@@ -136,3 +136,15 @@ fn frontier_options() {
     assert_eq!(0, output.exit, "{}", output);
     contains_all(&format!("{}{}", output.out, output.err), &["simplifying with Frontier model LLM other-test-model", "simplified: John walks to a store."]);
 }
+
+#[test]
+fn translate_no_type_check() {
+    // --no-type-check keeps the readings whose arguments break a declared domain
+    let dir = TempDir::new("main");
+    let log = dir.file("t.log");
+    let base = ["translate", sumo_grammar(), "--no-frontier", "--no-transcript", "--no-ask", "--log", &log, "-n", "10"];
+    let checked = run(&[&base[..], &["The patient has a fever."]].concat());
+    assert!(!checked.out.contains("windRelativePosition"), "{}", checked);
+    let unchecked = run(&[&base[..], &["--no-type-check", "The patient has a fever."]].concat());
+    assert!(unchecked.out.contains("windRelativePosition"), "{}", unchecked);
+}

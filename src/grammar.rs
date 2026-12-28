@@ -125,6 +125,9 @@ pub struct Grammar {
     states: Vec<State>,
     lexicon: JMap<String, Vec<String>>,
     priors: HashMap<String, f64>,
+    /// The "phrase key\tsymbol" pairs that come from termFormat statements (SUMO's or the
+    /// project's), not from WordNet or a symbol's name.
+    term_formats: std::collections::HashSet<String>,
     wordnet: HashMap<char, HashMap<String, Vec<WnSense>>>,
     first_names: BTreeMap<String, String>,
     genders: BTreeMap<String, String>,
@@ -139,6 +142,10 @@ pub struct Grammar {
 /// Phrases made from symbol names that are not given to the symbol.
 pub const STOPWORDS: [&str; 21] =
     ["a", "an", "the", "and", "or", "if", "then", "not", "is", "are", "am", "of", "to", "in", "i", "me", "my", "you", "your", "here", "there"];
+
+/// How much more prior a termFormat phrase gets than the best other reading of the same
+/// phrase, when that reading ties with it or beats it ([`Grammar::prefer_term_formats`]).
+pub const TERM_FORMAT_MARGIN: f64 = 0.25;
 
 const MAGIC: &str = "SUMO-GRAMMAR";
 const VERSION: i32 = 1;
@@ -159,6 +166,7 @@ impl Grammar {
             states: Vec::new(),
             lexicon: JMap::linked(),
             priors: HashMap::default(),
+            term_formats: std::collections::HashSet::new(),
             wordnet: HashMap::default(),
             first_names: BTreeMap::new(),
             genders: BTreeMap::new(),
@@ -350,6 +358,78 @@ impl Grammar {
     }
 
     //=======================================
+    /// Record that a phrase is a termFormat of a symbol. Side effect: changes the record.
+    ///
+    /// * `symbol` - the symbol
+    /// * `phrase` - the phrase
+    fn mark_term_format(&mut self, symbol: &str, phrase: &str) {
+        let key = tokenizer::key(&tokenizer::tokenize_lower(phrase));
+        if !key.is_empty() {
+            self.term_formats.insert(format!("{}\t{}", key, symbol));
+        }
+    }
+
+    //=======================================
+    /// Whether a phrase is a termFormat of a symbol (SUMO's or the project's).
+    ///
+    /// * `key` - the phrase's key
+    /// * `symbol` - the symbol
+    ///
+    /// Returns true if it is.
+    pub fn is_term_format(&self, key: &str, symbol: &str) -> bool {
+        self.term_formats.contains(&format!("{}\t{}", key, symbol))
+    }
+
+    //=======================================
+    /// Whether a phrase is a termFormat of some symbol.
+    ///
+    /// * `key` - the phrase's key
+    ///
+    /// Returns true if it is.
+    pub fn names_term_format(&self, key: &str) -> bool {
+        self.lookup_term(key).iter().any(|sym| self.is_term_format(key, sym))
+    }
+
+    //=======================================
+    /// Give each termFormat phrase of a symbol (not a relation's) a higher prior than any other
+    /// reading of the same phrase (a WordNet sense, or a name made from a symbol): "syncope" is SUMO's
+    /// Syncope before WordNet's LinguisticExpression, "pallor" Pallor before ColorAttribute.
+    /// A termFormat that already has the highest prior keeps it; one that ties or is beaten
+    /// gets [`TERM_FORMAT_MARGIN`] more than the best reading that is no termFormat, and is put
+    /// first among the phrase's symbols. Other termFormats of the phrase (a relation's or a
+    /// function's, "floor" of FloorFn) are left as they are. Side effect: changes the lexicon.
+    ///
+    /// Returns the number of phrases changed.
+    pub fn prefer_term_formats(&mut self) -> usize {
+        let mut changed = 0;
+        let keys: Vec<String> = self.lexicon.keys().cloned().collect();
+        for key in keys {
+            let symbols = self.lookup_term(&key).to_vec();
+            // raised: the termFormats of things (a relation's names the relation: "url" is
+            // urlString); outranked: the readings that are no termFormat at all
+            let formats: Vec<&String> = symbols.iter().filter(|sym| self.is_term_format(&key, sym) && !self.taxonomy.is_relation(sym)).collect();
+            let others: Vec<&String> = symbols.iter().filter(|sym| !self.is_term_format(&key, sym)).collect();
+            if formats.is_empty() || others.is_empty() {
+                continue;
+            }
+            let best_other = others.iter().map(|sym| self.prior(&key, sym)).fold(f64::MIN, f64::max);
+            let mut raised = false;
+            for sym in &formats {
+                if self.prior(&key, sym) <= best_other {
+                    self.priors.insert(format!("{}\t{}", key, sym), best_other + TERM_FORMAT_MARGIN);
+                    raised = true;
+                }
+            }
+            if raised {
+                let order: Vec<String> = formats.iter().copied().chain(symbols.iter().filter(|sym| !formats.contains(sym))).cloned().collect();
+                self.lexicon.insert(key.clone(), order);
+                changed += 1;
+            }
+        }
+        changed
+    }
+
+    //=======================================
     /// Make a symbol the first reading of a phrase, with a given prior. Side effect: changes
     /// the lexicon.
     ///
@@ -464,6 +544,7 @@ impl Grammar {
         }
         for term in &reader.terms {
             self.add_term(&term.symbol, &term.phrase);
+            self.mark_term_format(&term.symbol, &term.phrase);
         }
         for pair in &reader.instances {
             self.taxonomy.add_instance(&pair.first, &pair.second);
@@ -662,7 +743,11 @@ impl Grammar {
     fn save_words(&self, out: &mut String) {
         for (key, symbols) in self.lexicon.iter() {
             for sym in symbols {
-                out.push_str(&row(&["TERM", sym, key, &fmt(self.prior(key, sym))]));
+                if self.is_term_format(key, sym) {
+                    out.push_str(&row(&["TERM", sym, key, &fmt(self.prior(key, sym)), "FORMAT"]));
+                } else {
+                    out.push_str(&row(&["TERM", sym, key, &fmt(self.prior(key, sym))]));
+                }
             }
         }
         let mut parts: Vec<&char> = self.wordnet.keys().collect();
@@ -810,6 +895,9 @@ impl Grammar {
             "TERM" => {
                 let prior = if fields.len() > 3 { fields[3].parse::<f64>().map_err(|e| e.to_string())? } else { 1.0 };
                 self.add_term_prior(field(1)?, field(2)?, prior);
+                if fields.len() > 4 && fields[4] == "FORMAT" {
+                    self.mark_term_format(field(1)?, field(2)?);
+                }
             }
             "WORDNET" => {
                 let sense = WnSense {

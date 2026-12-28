@@ -38,3 +38,15 @@ fn describe() {
 fn phrase_of_symbol() {
     assert_eq!("positional attribute\n", run(&["Grammar", "-p", "PositionalAttribute"]).out);
 }
+
+#[test]
+fn term_formats_outrank_word_net() {
+    // SUMO's termFormat "pallor" of Pallor comes before WordNet's ColorAttribute, with a higher prior
+    let output = run(&["Grammar", "-t", sumo_grammar(), "pallor"]);
+    assert!(output.out.starts_with("Pallor\t1.25\n") && output.out.contains("ColorAttribute\t1.0"), "{}", output);
+    // a termFormat already first keeps its prior; a function's termFormat ("floor", FloorFn) is not outranked
+    let output = run(&["Grammar", "-t", sumo_grammar(), "floor"]);
+    contains_all(&output.out, &["Floor\t1.0\n", "FloorFn\t1.0\n"]);
+    // a relation's termFormat is not raised: "length" names the relation, Length the attribute
+    contains_all(&run(&["Grammar", "-t", sumo_grammar(), "length"]).out, &["Length\t1.0\n", "length\t1.0\n"]);
+}

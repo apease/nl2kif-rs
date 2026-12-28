@@ -35,3 +35,19 @@ fn fit() {
 fn subrelations() {
     contains_all(&run(&["Taxonomy", "-r", sumo_grammar(), "part"]).out, &["properPart"]);
 }
+
+#[test]
+fn breaks_domain() {
+    let breaks = |rel: &str, arg: &str, constant: &str| run(&["Taxonomy", "-b", sumo_grammar(), rel, arg, constant]).out;
+    // an attribute where a RelationalAttribute, or an Object, belongs
+    assert_eq!("true\n", breaks("windRelativePosition", "2", "Fever"));
+    assert_eq!("true\n", breaks("possesses", "2", "Fever"));
+    assert_eq!("false\n", breaks("part", "1", "MyWheel"));
+    // a process class where a Formula belongs is coerced into "some smoking"
+    assert_eq!("false\n", breaks("prohibits", "2", "Smoking"));
+    // a domainSubclass: an attribute is not a class at all; a class not under Process is only scored lower
+    assert_eq!("true\n", breaks("propertyAmenity", "2", "Fever"));
+    assert_eq!("false\n", breaks("preventsSubclass", "2", "DiseaseOrSyndrome"));
+    // a constant of unknown type breaks nothing
+    assert_eq!("false\n", breaks("possesses", "2", "Glorpness"));
+}

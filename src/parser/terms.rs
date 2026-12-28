@@ -387,14 +387,18 @@ impl Parser {
             }
             let mut value = score;
             let mut all_fit = true;
+            let mut ill_typed = false;
             for (&arg, term) in args {
                 let flags = g.taxonomy.fit(&accepting.relation, arg, term.constant.as_deref(), term.var_class.as_deref(), term.class_under.as_deref());
                 value += flags as f64;
                 if flags < 1 {
                     all_fit = false;
                 }
+                if self.type_check && g.taxonomy.breaks_domain(&accepting.relation, arg, term.constant.as_deref(), term.var_class.as_deref()) {
+                    ill_typed = true;
+                }
             }
-            if accepting.wordless && !all_fit {
+            if ill_typed || (accepting.wordless && !all_fit) {
                 continue;
             }
             value += self.name_bonus(accepting);
@@ -987,7 +991,10 @@ impl Parser {
         }
         let mut out = Vec::new();
         let mut mid = index;
-        while mid < pos && mid - index <= 3 {
+        // the longest known phrase: a multiword termFormat ("stiff neck", NeckStiffness) is
+        // not also read as an adjective and a shorter head (a Neck that is stiff)
+        let last = if pos - index >= 2 && self.whole_term_format(index, pos) { index } else { index + 3 };
+        while mid < pos && mid <= last {
             let heads = self.head_classes(mid, pos);
             if heads.is_empty() {
                 mid += 1;
@@ -1027,6 +1034,21 @@ impl Parser {
         let out = Rc::new(out);
         self.memo.nominal.insert((index, pos), out.clone());
         out
+    }
+
+    //=======================================
+    /// Whether a span, with its last word or one of the last word's singulars, is a
+    /// termFormat phrase of some symbol.
+    ///
+    /// * `index` - the start
+    /// * `pos` - the end
+    ///
+    /// Returns true if it is.
+    fn whole_term_format(&self, index: usize, pos: usize) -> bool {
+        let head = if pos - index > 1 { format!("{} ", self.join(index, pos - 1)) } else { String::new() };
+        let mut forms = vec![self.low[pos - 1].clone()];
+        forms.extend(self.singulars(&self.low[pos - 1]));
+        forms.iter().any(|form| self.g.names_term_format(&format!("{}{}", head, form)))
     }
 
     //=======================================
