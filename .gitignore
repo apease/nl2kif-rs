@@ -12,3 +12,5 @@ doc/*.log
 doc/*.out
 doc/*.toc
 doc/*.lof
+# the saved claude.ai development conversation: local only, not published
+doc/nl2kif-conversation*
