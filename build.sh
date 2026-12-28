@@ -136,6 +136,30 @@ if [ "$DO_GRAMMAR" = 1 ] || [ ! -s "$GRAMMAR" ] || [ -n "$STALE" ]; then
   fi
 fi
 
+# ---------------------------------------------------------------- is the grammar older than SUMO?
+# The checksums above catch .kif files changed on disk; these catch a grammar built before the
+# checkout's last commit, and a checkout behind its upstream branch (as of its last fetch).
+sumo_age_warnings() {
+  local dir head_time grammar_time behind upstream
+  [ -s "$GRAMMAR" ] || return 0
+  dir="$(awk -F'\t' '$1=="KBOPTION" && $2=="sumodir" {print $3; exit}' "$GRAMMAR" 2>/dev/null || true)"
+  [ -n "$dir" ] && git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || return 0
+  head_time="$(git -C "$dir" log -1 --format=%ct 2>/dev/null || echo 0)"
+  grammar_time="$(stat -c %Y "$GRAMMAR" 2>/dev/null || stat -f %m "$GRAMMAR" 2>/dev/null || echo 0)"
+  if [ "$head_time" -gt "$grammar_time" ]; then
+    warn "$(basename "$GRAMMAR") predates the last commit of its SUMO checkout $dir ($(git -C "$dir" log -1 --format='%h, %cd' --date=short)): rebuild it with ./build.sh --grammar"
+  fi
+  upstream="$(git -C "$dir" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)"
+  [ -n "$upstream" ] || upstream="$(git -C "$dir" rev-parse --verify -q origin/master >/dev/null && echo origin/master || true)"
+  if [ -n "$upstream" ]; then
+    behind="$(git -C "$dir" rev-list --count "HEAD..$upstream" 2>/dev/null || echo 0)"
+    if [ "$behind" -gt 0 ]; then
+      warn "the SUMO checkout $dir is $behind commits behind $upstream ($(git -C "$dir" log -1 --format='%cd' --date=short "$upstream")), so $(basename "$GRAMMAR") lacks them: update the checkout, then ./build.sh --grammar"
+    fi
+  fi
+}
+sumo_age_warnings
+
 # ---------------------------------------------------------------- install
 if [ -n "$INSTALL" ]; then
   step "Installing nl2kif into $INSTALL"

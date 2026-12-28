@@ -87,10 +87,11 @@ fn translate_llm() {
 #[test]
 fn translate_local_llm_server() {
     // --llm ollama:MODEL and openai:MODEL with --llm-url: the mock server's canned rewrites
+    // (--simplify always: the grammar of SUMO master reads the sentence well enough by itself)
     let dir = TempDir::new("main");
     let mock = mock_llm();
     for kind in ["ollama", "openai"] {
-        let output = run(&["translate", sumo_grammar(), "--no-frontier", "--no-transcript", "--log", &dir.file("t.log"), "--llm", &format!("{}:test", kind), "--llm-url", &mock.url, "Narendra Modi, India's prime minister, quickly approved the controversial bill."]);
+        let output = run(&["translate", sumo_grammar(), "--no-frontier", "--no-transcript", "--log", &dir.file("t.log"), "--simplify", "always", "--llm", &format!("{}:test", kind), "--llm-url", &mock.url, "Narendra Modi, India's prime minister, quickly approved the controversial bill."]);
         assert_eq!(0, output.exit, "{}", output);
         contains_all(&output.out, &["simplified: Narendra Modi approved the bill quickly."]);
     }

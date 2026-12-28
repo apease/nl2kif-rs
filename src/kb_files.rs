@@ -40,6 +40,22 @@ impl Entry {
 /// The project's own files, in the order they are loaded.
 pub const PROJECT: [&str; 4] = ["extra-formats.kif", "extra-terms.kif", "tense.kif", "example.kif"];
 
+/// Files of a SUMO folder that are not part of the grammar unless named on their own: the
+/// alternate wordings of english_format.kif and domainEnglishFormat.kif, which SUMO now
+/// ships as top-level files (the README's "Not loaded by default").
+pub const NOT_LOADED: [&str; 2] = ["english-alt.kif", "domain-alt.kif"];
+
+//=======================================
+/// Whether a file of a folder is loaded when the folder is: a .kif file, not tiny*, and not
+/// one of [`NOT_LOADED`].
+///
+/// * `name` - the file's name
+///
+/// Returns true if it is loaded.
+pub fn loaded_from_folder(name: &str) -> bool {
+    name.ends_with(".kif") && !name.starts_with("tiny") && !NOT_LOADED.contains(&name)
+}
+
 //=======================================
 /// SUMO's top-level .kif files, sorted by name, and optionally its development/ files.
 ///
@@ -82,7 +98,7 @@ pub fn project(data_dir: &Path) -> Result<Vec<Entry>, String> {
 }
 
 //=======================================
-/// The .kif files of a folder (not those whose names start with "tiny"), sorted.
+/// The .kif files of a folder that are loaded with it ([`loaded_from_folder`]), sorted.
 ///
 /// * `dir` - the folder
 ///
@@ -93,7 +109,7 @@ fn list(dir: &Path) -> Result<Vec<PathBuf>, String> {
         .filter_map(|item| item.ok().map(|item| item.path()))
         .filter(|path| {
             let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            name.ends_with(".kif") && !name.starts_with("tiny") && path.is_file()
+            loaded_from_folder(&name) && path.is_file()
         })
         .collect();
     out.sort();

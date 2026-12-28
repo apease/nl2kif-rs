@@ -438,7 +438,8 @@ pub fn load_process_types(arg: Option<&str>, grammar: &Path) -> Result<Option<Pr
 }
 
 //=======================================
-/// The .kif files of the arguments: a folder's .kif files (not tiny*), sorted.
+/// The .kif files of the arguments: a folder's .kif files (see
+/// [`crate::kb_files::loaded_from_folder`]), sorted; a file named on its own is always kept.
 ///
 /// * `args` - the files and folders
 ///
@@ -453,7 +454,7 @@ pub fn kif_files(args: &[String]) -> Result<Vec<PathBuf>, String> {
                 .filter_map(|entry| entry.ok().map(|e| e.path()))
                 .filter(|file| {
                     let name = file.file_name().unwrap_or_default().to_string_lossy().to_string();
-                    name.ends_with(".kif") && !name.starts_with("tiny")
+                    kb_files::loaded_from_folder(&name)
                 })
                 .collect();
             listing.sort();

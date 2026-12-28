@@ -49,13 +49,15 @@ fn status_selftest() {
 fn language_to_logic_tests() {
     // the project's test problems: every translation test passes or fails as the Java NL2KIF's
     // did (205 pass with the toy provers), plus the 28 generic, demonstrative, collection,
-    // color, purpose, parthood and discourse tests added since;
+    // color, purpose, parthood and discourse tests added since: 233 with the grammar of SUMO
+    // of 2026-11-25, 225 with SUMO master of 2026-12-28, which made Girl, Boy, HumanChild, Ice
+    // and Field attributes and reworded some formats (doc/baseline-20261228.md);
     // the page is written to target/status.html
     let page = "target/status.html";
     let output = run(&["status", sumo_grammar(), "--sigma", mock_sigma(), "--vampire", mock_vampire(), "-o", page]);
     assert_eq!(0, output.exit, "{}", output);
     let count = |status: &str| output.out.lines().find(|line| line.trim_start().starts_with(status)).and_then(|line| line.split_whitespace().last()).and_then(|n| n.parse::<usize>().ok()).unwrap_or(0);
-    assert_eq!(233, count("Pass "), "{}", output);
+    assert_eq!(225, count("Pass "), "{}", output);
     assert_eq!(0, count("Error "), "{}", output);
     assert_eq!(0, count("Timed out "), "{}", output);
     assert!(std::path::Path::new(page).exists());
@@ -63,8 +65,9 @@ fn language_to_logic_tests() {
 
 #[test]
 fn template_round_trips() {
-    // the selftest of the full grammar: 2287 template round trips pass, as with the Java NL2KIF
+    // the selftest of the full grammar: 2287 template round trips passed, as with the Java
+    // NL2KIF, with SUMO of 2026-11-25; SUMO master of 2026-12-28 has more templates
     let output = run(&["selftest", sumo_grammar()]);
     let last = output.out.lines().last().unwrap_or("");
-    assert!(last.starts_with("2287 passed, 39 share their wording with another relation, 9 read better as another template"), "{}", last);
+    assert!(last.starts_with("2858 passed, 76 share their wording with another relation, 83 read better as another template"), "{}", last);
 }

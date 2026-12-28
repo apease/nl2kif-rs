@@ -44,3 +44,14 @@ fn grammar_files() {
     let output = run(&["KbFiles", "-g", &tiny_grammar()]);
     assert!(output.out.starts_with("current:"), "{}", output);
 }
+
+#[test]
+fn alternate_wordings_are_not_listed() {
+    // SUMO ships english-alt.kif and domain-alt.kif; a folder listing leaves them out
+    let dir = TempDir::new("kbfiles");
+    let sumo = sumo_folder(&dir);
+    std::fs::copy("tests/data/tiny.kif", std::path::Path::new(&sumo).join("english-alt.kif")).unwrap();
+    std::fs::copy("tests/data/tiny.kif", std::path::Path::new(&sumo).join("domain-alt.kif")).unwrap();
+    let output = run(&["KbFiles", "-s", &sumo]);
+    assert!(output.out.contains("sumo\tMerge.kif\t") && !output.out.contains("-alt.kif"), "{}", output);
+}

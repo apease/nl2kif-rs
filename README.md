@@ -142,7 +142,7 @@ Each set of files has its own grammar (`sumo.grammar`, `sumo-dev.grammar`) and i
 ./build.sh --clean --force    # start from nothing
 ```
 
-The build is current when `target/.compiled` holds the checksum of the sources, rather than when the sources are older than the build: `unzip` keeps an archive's old file times. `start.sh` and `wiki2kif.sh` use the same stamp, so after `./build.sh` they don't compile again. The grammar is also built when `sumo.grammar` is missing or out of date and a SUMO checkout can be found (the checkout the grammar was built from, `$SUMO_DIR`, `~/.nl2kif/sumo` or `../sumo`). The first compile takes about a minute (the release build is optimized with link-time optimization); later ones only when a source changed.
+The build is current when `target/.compiled` holds the checksum of the sources, rather than when the sources are older than the build: `unzip` keeps an archive's old file times. `start.sh` and `wiki2kif.sh` use the same stamp, so after `./build.sh` they don't compile again. The grammar is also built when `sumo.grammar` is missing or out of date and a SUMO checkout can be found (the checkout the grammar was built from, `$SUMO_DIR`, `~/.nl2kif/sumo` or `../sumo`). It warns when the grammar is older than the last commit of that checkout, or the checkout is behind its upstream branch as of its last fetch (then update it, and rebuild with `--grammar`). The first compile takes about a minute (the release build is optimized with link-time optimization); later ones only when a source changed.
 
 ## Build and run (Rust 1.82+)
 
@@ -512,7 +512,7 @@ The statements stay in the sigma-rs database between sessions, until retracted. 
   - FN: a function, so it is generated only.
 - **Kept:** the wordings that read naturally and say the same thing, positive and negated, and that do not read as another relation.
 - **domainEnglishFormat.kif too:** `data/domain-alt.kif` does the same for domainEnglishFormat.kif: 2344 wordings for 1182 relations and functions, written from the documentation, since many of that file's wordings are generated from the relation names. The two files are checked the same way.
-- **Not loaded by default:** neither file is part of the grammar. To use it, add `data/english-alt.kif` to the grammar build's extra files.
+- **Not loaded by default:** neither file is part of the grammar. To use it, add `data/english-alt.kif` to the grammar build's extra files. SUMO master now ships both files (as `english-alt.kif` and `domain-alt.kif`); a build from a SUMO folder leaves them out too, unless they are named on their own.
 
 ### Family relations
 
@@ -1203,6 +1203,10 @@ order, `String.format` rounding, `java.util.regex` matching and `LocalDateTime`.
 | `run-tests.sh`, `tests/*.rs`, `tests/common/`, `tests/data/` | The unit tests (see "Unit tests" above): a test file per module, their support code, and their data. |
 | `PERFORMANCE.md` | The performance of this version compared with the Java version. |
 | `doc/` | The developer's manual: `main.pdf`, and its LaTeX sources (`main.tex`, `sections/`, `figures/`; `make -C doc`). |
+| `tools/tally.sh` | Translates a file of sentences offline (`translate --kif-out`, never the Frontier model) and counts translated, questions and the reasons for failures, with the most frequent unknown words: `tools/tally.sh --tests tests/clinical-tests.txt`, or `--column 7 doc/report-clinical-cases-sentences.tsv` for the clinical corpus. |
+| `tools/kif-out-tsv.sh` | One line per sentence of a `--kif-out` file: number, sentence, translation (or QUESTION or NONE with the reason). |
+| `tools/reference.sh`, `tests/reference/reference.tsv` | The reference set: the best translation of every sentence of `tests/nl2kif-tests.txt`, `tests/temporal-tests.txt`, the template round trips and `tests/data/batch-sentences.txt`. `tools/reference.sh diff` lists every sentence whose translation a build changes; `record` writes a new set (see `doc/baseline-20261228.md`). |
+| `tools/categories.sh` | The "By category" table of a status page as text. |
 | `tools/compare.sh` | Checks that this program's output is the same as the Java program's: `tools/compare.sh PATH/TO/nl2kif` runs both on the test problems, the template round trips, translate with several sets of options, chat, the simplifier and the parser batch, and says how many lines differ (0 everywhere). |
 | `tools/benchmark.py`, `tools/ParserBatch.java`, `tests/data/batch-sentences.txt` | The benchmark of PERFORMANCE.md: runs each command with this program and with the Java one (`tools/benchmark.py --java PATH/TO/nl2kif`). `ParserBatch.java` is the Java side of `nl2kif Parser -b`, which parses the 2,932 batch sentences with and without the ProcessTypes sheet. |
 | `Cargo.toml` | The Rust package: no dependencies; the release build is optimized with link-time optimization. |
