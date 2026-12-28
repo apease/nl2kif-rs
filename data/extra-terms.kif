@@ -10,3 +10,32 @@
 ; IceCream, and "Everyone eats ice cream." could not say that what is eaten is ice cream.
 (subclass IceCream PreparedFood)
 (documentation IceCream EnglishLanguage "A frozen dessert containing cream and sugar and flavoring.")
+
+; Vaccines against a particular microorganism, and what they do. "Vaccination prevents
+; disease." as (preventsSubclass Vaccination DiseaseOrSyndrome) is wrong three ways:
+; DiseaseOrSyndrome is a class of attributes, not of processes; a vaccine is rarely
+; fully effective; and a particular vaccine protects against a particular disease. So a
+; vaccine is named by the microorganism it is against, as InfectionFn names the disease
+; (Medicine.kif), and taking it makes the infection unlikely afterwards.
+; "an infection" is SUMO's process Infecting, which vaccination prevents; WordNet maps the
+; word to InfectiousDisease, a class of attributes.
+(termFormat EnglishLanguage Infecting "infection")
+
+(instance VaccineFn UnaryFunction)
+(domainSubclass VaccineFn 1 Microorganism)
+(rangeSubclass VaccineFn Vaccine)
+(documentation VaccineFn EnglishLanguage "(&%VaccineFn ?M) is the class of &%Vaccines against the &%Microorganism ?M: those that train an immune system to recognize and fight ?M.")
+
+(=>
+  (and
+    (instance ?I Ingesting)
+    (destination ?I ?O)
+    (instance ?O Organism)
+    (objectTransferred ?I ?V)
+    (instance ?V (VaccineFn ?M)))
+  (modalAttribute
+    (holdsDuring
+      (FutureFn
+        (WhenFn ?I))
+      (attribute ?O (InfectionFn ?M)))
+    Unlikely))

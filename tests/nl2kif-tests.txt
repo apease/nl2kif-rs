@@ -295,12 +295,17 @@ The government prohibits smoking.
 => (exists (?G) (and (instance ?G Government) (prohibits ?G (exists (?S) (instance ?S Smoking)))))
 The rain hindered driving.
 => (exists (?R) (and (instance ?R Raining) (hinders ?R Driving)))
-# note: classes on both sides: preventsSubclass
+# note: no reading: DiseaseOrSyndrome is a class of attributes, not of processes, so preventsSubclass does not apply; and a particular vaccine makes a particular infection unlikely, which data/extra-terms.kif states with VaccineFn and InfectionFn
 Vaccination prevents disease.
-=> (preventsSubclass Vaccination DiseaseOrSyndrome)
-# note: an instance preventing a kind: prevents
+!> (preventsSubclass Vaccination DiseaseOrSyndrome)
+=> (none)
+# note: classes on both sides: preventsSubclass
+Vaccination prevents smoking.
+=> (preventsSubclass Vaccination Smoking)
+# note: an instance preventing a kind: prevents; the kind is SUMO's process Infecting, since InfectiousDisease is a class of attributes and prevents takes a class of processes
 The vaccination prevented an infection.
-=> (exists (?V) (and (instance ?V Vaccination) (prevents ?V InfectiousDisease)))
+!> (exists (?V) (and (instance ?V Vaccination) (prevents ?V InfectiousDisease)))
+=> (exists (?V) (and (instance ?V Vaccination) (prevents ?V Infecting)))
 The fire caused the explosion.
 => (exists (?F ?E) (and (instance ?F Fire) (instance ?E Explosion) (causes ?F ?E)))
 # note: SUMO has no causesFormula; causesProposition relates two formulas

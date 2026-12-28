@@ -105,8 +105,9 @@ tests	Attitudes, causation and prevention	John is forbidden to eat eggs.	(exists
 tests	Attitudes, causation and prevention	The government inhibits smoking.	(exists (?G) (and (instance ?G Government) (inhibits ?G Smoking)))
 tests	Attitudes, causation and prevention	The government prohibits smoking.	(exists (?G) (and (instance ?G Government) (prohibits ?G (exists (?S) (instance ?S Smoking)))))
 tests	Attitudes, causation and prevention	The rain hindered driving.	(exists (?R) (and (instance ?R Raining) (hinders ?R Driving)))
-tests	Attitudes, causation and prevention	Vaccination prevents disease.	(preventsSubclass Vaccination DiseaseOrSyndrome)
-tests	Attitudes, causation and prevention	The vaccination prevented an infection.	(exists (?V) (and (instance ?V Vaccination) (prevents ?V InfectiousDisease)))
+tests	Attitudes, causation and prevention	Vaccination prevents disease.	(none)
+tests	Attitudes, causation and prevention	Vaccination prevents smoking.	(preventsSubclass Vaccination Smoking)
+tests	Attitudes, causation and prevention	The vaccination prevented an infection.	(exists (?V) (and (instance ?V Vaccination) (prevents ?V Infecting)))
 tests	Attitudes, causation and prevention	The fire caused the explosion.	(exists (?F ?E) (and (instance ?F Fire) (instance ?E Explosion) (causes ?F ?E)))
 tests	Attitudes, causation and prevention	John is hungry because John did not eat.	(causesProposition (exists (?JOHN) (and (instance ?JOHN Human) (names "John" ?JOHN) (not (exists (?E) (and (instance ?E Eating) (agent ?E ?JOHN)))))) (exists (?JOHN) (and (instance ?JOHN Human) (names "John" ?JOHN) (attribute ?JOHN Hungry))))
 tests	Attitudes, causation and prevention	High blood pressure causes strokes.	(causesProposition (attribute ?X HighBloodPressure) (exists (?EV) (and (instance ?EV Stroke) (experiencer ?EV ?X))))
@@ -4026,7 +4027,7 @@ batch	475	A house conforms to Mary sings.	(none) not in the lexicon: to
 batch	476	A house doesn't take the force of foul from the dog barks.	(none) not in the lexicon: from
 batch	477	A house equipment count base for an august.	(none) not in the lexicon: for
 batch	478	A house has more dead than the car.	(exists (?C ?H) (and (instance ?C Automobile) (instance ?H House) (greaterThanByQuality ?H ?C Dead)))
-batch	479	A house is a sub-field of the car.	(exists (?C) (and (instance ?C Automobile) (subField House ?C)))
+batch	479	A house is a sub-field of the car.	(none) not in the lexicon: sub-field
 batch	480	A house is accessible from a computer menu.	(exists (?H ?M) (and (instance ?H House) (instance ?M ComputerMenu) (accessibleFromMenu ?H ?M)))
 batch	481	A house is an asset of a doctor.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	482	A house is damp in the opinion of a doctor.	(none) not in the lexicon: in
@@ -4224,7 +4225,7 @@ batch	673	A reservation doesn't end at an instant.	(not (exists (?R ?I) (and (in
 batch	674	A reservation ends at an instant.	(exists (?R ?I) (and (instance ?R Reservation) (instance ?I TimePoint) (reservationEnd ?I ?R)))
 batch	675	A reservation is for 12 customers.	(exists (?R) (and (instance ?R Reservation) (numberOfCustomers Twelve ?R)))
 batch	676	A reservation is fulfilled by a doctor.	(exists (?D ?R ?F) (and (instance ?D Human) (instance ?R GeopoliticalArea) (instance ?F Giving) (attribute ?D MedicalDoctor) (agent ?F ?D) (patient ?F ?R)))
-batch	677	A reservation is not a reservation for 5.	(not (exists (?R) (and (instance ?R Reservation) (reservedRoom ?R 5))))
+batch	677	A reservation is not a reservation for 5.	(none) not in the lexicon: for
 batch	678	A reservation is not a reservation for the dog barks.	(none) not in the lexicon: for
 batch	679	A reservation is not fulfilled by a doctor.	(none) not in the lexicon: by
 batch	680	A resource management program is the resource manager of a software system.	(exists (?P ?S) (and (instance ?P ResourceManagementProgram) (instance ?S SoftwareSystem) (rMProgramOf ?P ?S)))
@@ -5578,7 +5579,7 @@ batch	2027	The legislative branch of France.	(none) every word is in the lexicon
 batch	2028	The length of "Rex".	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2029	The length of the line an one dimensional figure is 2 miles.	(exists (?F) (and (instance ?F OneDimensionalFigure) (lineMeasure ?F (MeasureFn 2 Mile))))
 batch	2030	The life expectancy at birth of France and a year.	(none) not in the lexicon: at
-batch	2031	The life expectancy of women born in France in a year.	(exists (?W ?Y ?B) (and (instance ?W Object) (instance ?Y TimeDuration) (instance ?B Process) (attribute ?W Female) (patient ?B (CellPartFn ?W TimeDuration)) (eventLocated ?B France) (eventLocated ?B ?Y)))
+batch	2031	The life expectancy of women born in France in a year.	(none) not in the lexicon: in, in
 batch	2032	The light is off.	(exists (?L) (and (instance ?L LightFixture) (deviceState ?L DeviceOff)))
 batch	2033	The linear extent of a chair is 2 miles.	(exists (?C) (and (instance ?C Chair) (linearExtent ?C (MeasureFn 2 Mile))))
 batch	2034	The linear extent of a chair is not 2 miles.	(not (exists (?C) (and (instance ?C Chair) (linearExtent ?C (MeasureFn 2 Mile)))))
@@ -5770,7 +5771,7 @@ batch	2219	The shore of Scotland on a mere.	(none) every word is in the lexicon,
 batch	2220	The shutdown of an utility.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2221	The simple interest on an advance during an august is an interest.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2222	The sliding window of a computer path is 3 samples.	(exists (?P) (and (instance ?P ComputerPath) (slidingWindowSize ?P Three)))
-batch	2223	The slope of a rough is not a lxxviii.	(not (exists (?R) (and (instance ?R Object) (attribute ?R Rough) (instance (CellPartFn ?R SlopedArea) PositiveInteger))))
+batch	2223	The slope of a rough is not a lxxviii.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2224	The slope of a rough toward the northeast is 5.	(none) not in the lexicon: toward
 batch	2225	The snowfall rate at France during a minute is an infrared.	(none) not in the lexicon: at
 batch	2226	The soldiers came with their girlfriends.	(exists (?G ?THEY ?G2) (and (instance ?G Collection) (instance ?THEY Human) (instance ?G2 Woman) (memberType ?G Human) (friend ?THEY ?G2) (forall (?S) (=> (and (instance ?S Human) (member ?S ?G) (attribute ?S Soldier)) (exists (?C) (and (instance ?C Arriving) (agent ?C ?S) (agent ?C ?G2)))))))
@@ -5818,7 +5819,7 @@ batch	2267	The unit price of an accelerando for Mary under a pricing scheme is r
 batch	2268	The unpaved highways of Scotland are 5 meters long.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2269	The user feedback score from an user account is 3.	(exists (?A) (and (instance ?A UserAccount) (userFeedbackScore ?A 3)))
 batch	2270	The user name of an user account is an user name.	(exists (?A ?N) (and (instance ?A UserAccount) (instance ?N UserName) (userName ?A ?N)))
-batch	2271	The vaccination prevented an infection.	(exists (?V) (and (instance ?V Vaccination) (prevents ?V InfectiousDisease)))
+batch	2271	The vaccination prevented an infection.	(exists (?V) (and (instance ?V Vaccination) (prevents ?V Infecting)))
 batch	2272	The value of a fleet.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2273	The value of an experimenting during a sunset.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2274	The value of an experimenting during an august.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
@@ -5860,7 +5861,7 @@ batch	2309	User Mary at a web site has bought a fleet.	(exists (?MARY ?S ?F) (an
 batch	2310	User Mary at a web site hasn't bought a fleet.	(exists (?MARY) (and (instance ?MARY Human) (names "Mary" ?MARY) (not (exists (?S ?F) (and (instance ?S WebSite) (instance ?F Fleet) (webPurchases ?F ?MARY ?S))))))
 batch	2311	User a doctor at a web site doesn't have cart a fleet.	(not (exists (?D ?S ?F) (and (instance ?D Human) (instance ?S WebSite) (instance ?F Fleet) (attribute ?D MedicalDoctor) (webcart ?D ?F ?S))))
 batch	2312	Usually, the dog barks.	(exists (?D) (and (instance ?D DomesticDog) (modalAttribute (exists (?B) (and (instance ?B Barking) (agent ?B ?D))) Likely)))
-batch	2313	Vaccination prevents disease.	(preventsSubclass Vaccination DiseaseOrSyndrome)
+batch	2313	Vaccination prevents disease.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2314	Vesicant can be delivered by game.	(biochemicalAgentDelivery BlisterAgent Game)
 batch	2315	Vesicant can not be delivered by game.	(not (biochemicalAgentDelivery BlisterAgent Game))
 batch	2316	Vesicant causes deaf.	(biochemicalAgentSyndrome BlisterAgent Deaf)
@@ -5998,7 +5999,7 @@ batch	2447	crater import partner by fraction in period leech for connective tiss
 batch	2448	crater import total in period leech for connective tissue	(none) not in the lexicon: in, for
 batch	2449	crater includes a reference to leech	(refers Crater Leech)
 batch	2450	crater inhabits leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
-batch	2451	crater inhibits leech	(enzymeInhibitor Crater Leech)
+batch	2451	crater inhibits leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2452	crater is a bid for leech	(none) not in the lexicon: for
 batch	2453	crater is a copy of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2454	crater is a family&nbsp;name of leech	(none) not in the lexicon: family&nbsp;name
@@ -6006,7 +6007,7 @@ batch	2455	crater is a geographic subregion of leech	(none) not in the lexicon: 
 batch	2456	crater is a nontangentialproperpart of leech	(none) not in the lexicon: nontangentialproperpart
 batch	2457	crater is a part of the organization leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2458	crater is a piece of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
-batch	2459	crater is a precondition of leech	(precondition Crater Leech)
+batch	2459	crater is a precondition of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2460	crater is a quarter of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2461	crater is a record of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2462	crater is a registered user of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
@@ -6018,7 +6019,7 @@ batch	2467	crater is a sub-language of leech	(none) not in the lexicon: sub-lang
 batch	2468	crater is a sub-title for leech in connective tissue	(none) not in the lexicon: sub-title, for, in
 batch	2469	crater is a subclass of leech	(subclass Crater Leech)
 batch	2470	crater is a surface of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
-batch	2471	crater is a vaccine for leech	(vaccine Crater Leech)
+batch	2471	crater is a vaccine for leech	(none) not in the lexicon: for
 batch	2472	crater is a visitor to leech	(none) not in the lexicon: to
 batch	2473	crater is accessible from leech	(none) not in the lexicon: from
 batch	2474	crater is an immediate subclass of leech	(immediateSubclass Crater Leech)
@@ -6054,7 +6055,7 @@ batch	2503	crater is not a member of leech	(none) every word is in the lexicon, 
 batch	2504	crater is not a member of leech during connective tissue	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2505	crater is not a part of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2506	crater is not a part of the organization leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
-batch	2507	crater is not a precondition of leech	(not (precondition Crater Leech))
+batch	2507	crater is not a precondition of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2508	crater is not a sibling of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2509	crater is not a sub-plan of leech	(none) not in the lexicon: sub-plan
 batch	2510	crater is not an abbreviation of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
@@ -6146,7 +6147,7 @@ batch	2595	crater weapons cannot shoot projectiles with a caliber of leech	(none
 batch	2596	duration of crater is not leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2597	entities in the process crater are moving leech	(none) not in the lexicon: in
 batch	2598	every crater must have a leech connective tissue	(none) not in the lexicon: must
-batch	2599	instances of crater prevent instances of leech	(preventsSubclass Crater Leech)
+batch	2599	instances of crater prevent instances of leech	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2600	leech and connective tissue are not the foci of crater	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	2601	leech appears as a connective tissue shape located at crater	(none) not in the lexicon: at
 batch	2602	leech creates rating crater	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence

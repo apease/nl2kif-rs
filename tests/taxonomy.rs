@@ -45,9 +45,11 @@ fn breaks_domain() {
     assert_eq!("false\n", breaks("part", "1", "MyWheel"));
     // a process class where a Formula belongs is coerced into "some smoking"
     assert_eq!("false\n", breaks("prohibits", "2", "Smoking"));
-    // a domainSubclass: an attribute is not a class at all; a class not under Process is only scored lower
+    // a domainSubclass: an attribute is not a class at all; DiseaseOrSyndrome is a class of
+    // attributes, not of processes; Smoking is a class of processes
     assert_eq!("true\n", breaks("propertyAmenity", "2", "Fever"));
-    assert_eq!("false\n", breaks("preventsSubclass", "2", "DiseaseOrSyndrome"));
+    assert_eq!("true\n", breaks("preventsSubclass", "2", "DiseaseOrSyndrome"));
+    assert_eq!("false\n", breaks("preventsSubclass", "2", "Smoking"));
     // a constant of unknown type breaks nothing
     assert_eq!("false\n", breaks("possesses", "2", "Glorpness"));
 }

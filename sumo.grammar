@@ -1,5 +1,5 @@
 SUMO-GRAMMAR	1
-# English -> SUO-KIF state transition grammar: 12892 states, 1977 templates, 164463 term phrases, 60637 taxonomy terms
+# English -> SUO-KIF state transition grammar: 12892 states, 1977 templates, 164463 term phrases, 60638 taxonomy terms
 KBOPTION	development	false
 KBOPTION	sumodir	/home/apease/workspace/sumo-nl2kif-master
 KBFILE	sumo	Anatomy.kif	666726c1
@@ -83,7 +83,7 @@ KBFILE	sumo	nlg_supplement_formats.kif	3fa1f8a8
 KBFILE	sumo	pictureList-ImageNet.kif	1c1dac7e
 KBFILE	sumo	pictureList.kif	357192f8
 KBFILE	project	data/extra-formats.kif	f27f6c79
-KBFILE	project	data/extra-terms.kif	c109161c
+KBFILE	project	data/extra-terms.kif	5eb0621d
 KBFILE	project	data/tense.kif	92a7082d
 KBFILE	project	data/example.kif	4b2bc275
 TEMPLATE	EnglishWrittenLanguage	muscleOrigin	the &%origin of %1 is %2
@@ -37707,6 +37707,7 @@ TERM	Cefotetan	cefotetan	1	FORMAT
 TERM	Staphylococcus	staphylococcus	1	FORMAT
 TERM	MRSA	mrsa	1	FORMAT
 TERM	InfectionFn	infection	1	FORMAT
+TERM	Infecting	infection	1	FORMAT
 TERM	SubjectiveAssessmentAttribute	infection	0.0081
 TERM	NormativeAttribute	infection	0.0069
 TERM	ContentBearingObject	infection	0.0097
@@ -42972,6 +42973,7 @@ TERM	Remdesivir	veklury	1	FORMAT
 TERM	McgPerKg	micrograms per kilogram	1	FORMAT
 TERM	Vaccine	vaccine	1	FORMAT
 TERM	vaccine	vaccine	1	FORMAT
+TERM	VaccineFn	vaccine	0.5
 TERM	Vaccination	vaccination	1	FORMAT
 TERM	Scar	vaccination	0.1429
 TERM	Louse	louse	1	FORMAT
@@ -318243,6 +318245,7 @@ INSTANCE	ArtsEntertainmentAndRecreation	IndustryAttribute
 INSTANCE	AccommodationAndFoodServices	IndustryAttribute
 INSTANCE	OtherServicesExceptPublicAdministration	IndustryAttribute
 INSTANCE	PublicAdministration	IndustryAttribute
+INSTANCE	VaccineFn	UnaryFunction
 INSTANCE	Now	TimeInterval
 INSTANCE	MyWheel	Wheel
 INSTANCE	MyCar	Automobile
@@ -340834,6 +340837,7 @@ RANGESUB	TripFn	Transportation
 RANGESUB	TransitFn	Translocation
 RANGESUB	ShipBerthingFn	ShipBerthing
 RANGESUB	AgentOfOrganismFn	BiologicalAgent
+RANGESUB	VaccineFn	Vaccine
 DOMAIN	paternalUncle	1	Organism
 DOMAIN	paternalUncle	2	Organism
 DOMAIN	maternalUncle	1	Organism
@@ -345167,3 +345171,4 @@ DOMAINSUB	prohibitedRole	1	Process
 DOMAINSUB	prohibitedRole	3	Entity
 DOMAINSUB	actionTendency	2	EmotionalBehavioralProcess
 DOMAINSUB	models	2	EngineeringComponent
+DOMAINSUB	VaccineFn	1	Microorganism

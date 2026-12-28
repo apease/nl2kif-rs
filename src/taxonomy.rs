@@ -352,9 +352,9 @@ impl Taxonomy {
     ///   class where a Formula belongs (it becomes "some instance of it") and a class where a
     ///   class (Class, SetOrClass or a class above them) belongs;
     /// * a `domainSubclass`: a constant that is not a class at all (an instance or an attribute
-    ///   where a class belongs). A class that is not under the required one is only scored
-    ///   lower: "Vaccination prevents disease." is `(preventsSubclass Vaccination
-    ///   DiseaseOrSyndrome)` though `DiseaseOrSyndrome` is not a subclass of `Process`.
+    ///   where a class belongs), a class neither under nor above the required one
+    ///   (`DiseaseOrSyndrome`, a class of attributes, where a Process class belongs), or a
+    ///   variable of such a class (the parser makes an indefinite there its class);
     ///
     /// An argument of unknown type, or whose class is more general than the domain, does not
     /// break it.
@@ -366,8 +366,11 @@ impl Taxonomy {
     ///
     /// Returns true if the argument cannot be of the required type.
     pub fn breaks_domain(&self, rel: &str, arg: usize, constant: Option<&str>, instance_of: Option<&str>) -> bool {
-        if self.domain_subclass(rel, arg).is_some() {
-            return constant.is_some_and(|constant| self.is_known(constant) && !self.is_class(constant));
+        if let Some(sub) = self.domain_subclass(rel, arg) {
+            if let Some(constant) = constant {
+                return self.is_known(constant) && (!self.is_class(constant) || self.compatible(constant, &sub) < 0);
+            }
+            return instance_of.is_some_and(|cls| self.compatible(cls, &sub) < 0);
         }
         let Some(dom) = self.domain(rel, arg) else { return false };
         if let Some(constant) = constant {
