@@ -5,7 +5,7 @@
 # GRAMMAR should be built from a SUMO checkout that has MedicalConditions.kif
 # (SUMO master of 2026-12-27 or later); sumo.grammar of 2026-11-25 lacks it.
 #
-# The categories are in order of importance (see report-clinical-cases.md):
+# The categories are in order of importance (see doc/report-clinical-cases.md):
 # the earlier a category, the more case sentences it covers and the more of
 # their meaning a wrong reading loses.
 #

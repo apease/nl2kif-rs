@@ -65,7 +65,7 @@ How to read the counts:
 - The counts overlap, because most sentences show several issues.
 - "Cases" is the number of cases with at least one such sentence.
 
-The per-sentence detail is in `report-clinical-cases-sentences.tsv`. It has one row per unique sentence, with:
+The per-sentence detail is in `doc/report-clinical-cases-sentences.tsv`. It has one row per unique sentence, with:
 - whether it translated;
 - the finding terms it names;
 - its issue tags (I1 to I13);
@@ -90,7 +90,7 @@ nl2kif translate med.grammar --no-frontier --process-types none \
 nl2kif status med.grammar tests/clinical-tests.txt --process-types none
 ```
 
-- **Settings:** the same as the OMCS run (`report.md`), for the same reasons:
+- **Settings:** the same as the earlier OMCS run, for the same reasons:
   - The ProcessTypes sheet only removes readings.
   - The LLM simplifier is off.
   - `--tense ignore` is the default.
@@ -450,8 +450,8 @@ These are SUMO content issues that the tests above depend on. They are not nl2ki
 
 | File | What it is |
 |---|---|
-| `report-clinical-cases.md` | this report |
+| `doc/report-clinical-cases.md` | this report |
 | `tests/clinical-tests.txt` | 97 tests in 14 categories, in the order of the issues above, in the format of `tests/nl2kif-tests.txt` |
-| `report-clinical-cases-sentences.tsv` | every unique corpus sentence with its result, finding terms, issue tags, reason and case ids |
+| `doc/report-clinical-cases-sentences.tsv` | every unique corpus sentence with its result, finding terms, issue tags, reason and case ids |
 
 Written with the help of a Frontier model LLM.
