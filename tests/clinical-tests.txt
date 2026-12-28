@@ -1,0 +1,320 @@
+# Clinical case-report sentences: translation tests for differential diagnosis.
+#
+# Run with
+#   nl2kif status GRAMMAR tests/clinical-tests.txt -o clinical-status.html
+# GRAMMAR should be built from a SUMO checkout that has MedicalConditions.kif
+# (SUMO master of 2026-12-27 or later); sumo.grammar of 2026-11-25 lacks it.
+#
+# The categories are in order of importance for differential diagnosis (see
+# report-clinical-cases.md): the earlier a category, the more case sentences
+# it covers and the more a wrong reading costs the diagnosis.
+#
+# Conventions of the expected translations:
+# - A finding that SUMO defines as an instance (of DiseaseOrSyndrome,
+#   ClinicalFinding, or another attribute) is (attribute PATIENT TERM).
+# - A finding that SUMO defines as a class of process (Headache, Coughing,
+#   Vomiting, Edema, ChestPain, Tachycardia, Pharyngitis, Chills) is an
+#   instance of the class that the patient is the experiencer of.
+# - Absence is the negation of the same formula.
+# - A body part of the patient is (part PART PATIENT).
+# These are the shapes the sumo-ddx engine reads (crates/ddx-engine/src/facts.rs).
+
+## category: 1. Having a finding (relation and sense)
+## options: --tense ignore --process-types none
+# note: today: windRelativePosition, whose second argument must be a RelationalAttribute
+The patient has a fever.
+=> (exists (?P) (and (instance ?P Human) (attribute ?P Fever)))
+# note: today: possesses, whose second argument must be an Object; Fever is an attribute
+The patient has fever.
+=> (exists (?P) (and (instance ?P Human) (attribute ?P Fever)))
+She has diabetes.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Diabetes)))
+She has thrombocytopenia.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Thrombocytopenia)))
+She has abdominal pain.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE AbdominalPain)))
+She has a rash.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Rash)))
+# note: today: LinguisticExpression, a WordNet sense that outranks SUMO's own term Syncope ("syncope", "fainting")
+She has syncope.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Syncope)))
+# note: today: ColorAttribute, a WordNet sense that outranks SUMO's own term Pallor
+She has pallor.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Pallor)))
+# note: today: PathologicProcess, a WordNet sense that outranks SUMO's own term Hemoptysis
+She has hemoptysis.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Hemoptysis)))
+# note: today: PathologicProcess, though SUMO has Jaundice with the name "jaundice"
+She has jaundice.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Jaundice)))
+# note: Headache is a class of process: an instance she experiences, not propertyAmenity
+She has a headache.
+=> (exists (?SHE ?H) (and (instance ?SHE Human) (instance ?H Headache) (experiencer ?H ?SHE)))
+She has nausea.
+=> (exists (?SHE ?N) (and (instance ?SHE Human) (instance ?N Nausea) (experiencer ?N ?SHE)))
+She has vomiting.
+=> (exists (?SHE ?V) (and (instance ?SHE Human) (instance ?V Vomiting) (experiencer ?V ?SHE)))
+She has a cough.
+=> (exists (?SHE ?C) (and (instance ?SHE Human) (instance ?C Coughing) (experiencer ?C ?SHE)))
+She has chest pain.
+=> (exists (?SHE ?C) (and (instance ?SHE Human) (instance ?C ChestPain) (experiencer ?C ?SHE)))
+# note: multiword SUMO name: (termFormat EnglishWrittenLanguage NeckStiffness "stiff neck") must outrank Neck plus an adjective sense
+She has a stiff neck.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE NeckStiffness)))
+# note: multiword SUMO name: (termFormat EnglishWrittenLanguage Pharyngitis "sore throat")
+She has a sore throat.
+=> (exists (?SHE ?P) (and (instance ?SHE Human) (instance ?P Pharyngitis) (experiencer ?P ?SHE)))
+# note: multiword SUMO name; today: vegetationTypePattern, whose first argument must be a GeographicArea
+She has high blood pressure.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE HighBloodPressure)))
+She has loss of appetite.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE LossOfAppetite)))
+
+## category: 2. Coordinated findings
+## options: --tense ignore --process-types none
+# note: every word is known today; no construction covers a coordinated object of "have"
+She has a cough and a fever.
+=> (exists (?SHE ?C) (and (instance ?SHE Human) (instance ?C Coughing) (experiencer ?C ?SHE) (attribute ?SHE Fever)))
+She has diabetes and thrombocytopenia.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Diabetes) (attribute ?SHE Thrombocytopenia)))
+She has diarrhea and vomiting.
+=> (exists (?SHE ?V) (and (instance ?SHE Human) (attribute ?SHE Diarrhea) (instance ?V Vomiting) (experiencer ?V ?SHE)))
+She has fever, cough and dyspnea.
+=> (exists (?SHE ?C) (and (instance ?SHE Human) (attribute ?SHE Fever) (instance ?C Coughing) (experiencer ?C ?SHE) (attribute ?SHE Dyspnea)))
+# note: serial comma
+She had fever, chills, myalgia, and a headache.
+=> (exists (?SHE ?C ?H) (and (instance ?SHE Human) (attribute ?SHE Fever) (instance ?C Chills) (experiencer ?C ?SHE) (attribute ?SHE Myalgia) (instance ?H Headache) (experiencer ?H ?SHE)))
+She has jaundice, hepatomegaly and splenomegaly.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Jaundice) (attribute ?SHE Hepatomegaly) (attribute ?SHE Splenomegaly)))
+
+## category: 3. One unknown function word should not lose the clause
+## options: --tense ignore --process-types none
+# note: "with" is the most frequent unknown word in case sentences (1,798 sentences)
+She presented with fever.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Fever)))
+A woman with diabetes has a fever.
+=> (exists (?W) (and (instance ?W Woman) (attribute ?W Diabetes) (attribute ?W Fever)))
+She has a fever with chills.
+=> (exists (?SHE ?C) (and (instance ?SHE Human) (attribute ?SHE Fever) (instance ?C Chills) (experiencer ?C ?SHE)))
+# note: "also": 206 sentences
+She also has a fever.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Fever)))
+# note: "but": 215 sentences
+She has a fever but no rash.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Fever) (not (attribute ?SHE Rash))))
+# note: "did" and "any": 135 and 213 sentences
+She did not have any rash.
+=> (exists (?SHE) (and (instance ?SHE Human) (not (attribute ?SHE Rash))))
+
+## category: 4. Negated findings
+## options: --tense ignore --process-types none
+# note: today: an Object with the attribute Fever that she does not possess
+She had no fever.
+=> (exists (?SHE) (and (instance ?SHE Human) (not (attribute ?SHE Fever))))
+She does not have a fever.
+=> (exists (?SHE) (and (instance ?SHE Human) (not (attribute ?SHE Fever))))
+# note: today: a Stating whose patient is Fever, so the fever is asserted rather than ruled out
+She denied fever.
+=> (exists (?SHE) (and (instance ?SHE Human) (not (attribute ?SHE Fever))))
+# note: today: asserts (instance ?C ChestPain), the opposite of the sentence
+She denies chest pain.
+=> (exists (?SHE) (and (instance ?SHE Human) (not (exists (?C) (and (instance ?C ChestPain) (experiencer ?C ?SHE))))))
+She had no lymphadenopathy.
+=> (exists (?SHE) (and (instance ?SHE Human) (not (attribute ?SHE Lymphadenopathy))))
+# note: today: "not an instance of some DiseaseOrSyndrome": the finding is lost
+She is not febrile.
+=> (exists (?SHE) (and (instance ?SHE Human) (not (attribute ?SHE Fever))))
+She is afebrile.
+=> (exists (?SHE) (and (instance ?SHE Human) (not (attribute ?SHE Fever))))
+# note: "without": 156 sentences
+She has a fever without a rash.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Fever) (not (attribute ?SHE Rash))))
+# note: the negation covers every member of the list
+She had no fever, cough or rash.
+=> (exists (?SHE) (and (instance ?SHE Human) (not (attribute ?SHE Fever)) (not (exists (?C) (and (instance ?C Coughing) (experiencer ?C ?SHE)))) (not (attribute ?SHE Rash))))
+She was negative for malaria.
+=> (exists (?SHE) (and (instance ?SHE Human) (not (attribute ?SHE Malaria))))
+
+## category: 5. The opening sentence of a case
+## options: --tense ignore --process-types none
+# note: 388 of the 498 PMC cases open with "A N-year-old ..."; today the hyphenated age fails
+A 45-year-old man has a fever.
+=> (exists (?M) (and (instance ?M Man) (age ?M (MeasureFn 45 YearDuration)) (attribute ?M Fever)))
+A 45-year-old man presented with fever.
+=> (exists (?M) (and (instance ?M Man) (age ?M (MeasureFn 45 YearDuration)) (attribute ?M Fever)))
+A 61-year-old woman presented with fever, cough and dyspnea.
+=> (exists (?W ?C) (and (instance ?W Woman) (age ?W (MeasureFn 61 YearDuration)) (attribute ?W Fever) (instance ?C Coughing) (experiencer ?C ?W) (attribute ?W Dyspnea)))
+She is a 30-year-old woman.
+=> (exists (?SHE) (and (instance ?SHE Woman) (age ?SHE (MeasureFn 30 YearDuration))))
+# note: today: a Demonstrating whose instrument is Fever
+A man presented with a fever and a cough.
+=> (exists (?M ?C) (and (instance ?M Man) (attribute ?M Fever) (instance ?C Coughing) (experiencer ?C ?M)))
+She complained of a headache.
+=> (exists (?SHE ?H) (and (instance ?SHE Human) (instance ?H Headache) (experiencer ?H ?SHE)))
+A 30-year-old woman was admitted with jaundice.
+=> (exists (?W) (and (instance ?W Woman) (age ?W (MeasureFn 30 YearDuration)) (attribute ?W Jaundice)))
+
+## category: 6. One patient across the sentences of a case
+## options: --tense ignore --process-types none
+# note: in translate mode every sentence quantifies its own ?SHE; the facts of a case must be about one patient
+& A woman has a fever.
+She has a cough.
+=> (exists (?W ?C) (and (instance ?W Woman) (instance ?C Coughing) (experiencer ?C ?W)))
+& A woman has a fever.
+The patient has jaundice.
+=> (exists (?W) (and (instance ?W Woman) (attribute ?W Jaundice)))
+# note: a finding with no stated bearer, in a case, is the patient's
+& A woman has a fever.
+There was no lymphadenopathy.
+=> (exists (?W) (and (instance ?W Woman) (not (attribute ?W Lymphadenopathy))))
+# note: a relative's finding must not become the patient's
+& A woman has a fever.
+Her father had hypertension.
+=> (exists (?W ?F) (and (instance ?W Woman) (instance ?F Human) (father ?W ?F) (attribute ?F HighBloodPressure)))
+=> (exists (?W) (and (instance ?W Woman) (familyHistory ?W HighBloodPressure)))
+
+## category: 7. Findings stated as adjectives and verbs
+## options: --tense ignore --process-types none
+She is febrile.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Fever)))
+# note: today: some PsychologicalDysfunction
+She was dizzy.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Dizziness)))
+# note: today: a Combining whose patient is Tired
+She felt tired.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Fatigue)))
+# note: today: (color ?SHE White)
+She is pale.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Pallor)))
+He is jaundiced.
+=> (exists (?HE) (and (instance ?HE Human) (attribute ?HE Jaundice)))
+He was tachycardic.
+=> (exists (?HE ?T) (and (instance ?HE Human) (instance ?T Tachycardia) (experiencer ?T ?HE)))
+# note: today: an IntentionalPsychologicalProcess
+She was confused.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Confusion)))
+# note: today: some BiologicalProcess
+He fainted.
+=> (exists (?HE) (and (instance ?HE Human) (attribute ?HE Syncope)))
+# note: today: Exhaling
+He coughed.
+=> (exists (?HE ?C) (and (instance ?HE Human) (instance ?C Coughing) (experiencer ?C ?HE)))
+He coughed up blood.
+=> (exists (?HE) (and (instance ?HE Human) (attribute ?HE Hemoptysis)))
+# note: "twice" and "once" are unknown; the count may be kept or dropped, but not the vomiting
+She vomited twice.
+=> (exists (?SHE ?V) (and (instance ?SHE Human) (instance ?V Vomiting) (experiencer ?V ?SHE)))
+# note: today: (loss ?SHE weight), with the undefined lower-case symbol weight
+She lost weight.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE WeightLoss)))
+She lost her appetite.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE LossOfAppetite)))
+She was sweating heavily.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Sweating)))
+# note: today: an Increasing whose patient is the ankles
+Her ankles were swollen.
+=> (exists (?SHE ?A ?E) (and (instance ?SHE Human) (instance ?A Ankle) (part ?A ?SHE) (instance ?E Edema) (experiencer ?E ?SHE) (eventLocated ?E ?A)))
+# note: today: a Racing whose patient is the heart
+Her heart was racing.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Palpitation)))
+=> (exists (?SHE ?T) (and (instance ?SHE Human) (instance ?T Tachycardia) (experiencer ?T ?SHE)))
+
+## category: 8. Findings at a body site
+## options: --tense ignore --process-types none
+# note: today: (propertyAmenity ?SHE (SpeedFn Pain ?A))
+She has pain in her abdomen.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE AbdominalPain)))
+=> (exists (?SHE ?P ?A) (and (instance ?SHE Human) (instance ?A Abdomen) (part ?A ?SHE) (instance ?P Pain) (experiencer ?P ?SHE) (eventLocated ?P ?A)))
+She has a rash on her chest.
+=> (exists (?SHE ?C) (and (instance ?SHE Human) (instance ?C Chest) (part ?C ?SHE) (attribute ?SHE Rash) (attribute ?C Rash)))
+# note: today: (EdemaFn ?L), and a second ?SHE for "her"
+She has edema in her legs.
+=> (exists (?SHE ?L ?E) (and (instance ?SHE Human) (instance ?L Leg) (part ?L ?SHE) (instance ?E Edema) (experiencer ?E ?SHE) (eventLocated ?E ?L)))
+She has swollen lymph nodes.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Lymphadenopathy)))
+She has an enlarged liver.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Hepatomegaly)))
+She has an enlarged spleen.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Splenomegaly)))
+
+## category: 9. Examinations and tests that reveal a finding
+## options: --tense ignore --process-types none
+# note: today, without "her": (guiElementUncovered Pursuing Hepatomegaly)
+Her examination revealed hepatomegaly.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Hepatomegaly)))
+=> (exists (?SHE ?E) (and (instance ?SHE Human) (instance ?E DiagnosticProcess) (patient ?E ?SHE) (attribute ?SHE Hepatomegaly)))
+Her chest X-ray showed pneumonia.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Pneumonia)))
+Her electrocardiogram showed atrial fibrillation.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE AtrialFibrillation)))
+# note: today: a SubjectiveAssessmentAttribute is the agent of a Growth; the pathogen is in the patient
+Her blood culture grew Salmonella.
+=> (exists (?SHE ?S) (and (instance ?SHE Human) (instance ?S Salmonella) (located ?S ?SHE)))
+
+## category: 10. Duration and onset
+## options: --tense ignore --process-types none
+# note: "for" is unknown in this position (933 sentences); the whole sentence is lost today
+She had a fever for three days.
+=> (exists (?SHE ?T) (and (instance ?SHE Human) (instance ?T TimeInterval) (duration ?T (MeasureFn 3 DayDuration)) (holdsDuring ?T (attribute ?SHE Fever))))
+She has had a cough for two weeks.
+=> (exists (?SHE ?T) (and (instance ?SHE Human) (instance ?T TimeInterval) (duration ?T (MeasureFn 2 WeekDuration)) (holdsDuring ?T (exists (?C) (and (instance ?C Coughing) (experiencer ?C ?SHE))))))
+She developed a rash after the fever.
+=> (exists (?SHE ?T1 ?T2) (and (instance ?SHE Human) (instance ?T1 TimeInterval) (instance ?T2 TimeInterval) (holdsDuring ?T1 (attribute ?SHE Fever)) (holdsDuring ?T2 (attribute ?SHE Rash)) (before (BeginFn ?T1) (BeginFn ?T2))))
+
+## category: 11. Medical and family history
+## options: --tense ignore --process-types none
+# note: passes today; keep it passing
+She has a history of diabetes.
+=> (exists (?SHE) (and (instance ?SHE Human) (priorCondition ?SHE Diabetes)))
+She has a past medical history of hypertension.
+=> (exists (?SHE) (and (instance ?SHE Human) (priorCondition ?SHE HighBloodPressure)))
+# note: passes today; keep it passing
+She has a family history of diabetes.
+=> (exists (?SHE) (and (instance ?SHE Human) (familyHistory ?SHE Diabetes)))
+
+## category: 12. Measurements
+## options: --tense ignore --process-types none
+# note: today: (shape ?T (MeasureFn 39 AngularDegree)) of a Perception
+Her temperature was 39 degrees Celsius.
+=> (exists (?SHE) (and (instance ?SHE Human) (measure ?SHE (MeasureFn 39 CelsiusDegree))))
+# note: today: equipmentCount, whose second argument must be a subclass of Device
+She has a temperature of 39 C.
+=> (exists (?SHE) (and (instance ?SHE Human) (measure ?SHE (MeasureFn 39 CelsiusDegree))))
+# note: needs a SUMO name or rule as well as the parse: no construction today
+Her platelet count was low.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Thrombocytopenia)))
+Mary is 45 years old.
+=> (exists (?MARY) (and (instance ?MARY Human) (names "Mary" ?MARY) (age ?MARY (MeasureFn 45 YearDuration))))
+
+## category: 13. Tokens: possessives and medical words
+## options: --tense ignore --process-types none
+# note: "patient's" is unknown today (41 sentences); the typographic apostrophe U+2019 should read the same (68 sentences)
+The patient's neck was stiff.
+=> (exists (?P) (and (instance ?P Human) (attribute ?P NeckStiffness)))
+# note: "mellitus" is unknown (31 sentences)
+She has diabetes mellitus.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Diabetes)))
+# note: "erythematous" is unknown (42 sentences)
+She has an erythematous rash.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Rash) (attribute ?SHE Erythema)))
+# note: "left-sided" is unknown (20 sentences)
+She has left-sided chest pain.
+=> (exists (?SHE ?C) (and (instance ?SHE Human) (instance ?C ChestPain) (experiencer ?C ?SHE)))
+# note: "inguinal" is unknown (23 sentences)
+She has inguinal lymphadenopathy.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Lymphadenopathy)))
+
+## category: 14. Exposures and drugs
+## options: --tense ignore --process-types none
+# note: passes today; keep it passing
+She was bitten by a mosquito.
+=> (exists (?SHE ?M ?B) (and (instance ?SHE Human) (instance ?M Mosquito) (instance ?B Biting) (agent ?B ?M) (patient ?B ?SHE)))
+# note: passes today; keep it passing
+She returned from Thailand.
+=> (exists (?SHE ?R) (and (instance ?SHE Human) (instance ?R Returning) (agent ?R ?SHE) (origin ?R Thailand)))
+# note: passes today; keep it passing
+She smokes.
+=> (exists (?SHE ?S) (and (instance ?SHE Human) (instance ?S Smoking) (agent ?S ?SHE)))
+# note: today: some IntentionalProcess
+She takes aspirin.
+=> (exists (?SHE ?A ?T) (and (instance ?SHE Human) (instance ?A Aspirin) (instance ?T Ingesting) (agent ?T ?SHE) (patient ?T ?A)))
