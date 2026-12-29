@@ -239,6 +239,10 @@ pub const TRANSLATE_USAGE: &str = r#"  translate GRAMMAR [-t TERMFILE]... [-n N]
                                        prepositional phrase, a sentence adverb, a leading phrase,
                                        a parenthesis); the dropped words are noted, and written as
                                        a comment in --kif-out
+                                   --discourse  keep the referents of earlier sentences: pronouns,
+                                       "the patient", possessives ("her father") and a finding
+                                       with no bearer ("There was no rash.") refer to them; a
+                                       blank line or a line "---" starts a new case
                                    --named-individuals  a first name is one constant (Kim), not ?KIM
                                    --kif-out FILE  also write the translations to a .kif file, each
                                        sentence as a comment, with notes on failures; an input

@@ -7,6 +7,7 @@
 //! Major items: [`translate`], [`Translator`], [`sigma_problems`]. Used by the command line.
 
 use crate::answerer;
+use crate::discourse::{self, Discourse};
 use crate::frontier;
 use crate::grammar::Grammar;
 use crate::jre::jstr;
@@ -37,6 +38,7 @@ struct Options {
     named: bool,
     no_type_check: bool,
     drop_modifiers: bool,
+    discourse: bool,
     no_vampire_qa: bool,
     ask: bool,
     kif_out_file: Option<PathBuf>,
@@ -89,6 +91,7 @@ fn parse_options(args: &[String], grammar: &mut Grammar) -> Result<Options, Stri
         named: false,
         no_type_check: false,
         drop_modifiers: false,
+        discourse: false,
         no_vampire_qa: false,
         ask: true,
         kif_out_file: None,
@@ -167,6 +170,7 @@ fn parse_options(args: &[String], grammar: &mut Grammar) -> Result<Options, Stri
                     "--strict" => options.strict = true,
                     "--no-type-check" => options.no_type_check = true,
                     "--drop-modifiers" => options.drop_modifiers = true,
+                    "--discourse" => options.discourse = true,
                     "--named-individuals" => options.named = true,
                     "--no-vampire-qa" => options.no_vampire_qa = true,
                     "--validate" => options.validate = true,
@@ -229,6 +233,11 @@ pub struct Translator {
     /// Whether a sentence with no reading is read again without a modifier around a word the
     /// lexicon does not know (--drop-modifiers).
     fallback: bool,
+    /// The referents of the case so far, with --discourse: pronouns, "the patient",
+    /// possessives and findings with no bearer are resolved against them.
+    discourse: Option<Discourse>,
+    /// The number of sentences added to the discourse.
+    discourse_sentences: usize,
     check_consistency: bool,
     prover_timeout: u64,
     shown: usize,
@@ -293,6 +302,8 @@ pub fn translate(args: &[String]) -> Result<i32, String> {
         sigma,
         validate: options.validate,
         fallback: options.drop_modifiers,
+        discourse: options.discourse.then(|| Discourse::new(grammar.clone())),
+        discourse_sentences: 0,
         check_consistency: options.check_consistency,
         prover_timeout: options.prover_timeout,
         shown: options.count,
@@ -546,15 +557,37 @@ impl Translator {
                     Ok(_) => {}
                 }
                 let line = line.trim_end_matches(['\n', '\r']).to_string();
+                if self.case_break(&line) {
+                    continue;
+                }
                 if !jstr::is_blank(&line) {
                     self.translate_line(&line);
                 }
             }
         } else {
             for text in sentences {
-                self.translate_line(text);
+                if !self.case_break(text) {
+                    self.translate_line(text);
+                }
             }
         }
+    }
+
+    //=======================================
+    /// With --discourse, start a new case at a blank line or a line "---": the earlier
+    /// sentences' referents are forgotten.
+    ///
+    /// * `line` - the line
+    ///
+    /// Returns true if the line is a case break (and so is not translated).
+    fn case_break(&mut self, line: &str) -> bool {
+        let Some(discourse) = self.discourse.as_mut() else { return false };
+        let text = jstr::strip(line);
+        if text != "---" && !text.is_empty() {
+            return false;
+        }
+        discourse.clear();
+        true
     }
 
     //=======================================
@@ -652,10 +685,21 @@ impl Translator {
     ///
     /// * `sentence` - the sentence
     fn show(&mut self, sentence: &str) {
-        let results = {
-            let _task = progress::start(&format!("translating \"{}\"", abbreviate(sentence, 40)));
-            self.parser.parse(sentence)
+        // with --discourse: the sentence as its references resolve ("The woman has a cough.")
+        let tense = discourse::tense_of(sentence, &self.parser);
+        let rewrite = match self.discourse.as_mut() {
+            Some(discourse) => discourse.resolve(sentence, &mut self.parser, &tense),
+            None => None,
         };
+        let text = rewrite.as_ref().map_or(sentence.to_string(), |rewrite| rewrite.sentence.clone());
+        let mut results = {
+            let _task = progress::start(&format!("translating \"{}\"", abbreviate(sentence, 40)));
+            self.parser.parse(&text)
+        };
+        if let (Some(discourse), Some(rewrite)) = (self.discourse.as_ref(), rewrite.as_ref()) {
+            results = discourse::keeping(results, &rewrite.resolutions, discourse);
+            results = results.into_iter().filter_map(|result| discourse.apply_possessives(&result.kif, &rewrite.resolutions).map(|kif| ParseResult { kif, ..result })).collect();
+        }
         let rejections = self.parser.rejections();
         // no reading: read it again without the modifier it cannot read
         let (results, dropped) = match (results.is_empty() && self.fallback).then(|| self.parser.parse_dropping(sentence)).flatten() {
@@ -668,6 +712,15 @@ impl Translator {
         }
         self.log("");
         self.log(&format!("== {}", sentence));
+        if let (Some(discourse), Some(rewrite)) = (self.discourse.as_ref(), rewrite.as_ref()) {
+            let parts: Vec<String> = rewrite.resolutions.iter().map(|r| format!("{} = {}", r.pronoun, discourse.referent(r.referent).phrase())).collect();
+            let text = format!("read as: {}{}", rewrite.sentence, if parts.is_empty() { String::new() } else { format!(" ({})", parts.join(", ")) });
+            println!("  {}", text);
+            self.log(&format!("   {}", text));
+            if let Some(kif) = self.kif_out.as_mut() {
+                kif.note(sentence, &text);
+            }
+        }
         if !dropped.is_empty() {
             let text = format!("not translated (words the lexicon does not know): {}", dropped.iter().map(|d| format!("\"{}\"", d)).collect::<Vec<_>>().join(", "));
             println!("  {}", text);
@@ -677,6 +730,12 @@ impl Translator {
             }
         }
         self.emit(sentence, &results, &rejections);
+        // the sentence's referents join the discourse
+        if let (Some(discourse), Some(best)) = (self.discourse.as_mut(), results.first()) {
+            self.discourse_sentences += 1;
+            let resolutions = rewrite.map_or(Vec::new(), |rewrite| rewrite.resolutions);
+            discourse.add(self.discourse_sentences, sentence, &best.kif, &best.heads, &tense, &self.parser, &resolutions);
+        }
         let _ = self.log.flush();
     }
 

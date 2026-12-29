@@ -162,3 +162,24 @@ fn translate_drop_modifiers() {
     let dropped = run(&[&base[..], &["--drop-modifiers", sentence]].concat());
     contains_all(&dropped.out, &["not translated (words the lexicon does not know): \"throughout the zorbly night\"", "(attribute ?SHE Fever)"]);
 }
+
+#[test]
+fn translate_discourse() {
+    // --discourse: the sentences of a case are about its person; a blank line starts a new case
+    let dir = TempDir::new("main");
+    let log = dir.file("t.log");
+    let base = ["translate", sumo_grammar(), "--no-frontier", "--no-transcript", "--no-ask", "--log", &log, "--discourse"];
+    let input = "A woman has a fever.\nThe patient had jaundice.\nThere was no lymphadenopathy.\nHer father had hypertension.\n\nShe has a cough.\n";
+    let output = run_with(&[], input, &base);
+    contains_all(
+        &output.out,
+        &[
+            "read as: The woman had jaundice. (the patient = the woman)",
+            "(exists (?W) (and (instance ?W Woman) (attribute ?W Jaundice)))",
+            "(exists (?W) (and (instance ?W Woman) (not (attribute ?W Lymphadenopathy))))",
+            "(father ?W ?F) (attribute ?F HighBloodPressure)",
+        ],
+    );
+    // after the blank line the woman is forgotten: "she" is a new person
+    assert!(output.out.contains("(instance ?SHE Human)") && !output.out.contains("read as: The woman has a cough."), "{}", output);
+}

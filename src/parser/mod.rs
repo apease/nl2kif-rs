@@ -589,6 +589,22 @@ pub(crate) fn relational_of(word: &str) -> Option<(&'static str, &'static str)> 
         "friend" | "friends" => ("Human", "(friend %X %O)"),
         "girlfriend" | "girlfriends" => ("Woman", "(friend %O %X)"),
         "boyfriend" | "boyfriends" => ("Man", "(friend %O %X)"),
+        // kin: SUMO's kinship relations, with the owner's relative as %X
+        "father" | "fathers" => ("Human", "(father %O %X)"),
+        "mother" | "mothers" => ("Human", "(mother %O %X)"),
+        "parent" | "parents" => ("Human", "(parent %O %X)"),
+        "grandfather" | "grandfathers" => ("Human", "(grandfather %O %X)"),
+        "grandmother" | "grandmothers" => ("Human", "(grandmother %O %X)"),
+        "son" | "sons" => ("Human", "(son %X %O)"),
+        "daughter" | "daughters" => ("Human", "(daughter %X %O)"),
+        "brother" | "brothers" => ("Human", "(brother %X %O)"),
+        "sister" | "sisters" => ("Human", "(sister %X %O)"),
+        "sibling" | "siblings" => ("Human", "(sibling %X %O)"),
+        "aunt" | "aunts" => ("Human", "(aunt %X %O)"),
+        "uncle" | "uncles" => ("Human", "(uncle %X %O)"),
+        "cousin" | "cousins" => ("Human", "(cousin %X %O)"),
+        "husband" => ("Human", "(husband %X %O)"),
+        "wife" => ("Human", "(wife %X %O)"),
         _ => return None,
     })
 }

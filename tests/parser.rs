@@ -190,3 +190,12 @@ fn ages_of_case_openings() {
     // "is a N" narrows the subject's class instead of stating both
     assert!(best("She is a 30-year-old woman.").starts_with("(exists (?SHE) (and (instance ?SHE Woman) (age ?SHE (MeasureFn 30 YearDuration))))"));
 }
+
+#[test]
+fn kin_after_a_possessive() {
+    let best = |sentence: &str| run(&["Parser", "-p", sumo_grammar(), sentence]).out.lines().next().unwrap_or("").to_string();
+    // SUMO's kinship relations, the owner first for a parent, the relative first for a sibling
+    let father = best("Her father had hypertension.");
+    assert!(father.contains("(father ?SHE ?F)") && father.contains("(attribute ?F HighBloodPressure)"), "{}", father);
+    assert!(best("His sister had a fever.").contains("(sister ?S ?HE)"));
+}

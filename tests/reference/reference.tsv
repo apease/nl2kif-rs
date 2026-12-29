@@ -78,9 +78,9 @@ tests	Named entities	Mary swims in Lake Tahoe.	(exists (?MARY ?S) (and (instance
 tests	Not yet supported	A woman who reads owns a book.	(none)
 tests	Not yet supported	I believe that my wheel is on my car.	(none)
 tests	Not yet supported	John walks to a store because John is hungry.	(causesProposition (exists (?JOHN) (and (instance ?JOHN Human) (names "John" ?JOHN) (attribute ?JOHN Hungry))) (exists (?JOHN ?S ?W) (and (instance ?JOHN Human) (instance ?S Store) (instance ?W Walking) (names "John" ?JOHN) (agent ?W ?JOHN) (destination ?W ?S))))
-tests	Not yet supported	A man quickly gives a bicycle to a girl.	(exists (?M ?B ?G ?G2) (and (instance ?M Man) (instance ?B Bicycle) (instance ?G Object) (instance ?G2 Giving) (attribute ?G Girl) (agent ?G2 ?M) (patient ?G2 ?B) (destination ?G2 ?G) (manner ?G2 Quick)))
+tests	Not yet supported	A man quickly gives a bicycle to a girl.	(exists (?M ?B ?G ?G2) (and (instance ?M Man) (instance ?B Bicycle) (instance ?G Organism) (instance ?G2 Giving) (attribute ?G Girl) (agent ?G2 ?M) (patient ?G2 ?B) (destination ?G2 ?G) (manner ?G2 Quick)))
 tests	Not yet supported	Every tall woman who reads gave a young man a red book quickly.	(none)
-tests	Not yet supported	If a big dog bites a small child then the child cries loudly.	(=> (and (instance ?D DomesticDog) (instance ?C Object) (instance ?B Biting) (exists (?A) (and (instance ?A SubjectiveWeakPositiveAttribute) (attribute ?D ?A))) (attribute ?C HumanChild) (exists (?A2) (and (instance ?A2 SubjectiveStrongNegativeAttribute) (attribute ?C ?A2))) (agent ?B ?D) (objectTransferred ?B ?C)) (exists (?C2 ?C3) (and (instance ?C2 Human) (instance ?C3 Crying) (agent ?C3 ?C2) (exists (?A3) (and (instance ?A3 SubjectiveAssessmentAttribute) (manner ?C3 ?A3))))))
+tests	Not yet supported	If a big dog bites a small child then the child cries loudly.	(=> (and (instance ?D DomesticDog) (instance ?C Organism) (instance ?B Biting) (exists (?A) (and (instance ?A SubjectiveWeakPositiveAttribute) (attribute ?D ?A))) (attribute ?C HumanChild) (exists (?A2) (and (instance ?A2 SubjectiveStrongNegativeAttribute) (attribute ?C ?A2))) (agent ?B ?D) (objectTransferred ?B ?C)) (exists (?C2) (and (instance ?C2 Crying) (agent ?C2 ?C) (exists (?A3) (and (instance ?A3 SubjectiveAssessmentAttribute) (manner ?C2 ?A3))))))
 tests	Modality and deontic relations	John can drive.	(exists (?JOHN) (and (instance ?JOHN Human) (names "John" ?JOHN) (capability Driving agent ?JOHN)))
 tests	Modality and deontic relations	John cannot swim.	(exists (?JOHN) (and (instance ?JOHN Human) (names "John" ?JOHN) (not (capability Swimming agent ?JOHN))))
 tests	Modality and deontic relations	John can drive a car.	(exists (?JOHN) (and (instance ?JOHN Human) (names "John" ?JOHN) (modalAttribute (exists (?C ?D) (and (instance ?C Automobile) (instance ?D Driving) (agent ?D ?JOHN) (patient ?D ?C))) Possibility)))
@@ -120,7 +120,7 @@ tests	Temporal information	It's cold today.	(exists (?HERE) (and (instance ?HERE
 tests	Temporal information	John was equidistant from Monterey and Salinas at 3:50pm Tuesday.	(exists (?JOHN ?T) (and (instance ?JOHN Human) (instance ?T (MinuteFn 50 (HourFn 15 Tuesday))) (names "John" ?JOHN) (names "Salinas" Salinas) (holdsDuring ?T (exists (?N1 ?N2 ?U) (and (distance ?JOHN Monterey (MeasureFn ?N1 ?U)) (distance ?JOHN Salinas (MeasureFn ?N2 ?U)) (equal ?N1 ?N2))))))
 tests	Temporal information	Mark was asleep at the wheel Saturday night.	(exists (?MARK ?T) (and (instance ?MARK Human) (instance ?T Saturday) (names "Mark" ?MARK) (holdsDuring (EveningFn ?T) (exists (?DR) (and (instance ?DR Driving) (agent ?DR ?MARK) (attribute ?MARK Asleep))))))
 tests	Prepositions, causes, purposes, comparison and quantity	The report is on the table.	(exists (?R ?T) (and (instance ?R Report) (instance ?T Table) (orientation ?R ?T On)))
-tests	Prepositions, causes, purposes, comparison and quantity	The boy is looking towards the beach.	(exists (?B ?B2 ?L) (and (instance ?B Man) (instance ?B2 ShoreArea) (instance ?L Looking) (agent ?L ?B) (destination ?L ?B2)))
+tests	Prepositions, causes, purposes, comparison and quantity	The boy is looking towards the beach.	(exists (?B ?B2 ?L) (and (instance ?B Organism) (instance ?B2 ShoreArea) (instance ?L Looking) (attribute ?B Boy) (agent ?L ?B) (destination ?L ?B2)))
 tests	Prepositions, causes, purposes, comparison and quantity	From this window, the views are magnificent.	(none)
 tests	Prepositions, causes, purposes, comparison and quantity	He ran through the fields.	(exists (?HE ?F ?R) (and (instance ?HE Human) (instance ?F Object) (instance ?R Running) (attribute ?F Field) (agent ?R ?HE) (located ?R ?F)))
 tests	Prepositions, causes, purposes, comparison and quantity	He ran through the field to the house.	(exists (?HE ?F ?H ?R) (and (instance ?HE Human) (instance ?F Object) (instance ?H House) (instance ?R Running) (attribute ?F Field) (agent ?R ?HE) (path ?R ?F) (destination ?R ?H)))
@@ -289,7 +289,7 @@ tests	Temporal word problems	Today is Wednesday.	(none)
 tests	Temporal word problems	What day of the week will it be 100 days from today?	(none)
 tests	Temporal word problems	On what day of the week is Christmas Day in 2027?	(none)
 tests	Temporal word problems	How many days are there after July 4, 2026 until Christmas Day 2026 (not counting July 4, counting December 25)?	(none)
-tests	Temporal word problems	A baby was born on January 31, 2026.	(exists (?B ?B2 ?T) (and (instance ?B Object) (instance ?B2 IntentionalProcess) (instance ?T (DayFn 31 (MonthFn January (YearFn 2026)))) (attribute ?B HumanBaby) (patient ?B2 ?B) (during (WhenFn ?B2) ?T)))
+tests	Temporal word problems	A baby was born on January 31, 2026.	(exists (?B ?B2 ?T) (and (instance ?B Organism) (instance ?B2 IntentionalProcess) (instance ?T (DayFn 31 (MonthFn January (YearFn 2026)))) (attribute ?B HumanBaby) (patient ?B2 ?B) (during (WhenFn ?B2) ?T)))
 tests	Temporal word problems	The baby's checkup is 8 weeks after the day of birth.	(none)
 tests	Temporal word problems	On what date is the checkup?	(none)
 tests	Temporal word problems	Bread must rise for 1 hour 15 minutes, then bake for 40 minutes, then cool for 30 minutes.	(none)
@@ -4114,7 +4114,7 @@ batch	562	A macho is the husband of a lovely.	(exists (?M ?L) (and (instance ?M 
 batch	563	A macho is the nephew of Mary.	(exists (?MARY ?M) (and (instance ?MARY Human) (instance ?M Man) (names "Mary" ?MARY) (nephew ?M ?MARY)))
 batch	564	A macho is the nephew of a doctor.	(exists (?M ?D) (and (instance ?M Man) (instance ?D Human) (attribute ?D MedicalDoctor) (nephew ?M ?D)))
 batch	565	A man is a doctor.	(exists (?M) (and (instance ?M Man) (attribute ?M MedicalDoctor)))
-batch	566	A man quickly gives a bicycle to a girl.	(exists (?M ?B ?G ?G2) (and (instance ?M Man) (instance ?B Bicycle) (instance ?G Object) (instance ?G2 Giving) (attribute ?G Girl) (agent ?G2 ?M) (patient ?G2 ?B) (destination ?G2 ?G) (manner ?G2 Quick)))
+batch	566	A man quickly gives a bicycle to a girl.	(exists (?M ?B ?G ?G2) (and (instance ?M Man) (instance ?B Bicycle) (instance ?G Organism) (instance ?G2 Giving) (attribute ?G Girl) (agent ?G2 ?M) (patient ?G2 ?B) (destination ?G2 ?G) (manner ?G2 Quick)))
 batch	567	A man walks to a store.	(exists (?M ?S ?W) (and (instance ?M Man) (instance ?S Store) (instance ?W Walking) (agent ?W ?M) (destination ?W ?S)))
 batch	568	A man walks.	(exists (?M ?W) (and (instance ?M Man) (instance ?W Walking) (agent ?W ?M)))
 batch	569	A map of a plain is at "Bob".	(none) not in the lexicon: at
@@ -4708,7 +4708,7 @@ batch	1156	I don't want a book.	(exists (?I) (and (instance ?I Human) (not (exis
 batch	1157	I have a book.	(exists (?I ?B) (and (instance ?I Human) (instance ?B Book) (possesses ?I ?B)))
 batch	1158	I met John, a carpenter.	(exists (?I ?JOHN) (and (instance ?I Human) (instance ?JOHN Human) (names "John" ?JOHN) (meetsSpatially ?I ?JOHN) (attribute ?JOHN Carpenter)))
 batch	1159	I want a book or you want my car.	(or (exists (?I ?B) (and (instance ?I Human) (instance ?B Book) (wants ?I ?B))) (exists (?YOU) (and (instance ?YOU Human) (wants ?YOU MyCar))))
-batch	1160	If a big dog bites a small child then the child cries loudly.	(=> (and (instance ?D DomesticDog) (instance ?C Object) (instance ?B Biting) (exists (?A) (and (instance ?A SubjectiveWeakPositiveAttribute) (attribute ?D ?A))) (attribute ?C HumanChild) (exists (?A2) (and (instance ?A2 SubjectiveStrongNegativeAttribute) (attribute ?C ?A2))) (agent ?B ?D) (objectTransferred ?B ?C)) (exists (?C2 ?C3) (and (instance ?C2 Human) (instance ?C3 Crying) (agent ?C3 ?C2) (exists (?A3) (and (instance ?A3 SubjectiveAssessmentAttribute) (manner ?C3 ?A3))))))
+batch	1160	If a big dog bites a small child then the child cries loudly.	(=> (and (instance ?D DomesticDog) (instance ?C Organism) (instance ?B Biting) (exists (?A) (and (instance ?A SubjectiveWeakPositiveAttribute) (attribute ?D ?A))) (attribute ?C HumanChild) (exists (?A2) (and (instance ?A2 SubjectiveStrongNegativeAttribute) (attribute ?C ?A2))) (agent ?B ?D) (objectTransferred ?B ?C)) (exists (?C2) (and (instance ?C2 Crying) (agent ?C2 ?C) (exists (?A3) (and (instance ?A3 SubjectiveAssessmentAttribute) (manner ?C2 ?A3))))))
 batch	1161	If a book is on a table then I want the book.	(=> (and (instance ?B Book) (instance ?T Table) (orientation ?B ?T On)) (exists (?I) (and (instance ?I Human) (wants ?I ?B))))
 batch	1162	If a book was on a table then I wanted the book.	(=> (and (instance ?B Book) (instance ?T Table) (orientation ?B ?T On)) (exists (?I) (and (instance ?I Human) (wants ?I ?B))))
 batch	1163	If all men own cars then a few women want every book.	(=> (forall (?M) (=> (instance ?M Man) (exists (?C) (and (instance ?C Automobile) (possesses ?M ?C))))) (exists (?G) (and (instance ?G Collection) (greaterThan (CardinalityFn ?G) 1) (forall (?W) (=> (member ?W ?G) (and (instance ?W Woman) (forall (?B) (=> (instance ?B Book) (wants ?W ?B)))))))))
@@ -4836,7 +4836,7 @@ batch	1284	John holds 12 seats in the company.	(exists (?C ?JOHN) (and (instance
 batch	1285	John hopes Mary sings will become true.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	1286	John is a commentator on the repair.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	1287	John is a guest at Mary.	(exists (?JOHN ?MARY) (and (instance ?JOHN Human) (instance ?MARY Human) (names "John" ?JOHN) (names "Mary" ?MARY) (guest ?JOHN ?MARY)))
-batch	1288	John is a man.	(exists (?JOHN) (and (instance ?JOHN Human) (names "John" ?JOHN) (instance ?JOHN Man)))
+batch	1288	John is a man.	(exists (?JOHN) (and (instance ?JOHN Man) (names "John" ?JOHN)))
 batch	1289	John is a parent of the daughter a dog.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	1290	John is a patient of a home.	(exists (?JOHN ?H) (and (instance ?JOHN Human) (instance ?H CareOrganization) (names "John" ?JOHN) (medicalPatient ?JOHN ?H)))
 batch	1291	John is a performer on an album.	(exists (?JOHN ?A) (and (instance ?JOHN Human) (instance ?A Album) (names "John" ?JOHN) (albumArtist ?A ?JOHN)))
@@ -5333,7 +5333,7 @@ batch	1781	The biomass of Scotland is not 5 kilograms.	(none) every word is in t
 batch	1782	The birthdate of John is Monday.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	1783	The boiling point of gold is a cool.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	1784	The bond rating of a bond is a financial rating.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
-batch	1785	The boy is looking towards the beach.	(exists (?B ?B2 ?L) (and (instance ?B Man) (instance ?B2 ShoreArea) (instance ?L Looking) (agent ?L ?B) (destination ?L ?B2)))
+batch	1785	The boy is looking towards the beach.	(exists (?B ?B2 ?L) (and (instance ?B Organism) (instance ?B2 ShoreArea) (instance ?L Looking) (attribute ?B Boy) (agent ?L ?B) (destination ?L ?B2)))
 batch	1786	The broad gauge railways of Scotland are 5 meters long.	(none) every word is in the lexicon, but no template, copula, event clause or connective pattern covers the sentence
 batch	1787	The broken pipe caused water damage to the house.	(exists (?P ?BR ?EV ?M0 ?H) (and (instance ?P SmokingPipe) (instance ?BR Breaking) (patient ?BR ?P) (instance ?EV Damaging) (instance ?M0 WaterSolution) (instrument ?EV ?M0) (instance ?H House) (patient ?EV ?H) (causes ?BR ?EV)))
 batch	1788	The burn-in period of an experimenting is not a minute.	(none) not in the lexicon: burn-in
@@ -5354,7 +5354,7 @@ batch	1802	The car can not play the role attached in naming at a strait.	(exists
 batch	1803	The car doesn't confers norm legal for John walks.	(none) not in the lexicon: for
 batch	1804	The car doesn't located at time an august for a house.	(none) not in the lexicon: at, for
 batch	1805	The car flows into a chair.	(exists (?C ?C2 ?F) (and (instance ?C Automobile) (instance ?C2 Chair) (instance ?F LiquidMotion) (patient ?F ?C) (destination ?F ?C2)))
-batch	1806	The car has a dead.	(exists (?C ?D ?H) (and (instance ?C Automobile) (instance ?D Object) (instance ?H Process) (attribute ?D Dead) (patient ?H ?C) (patient ?H ?D)))
+batch	1806	The car has a dead.	(exists (?C ?D ?H) (and (instance ?C Automobile) (instance ?D Organism) (instance ?H Process) (attribute ?D Dead) (patient ?H ?C) (patient ?H ?D)))
 batch	1807	The car is downstream of a house.	(exists (?C ?H) (and (instance ?C Automobile) (instance ?H House) (connectedDownstream ?H ?C)))
 batch	1808	The car is equipped with a minute of piano.	(exists (?C ?M) (and (instance ?C Automobile) (instance ?M Minute) (equipmentCount ?C Piano ?M)))
 batch	1809	The car is green.	(exists (?C) (and (instance ?C Automobile) (color ?C Green)))

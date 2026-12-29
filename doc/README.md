@@ -24,4 +24,5 @@ Build with `make`, or `pdflatex main && pdflatex main`. Needs a TeX Live (or MiK
 | `phase4-20261228.md` | Phase 4 of the clinical-text fixes: lists of findings ("fever, cough and dyspnea"), stated, ruled out member by member, or joined with "or" |
 | `phase5-20261228.md` | Phase 5 of the clinical-text fixes: modifiers read with findings ("presented with", "with", "but no", body sites, durations), and `translate --drop-modifiers`, which drops a modifier the lexicon lacks; its effect on the corpus |
 | `phase6-20261229.md` | Phase 6 of the clinical-text fixes: attributive ages ("A 45-year-old man", "an eight-year-old", "a 15-day-old") as `age`, "male" and "female" as organisms with the attribute, and "She is a woman." narrowing the subject's class |
+| `phase7-20261229.md` | Phase 7 of the clinical-text fixes: `translate --discourse`, which keeps one case's referents across its sentences ("the patient", "she", "her father", "There was no rash."), and kinship relations after a possessive |
 | `report-clinical-cases-sentences.tsv` | Every sentence of that evaluation with its result, issue tags and reason |

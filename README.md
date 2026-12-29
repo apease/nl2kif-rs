@@ -853,6 +853,8 @@ Modifiers are read with findings: "She presented with fever.", "She complained o
 
 An attributive age is read as `age`: "A 45-year-old man has a fever." gives `(age ?M (MeasureFn 45 YearDuration))`, as do "a seventy-one-year-old", "a 15-day-old" (`DayDuration`) and "a 45 year old woman"; "An eight-year-old has a cough." is about a `Human` of that age. "A 45-year-old male" is an `Organism` with the attribute `Male`. See `doc/phase6-20261229.md`.
 
+With `translate --discourse`, the sentences of a case are about its person: "She has a cough.", "The patient had jaundice." and "There was no lymphadenopathy." after "A woman has a fever." are read as about the woman, and "Her father had hypertension." states `(father ?W ?F)` and the father's finding. A blank line or a line `---` starts a new case. Kin after a possessive give SUMO's kinship relations (`father`, `mother`, `sister`, ...). See `doc/phase7-20261229.md`.
+
 ### Names SUMO and WordNet don't know
 
 A run of capitalized words that no SUMO term or WordNet entry covers is read as a proper name (`NamedEntities`), and its type is guessed from the name itself:

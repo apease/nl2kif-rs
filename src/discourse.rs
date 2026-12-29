@@ -348,6 +348,9 @@ impl Discourse {
             return None;
         }
         let mut state = Resolving { words: regex::split(jstr::strip(sentence), "\\s+"), done: Vec::new(), changed: false };
+        if let Some(rewrite) = self.bearer_of_finding(&state.words, parser, scorer) {
+            return Some(rewrite);
+        }
         let mut index = 0;
         while index < state.words.len() {
             let word = regex::replace_all(&state.words[index], "[.,;:!?]+$", "");
@@ -397,6 +400,11 @@ impl Discourse {
                 return true;
             }
         }
+        // "the patient" of a case report is the person the case is about
+        let described = match described {
+            None if noun_ends && jstr::lower(&noun) == "patient" => self.patient(),
+            other => other,
+        };
         let Some(described) = described else { return false };
         let phrase = self.referents[described].phrase();
         state.words[index] = format!("{}{}{}", if index == 0 { jstr::capitalize(&phrase) } else { phrase }, poss, tail);
@@ -488,7 +496,10 @@ impl Discourse {
             return;
         }
         let lower = jstr::lower(word);
-        let possessive = matches!(lower.as_str(), "his" | "its" | "their") || (jstr::eq_ignore_case(word, "her") && index + 1 < state.words.len() && !regex::matches(&state.words[index + 1], "(?i)[.,;:!?]?") && self.is_noun_ahead(&state.words[index + 1]));
+        // "her" before a noun is possessive; at the start of a sentence, where it cannot be
+        // an object, also before a noun that is a verb too ("Her father had ...")
+        let her_possessive = |next: &str| !regex::matches(next, "(?i)[.,;:!?]?") && (self.is_noun_ahead(next) || (index == 0 && !self.g.lookup_term(&regex::replace_all(&jstr::lower(next), "[.,;:!?]+$", "")).is_empty()));
+        let possessive = matches!(lower.as_str(), "his" | "its" | "their") || (jstr::eq_ignore_case(word, "her") && index + 1 < state.words.len() && her_possessive(&state.words[index + 1]));
         let reflexive = lower.ends_with("self") || lower.ends_with("selves");
         let mut rivals = Vec::new();
         let Some(best) = self.choose(state, index, punct, &candidates, kind, possessive, reflexive, tense, parser, scorer, &mut rivals) else { return };
@@ -537,6 +548,73 @@ impl Discourse {
             }
         }
         best
+    }
+
+    //=======================================
+    /// The person (or other organism) a case is about: the first singular organism that was
+    /// the subject of its sentence, or else the first singular organism.
+    ///
+    /// Returns its index, or None.
+    pub fn patient(&self) -> Option<usize> {
+        let tax = &self.g.taxonomy;
+        let organism = |r: usize| {
+            let referent = &self.referents[r];
+            !referent.plural && (referent.cls == "Organism" || tax.is_subclass(&referent.cls, "Organism"))
+        };
+        let all = || self.boxes.iter().flat_map(|drs| drs.referents.iter().copied());
+        all().find(|&r| organism(r) && self.referents[r].subject).or_else(|| all().find(|&r| organism(r)))
+    }
+
+    //=======================================
+    /// Give a finding stated with no bearer to the case's person: "There was no
+    /// lymphadenopathy." becomes "The woman had no lymphadenopathy.", if the noun after
+    /// "there is" (and "no", "a", "an" or "any") names a finding and the rewrite has a
+    /// reading about the person.
+    ///
+    /// * `words` - the sentence's words
+    /// * `parser` - the parser
+    /// * `scorer` - scores the rewrite
+    ///
+    /// Returns the rewrite, or None.
+    fn bearer_of_finding(&self, words: &[String], parser: &mut Parser, scorer: &mut Scorer) -> Option<Rewrite> {
+        if words.len() < 3 || !jstr::eq_ignore_case(&words[0], "there") {
+            return None;
+        }
+        let have = match jstr::lower(&words[1]).as_str() {
+            "is" | "are" => "has",
+            "was" | "were" => "had",
+            _ => return None,
+        };
+        let mut first = 2;
+        if matches!(jstr::lower(&words[first]).as_str(), "no" | "a" | "an" | "any") {
+            first += 1;
+        }
+        // the first noun phrase: up to a comma, a connective or a preposition
+        let mut phrase: Vec<String> = Vec::new();
+        for word in &words[first..] {
+            let item = jstr::lower(&regex::replace_all(word, "[.,;:!?]+$", ""));
+            if matches!(item.as_str(), "and" | "or" | "with" | "in" | "on" | "of" | "for") {
+                break;
+            }
+            phrase.push(item);
+            if word.ends_with(',') || word.ends_with('.') {
+                break;
+            }
+        }
+        let key = phrase.join(" ");
+        let tax = &self.g.taxonomy;
+        let mut forms = vec![key.clone()];
+        forms.extend(parser.singulars_of(&key));
+        if !forms.iter().any(|form| self.g.lookup_term(form).iter().any(|sym| tax.is_finding(sym)) || !self.g.findings('n', form).is_empty()) {
+            return None;
+        }
+        let patient = self.patient()?;
+        let referent = &self.referents[patient];
+        let text = format!("{} {} {}", jstr::capitalize(&referent.phrase()), have, words[2..].join(" "));
+        if scorer(parser, &text, referent).is_nan() {
+            return None;
+        }
+        Some(Rewrite { sentence: text, resolutions: vec![Resolution { pronoun: "(the bearer of the finding)".to_string(), referent: patient, drs: self.box_of(patient), rivals: Vec::new(), possessive: false }] })
     }
 
     //=======================================
@@ -623,7 +701,12 @@ impl Discourse {
             let target = if referent.var.starts_with('?') { fresh(&out, &referent.var) } else { referent.var.clone() };
             let pattern = Regex::cached(&format!("{}(?![\\w-])", regex::quote(&value)));
             out = pattern.replace_all(&out, &regex::quote_replacement(&target));
-            let own = Regex::cached(&format!("{}(?![\\w-])", regex::quote(&referent.var))).replace_all(&referent.conditions.join(" "), &regex::quote_replacement(&target));
+            // the referent's description, without its findings ("Her father ..." after "A
+            // woman has a fever." is not about the fever)
+            let tax = &self.g.taxonomy;
+            let finding = Regex::cached("^\\(attribute \\S+ (\\S+)\\)$");
+            let description: Vec<String> = referent.conditions.iter().filter(|cond| finding.full_captures(cond).is_none_or(|caps| !tax.is_finding(caps.group(1)))).cloned().collect();
+            let own = Regex::cached(&format!("{}(?![\\w-])", regex::quote(&referent.var))).replace_all(&description.join(" "), &regex::quote_replacement(&target));
             let instance_atom = format!("\\(instance {} [A-Za-z]+\\)", regex::quote(&target));
             if referent.var.starts_with('?') {
                 out = Regex::cached(&instance_atom).replace_first(&out, &regex::quote_replacement(&own));
@@ -876,13 +959,17 @@ impl Discourse {
                 if list[2].is("Female") {
                     facts.gender = 'F';
                 }
+                // the bearer of a finding ("A woman has a fever.") is the subject
+                if list[2].atom().is_some_and(|attr| tax.is_finding(attr)) {
+                    facts.subject = true;
+                }
                 facts.own.push(kif_compare::str(&Kif::List(list.clone())));
             } else if rel == "memberType" && list.len() == 3 && list[1].is(item) {
                 facts.member_cls = list[2].atom().map(str::to_string);
                 facts.own.push(kif_compare::str(&Kif::List(list.clone())));
             } else if rel == "possesses" && list.len() == 3 && list[2].is(item) {
                 facts.own.push(kif_compare::str(&Kif::List(list.clone())));
-            } else if rel == "agent" && list.len() == 3 && list[2].is(item) {
+            } else if (rel == "agent" || rel == "experiencer") && list.len() == 3 && list[2].is(item) {
                 facts.subject = true;
             }
         }
