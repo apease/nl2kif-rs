@@ -242,7 +242,10 @@ pub const TRANSLATE_USAGE: &str = r#"  translate GRAMMAR [-t TERMFILE]... [-n N]
                                    --discourse  keep the referents of earlier sentences: pronouns,
                                        "the patient", possessives ("her father") and a finding
                                        with no bearer ("There was no rash.") refer to them; a
-                                       blank line or a line "---" starts a new case
+                                       blank line or a line "---" starts a new case. The case's
+                                       person is a constant, Patient1, Patient2, ...; a line
+                                       "--- ID" starts a case about the patient ID seen before
+                                   --first-patient N  number the patients from N (default 1)
                                    --named-individuals  a first name is one constant (Kim), not ?KIM
                                    --kif-out FILE  also write the translations to a .kif file, each
                                        sentence as a comment, with notes on failures; an input

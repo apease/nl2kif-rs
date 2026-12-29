@@ -165,21 +165,30 @@ fn translate_drop_modifiers() {
 
 #[test]
 fn translate_discourse() {
-    // --discourse: the sentences of a case are about its person; a blank line starts a new case
+    // --discourse: the sentences of a case are about its person, a constant; a blank line
+    // starts a new case with a new person, and "--- ID" a case about a person seen before
     let dir = TempDir::new("main");
     let log = dir.file("t.log");
     let base = ["translate", sumo_grammar(), "--no-frontier", "--no-transcript", "--no-ask", "--log", &log, "--discourse"];
-    let input = "A woman has a fever.\nThe patient had jaundice.\nThere was no lymphadenopathy.\nHer father had hypertension.\n\nShe has a cough.\n";
+    let input = "A woman has a fever.\nThe patient had jaundice.\nThere was no lymphadenopathy.\nHer father had hypertension.\n\nShe has a cough.\nA man has a rash.\n--- Patient1\nA woman has a headache.\n";
     let output = run_with(&[], input, &base);
     contains_all(
         &output.out,
         &[
+            "the case's patient: Patient1",
+            "(and (instance Patient1 Woman) (attribute Patient1 Fever))",
             "read as: The woman had jaundice. (the patient = the woman)",
-            "(exists (?W) (and (instance ?W Woman) (attribute ?W Jaundice)))",
-            "(exists (?W) (and (instance ?W Woman) (not (attribute ?W Lymphadenopathy))))",
-            "(father ?W ?F) (attribute ?F HighBloodPressure)",
+            "(and (instance Patient1 Woman) (attribute Patient1 Jaundice))",
+            "(and (instance Patient1 Woman) (not (attribute Patient1 Lymphadenopathy)))",
+            "(father Patient1 ?F) (attribute ?F HighBloodPressure)",
+            "(instance ?C Coughing) (experiencer ?C Patient2)",
+            "(experiencer ?H Patient1)",
         ],
     );
-    // after the blank line the woman is forgotten: "she" is a new person
-    assert!(output.out.contains("(instance ?SHE Human)") && !output.out.contains("read as: The woman has a cough."), "{}", output);
+    // after the blank line the woman is forgotten: "she" is a new person, and "a man" is
+    // another sentence of her case
+    assert!(!output.out.contains("read as: The woman has a cough.") && !output.out.contains("Patient3"), "{}", output);
+    // --first-patient numbers the patients from N
+    let numbered = run_with(&[], "A man has a rash.\n", &[&base[..], &["--first-patient", "27"]].concat());
+    assert!(numbered.out.contains("(and (instance Patient27 Man) (attribute Patient27 Rash))"), "{}", numbered);
 }

@@ -195,6 +195,52 @@ pub fn keeps(kif: &str, referent: &Referent) -> bool {
 }
 
 //=======================================
+/// Put a constant in place of the variable of a formula that is an instance of a class:
+/// with Patient1 for Woman, "(exists (?W ?C) (and (instance ?W Woman) ...))" becomes
+/// "(exists (?C) (and (instance Patient1 Woman) ...))". If more than one variable is an
+/// instance of the class ("Her father ..." about a Human, whose father is a Human), the one
+/// named as the referent's own variable.
+///
+/// * `kif` - the formula
+/// * `cls` - the class
+/// * `own` - the referent's own variable
+/// * `constant` - the constant
+///
+/// Returns the formula, or None if no variable is an instance of the class, or several are
+/// and none is the referent's own.
+pub fn with_constant(kif: &str, cls: &str, own: &str, constant: &str) -> Option<String> {
+    let instance = Regex::cached(&format!("\\(instance (\\?[\\w-]+) {}\\)", regex::quote(cls)));
+    let mut vars: Vec<String> = instance.find_all(kif).iter().map(|caps| caps.group(1).to_string()).collect();
+    vars.sort();
+    vars.dedup();
+    let var = match vars.as_slice() {
+        [one] => one.clone(),
+        several if several.iter().any(|v| v == own) => own.to_string(),
+        _ => return None,
+    };
+    let var = var.as_str();
+    fn replace(term: &Kif, var: &str, constant: &str) -> Kif {
+        match term {
+            Kif::Atom(atom) if atom == var => Kif::Atom(constant.to_string()),
+            Kif::Atom(_) => term.clone(),
+            Kif::List(list) => {
+                // a quantifier's variable list loses the variable, and the quantifier goes when none is left
+                if list.len() == 3 && matches!(list[0].atom(), Some("exists" | "forall")) {
+                    if let Kif::List(bound) = &list[1] {
+                        let kept: Vec<Kif> = bound.iter().filter(|v| !v.is(var)).cloned().collect();
+                        let body = replace(&list[2], var, constant);
+                        return if kept.is_empty() { body } else { Kif::List(vec![list[0].clone(), Kif::List(kept), body]) };
+                    }
+                }
+                Kif::List(list.iter().map(|item| replace(item, var, constant)).collect())
+            }
+        }
+    }
+    let term = kif_compare::parse(kif).ok()?;
+    Some(kif_compare::str(&replace(&term, var, constant)))
+}
+
+//=======================================
 /// A class name in words ("ColorAttribute" -> "color attribute").
 ///
 /// * `cls` - the class

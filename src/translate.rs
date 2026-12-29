@@ -39,6 +39,7 @@ struct Options {
     no_type_check: bool,
     drop_modifiers: bool,
     discourse: bool,
+    first_patient: usize,
     no_vampire_qa: bool,
     ask: bool,
     kif_out_file: Option<PathBuf>,
@@ -92,6 +93,7 @@ fn parse_options(args: &[String], grammar: &mut Grammar) -> Result<Options, Stri
         no_type_check: false,
         drop_modifiers: false,
         discourse: false,
+        first_patient: 1,
         no_vampire_qa: false,
         ask: true,
         kif_out_file: None,
@@ -164,6 +166,7 @@ fn parse_options(args: &[String], grammar: &mut Grammar) -> Result<Options, Stri
             }
             "--sigma-arg" => options.sigma_args.push(value()?),
             "--transcript" => options.transcript_file = Some(PathBuf::from(value()?)),
+            "--first-patient" => options.first_patient = number(&value()?)? as usize,
             _ => {
                 takes = false;
                 match args[index].as_str() {
@@ -238,6 +241,15 @@ pub struct Translator {
     discourse: Option<Discourse>,
     /// The number of sentences added to the discourse.
     discourse_sentences: usize,
+    /// The case's person, with --discourse: the discourse referent and its identifier.
+    case_patient: Option<(usize, String)>,
+    /// The identifier a case break named ("--- Patient27"), for the next case's person.
+    named_patient: Option<String>,
+    /// The identifiers given out or named, and the next number to try (--first-patient).
+    patient_ids: std::collections::HashSet<String>,
+    next_patient: usize,
+    /// The identifier just given to a case's person, to be printed with the sentence.
+    new_patient: Option<String>,
     check_consistency: bool,
     prover_timeout: u64,
     shown: usize,
@@ -304,6 +316,11 @@ pub fn translate(args: &[String]) -> Result<i32, String> {
         fallback: options.drop_modifiers,
         discourse: options.discourse.then(|| Discourse::new(grammar.clone())),
         discourse_sentences: 0,
+        case_patient: None,
+        named_patient: None,
+        patient_ids: std::collections::HashSet::new(),
+        next_patient: options.first_patient,
+        new_patient: None,
         check_consistency: options.check_consistency,
         prover_timeout: options.prover_timeout,
         shown: options.count,
@@ -575,7 +592,9 @@ impl Translator {
 
     //=======================================
     /// With --discourse, start a new case at a blank line or a line "---": the earlier
-    /// sentences' referents are forgotten.
+    /// sentences' referents are forgotten, and the new case's person gets a new identifier.
+    /// "--- Patient27" names the identifier instead, for a patient seen before, so that the
+    /// cases' formulas are about one individual.
     ///
     /// * `line` - the line
     ///
@@ -583,11 +602,36 @@ impl Translator {
     fn case_break(&mut self, line: &str) -> bool {
         let Some(discourse) = self.discourse.as_mut() else { return false };
         let text = jstr::strip(line);
-        if text != "---" && !text.is_empty() {
-            return false;
-        }
+        let named = match text.strip_prefix("---") {
+            Some(rest) if jstr::strip(rest).is_empty() => None,
+            Some(rest) if regex::matches(jstr::strip(rest), "[A-Za-z][A-Za-z0-9_-]*") => Some(jstr::strip(rest).to_string()),
+            None if text.is_empty() => None,
+            _ => return false,
+        };
         discourse.clear();
+        self.case_patient = None;
+        self.named_patient = named;
         true
+    }
+
+    //=======================================
+    /// An identifier for a new case's person: the one the case break named, or else
+    /// PatientN for the lowest N, from --first-patient on, not yet given out or named.
+    ///
+    /// Returns the identifier.
+    fn patient_id(&mut self) -> String {
+        let id = match self.named_patient.take() {
+            Some(named) => named,
+            None => loop {
+                let id = format!("Patient{}", self.next_patient);
+                self.next_patient += 1;
+                if !self.patient_ids.contains(&id) {
+                    break id;
+                }
+            },
+        };
+        self.patient_ids.insert(id.clone());
+        id
     }
 
     //=======================================
@@ -701,6 +745,14 @@ impl Translator {
             results = results.into_iter().filter_map(|result| discourse.apply_possessives(&result.kif, &rewrite.resolutions).map(|kif| ParseResult { kif, ..result })).collect();
         }
         let rejections = self.parser.rejections();
+        let patient = self.add_to_case(sentence, &results, rewrite.as_ref(), &tense);
+        if let Some((cls, own, id)) = &patient {
+            for result in results.iter_mut() {
+                if let Some(kif) = discourse::with_constant(&result.kif, cls, own, id) {
+                    result.kif = kif;
+                }
+            }
+        }
         // no reading: read it again without the modifier it cannot read
         let (results, dropped) = match (results.is_empty() && self.fallback).then(|| self.parser.parse_dropping(sentence)).flatten() {
             Some((found, dropped)) => (found, dropped),
@@ -721,6 +773,14 @@ impl Translator {
                 kif.note(sentence, &text);
             }
         }
+        if let Some(id) = self.new_patient.take() {
+            let text = format!("the case's patient: {}", id);
+            println!("  {}", text);
+            self.log(&format!("   {}", text));
+            if let Some(kif) = self.kif_out.as_mut() {
+                kif.note(sentence, &text);
+            }
+        }
         if !dropped.is_empty() {
             let text = format!("not translated (words the lexicon does not know): {}", dropped.iter().map(|d| format!("\"{}\"", d)).collect::<Vec<_>>().join(", "));
             println!("  {}", text);
@@ -730,13 +790,37 @@ impl Translator {
             }
         }
         self.emit(sentence, &results, &rejections);
-        // the sentence's referents join the discourse
-        if let (Some(discourse), Some(best)) = (self.discourse.as_mut(), results.first()) {
-            self.discourse_sentences += 1;
-            let resolutions = rewrite.map_or(Vec::new(), |rewrite| rewrite.resolutions);
-            discourse.add(self.discourse_sentences, sentence, &best.kif, &best.heads, &tense, &self.parser, &resolutions);
-        }
         let _ = self.log.flush();
+    }
+
+    //=======================================
+    /// With --discourse, add a sentence's best reading to the case, and give the case's
+    /// person its identifier when the person is first met.
+    ///
+    /// * `sentence` - the sentence
+    /// * `results` - its readings
+    /// * `rewrite` - its references resolved, if any
+    /// * `tense` - its tense
+    ///
+    /// Returns the person's class, variable and identifier if the sentence is about the person.
+    fn add_to_case(&mut self, sentence: &str, results: &[ParseResult], rewrite: Option<&discourse::Rewrite>, tense: &str) -> Option<(String, String, String)> {
+        let best = results.first()?;
+        self.discourse.as_ref()?;
+        self.discourse_sentences += 1;
+        let resolutions = rewrite.map_or(Vec::new(), |rewrite| rewrite.resolutions.clone());
+        let discourse = self.discourse.as_mut().unwrap();
+        let added = discourse.add(self.discourse_sentences, sentence, &best.kif, &best.heads, tense, &self.parser, &resolutions)?;
+        if self.case_patient.is_none() {
+            let found = self.discourse.as_ref().unwrap().patient()?;
+            let id = self.patient_id();
+            self.new_patient = Some(id.clone());
+            self.case_patient = Some((found, id));
+        }
+        let discourse = self.discourse.as_ref().unwrap();
+        let (referent, id) = self.case_patient.clone()?;
+        let mentioned = discourse.boxes()[added].referents.contains(&referent) || resolutions.iter().any(|r| r.referent == referent);
+        let person = discourse.referent(referent);
+        mentioned.then(|| (person.cls.clone(), person.var.clone(), id))
     }
 
     //=======================================
