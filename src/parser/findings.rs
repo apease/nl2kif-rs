@@ -30,6 +30,9 @@ fn is_negation(word: &str) -> bool {
 /// Possessives and articles that may come before the object of "lost" ("lost her appetite").
 const LOST_DETERMINERS: [&str; 8] = ["her", "his", "their", "my", "your", "its", "the", "some"];
 
+/// A member of a list of findings: the finding, the position of its last word, its prior.
+type Member = (String, usize, f64);
+
 impl Parser {
     //=======================================
     /// Add the readings of a span as a clinical finding of its subject.
@@ -255,6 +258,9 @@ impl Parser {
     #[allow(clippy::too_many_arguments)]
     fn have_finding(&mut self, index: usize, mark: usize, object: usize, end: usize, tense: i32, negated: bool, out: &mut Vec<CSem>) {
         let without = (object..end).find(|&i| self.low[i] == "without");
+        if without.is_none() && self.list_findings(index, mark, object, end, tense, negated, out) {
+            return;
+        }
         let first_end = without.unwrap_or(end);
         let Some(firsts) = self.object_findings(object, first_end) else { return };
         let seconds = match without {
@@ -303,8 +309,115 @@ impl Parser {
     }
 
     //=======================================
-    /// "X denies (denied) (any) F": the finding F ruled out, as the patient reports.
+    /// The members of a list of findings, "A, B(,) and C" or "A, B or C": each the best
+    /// finding its noun phrase names (the highest prior; an instance before a class), with
+    /// the position of its last word and its prior. The connective must stand before the
+    /// last member, and the others be separated by commas.
+    ///
+    /// * `object` - the start of the list
+    /// * `end` - its end
+    ///
+    /// Returns the members and whether the list is a disjunction, or None if the span is not
+    /// such a list or a member names no finding.
+    fn finding_list(&self, object: usize, end: usize) -> Option<(Vec<Member>, bool)> {
+        let mut parts = Vec::new();
+        let mut start = object;
+        let mut connective = None;
+        for i in object..end {
+            let word = self.low[i].as_str();
+            if !matches!(word, "," | "and" | "or") {
+                continue;
+            }
+            if word != "," {
+                if connective.is_some() {
+                    return None;
+                }
+                connective = Some(word == "or");
+            }
+            if i > start {
+                parts.push((start, i));
+            }
+            start = i + 1;
+        }
+        let disjunction = connective?;
+        if start >= end || parts.is_empty() || !matches!(self.low[start - 1].as_str(), "and" | "or") {
+            return None;
+        }
+        parts.push((start, end));
+        let tax = &self.g.taxonomy;
+        let mut members = Vec::new();
+        for (begin, until) in parts {
+            let found = self.object_findings(begin, until)?;
+            let weight = |(sym, prior): &(String, f64)| prior + if tax.is_class(sym) { 0.0 } else { INSTANCE_BONUS };
+            let best = found.iter().fold(None::<&(String, f64)>, |best, item| match best {
+                Some(b) if weight(b) >= weight(item) => Some(b),
+                _ => Some(item),
+            })?;
+            members.push((best.0.clone(), until - 1, best.1));
+        }
+        Some((members, disjunction))
+    }
+
+    //=======================================
+    /// Add the reading of a list of findings of a subject: every member stated ("A, B and
+    /// C"), one of them ("A or B"), or with `negated` every member ruled out ("no A, B or C").
+    ///
+    /// * `index` - the start of the subject
+    /// * `mark` - the end of the subject
+    /// * `object` - the start of the list
+    /// * `end` - the end
+    /// * `tense` - the tense
+    /// * `negated` - whether the findings are ruled out
+    /// * `out` - the readings, added to
+    ///
+    /// Returns true if the object is such a list.
+    #[allow(clippy::too_many_arguments)]
+    fn list_findings(&mut self, index: usize, mark: usize, object: usize, end: usize, tense: i32, negated: bool, out: &mut Vec<CSem>) -> bool {
+        let Some((members, disjunction)) = self.finding_list(object, end) else { return false };
+        let pairs: Vec<(String, usize)> = members.iter().map(|(sym, at, _)| (sym.clone(), *at)).collect();
+        let priors: f64 = members.iter().map(|(_, _, prior)| prior).sum::<f64>() / members.len() as f64;
+        for subj in self.bearers(index, mark) {
+            let score = subj.score + (end - index) as f64 + FINDING_BONUS + PRIOR_WEIGHT * priors;
+            let reading = if negated {
+                self.findings_reading(&subj, &[], &pairs, tense, score)
+            } else if disjunction {
+                self.disjoint_findings(&subj, &pairs, tense, score)
+            } else {
+                self.findings_reading(&subj, &pairs, &[], tense, score)
+            };
+            out.push(reading);
+        }
+        true
+    }
+
+    //=======================================
+    /// A reading that a subject has one of some findings: their formulas joined with `or`,
+    /// each with its own instance.
+    fn disjoint_findings(&mut self, subj: &TermP, findings: &[(String, usize)], tense: i32, score: f64) -> CSem {
+        let mut boxes = Vec::new();
+        for (sym, at) in findings {
+            let (more, conds, _) = self.finding_parts(subj, sym, *at);
+            boxes.push(bx(more, conds));
+        }
+        let mut cond = None;
+        for b in boxes.into_iter().rev() {
+            cond = Some(match cond {
+                None => b,
+                Some(rest) => bx(Vec::new(), vec![Cond::Or(b, rest)]),
+            });
+        }
+        let body = cond.map(|b| b.conds.clone()).unwrap_or_default();
+        let refs = subj.refs.clone();
+        self.csem(refs, body, false, tense, None, false, score, subj.unknown.clone())
+    }
+
+    //=======================================
+    /// "X denies (denied) (any) F": the finding F ruled out, as the patient reports; a list is
+    /// ruled out member by member.
     fn denied_finding(&mut self, index: usize, mark: usize, end: usize, tense: i32, out: &mut Vec<CSem>) {
+        if self.list_findings(index, mark, mark + 1, end, tense, true, out) {
+            return;
+        }
         let Some(findings) = self.object_findings(mark + 1, end) else { return };
         for subj in self.bearers(index, mark) {
             for (sym, prior) in &findings {

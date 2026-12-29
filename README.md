@@ -847,6 +847,8 @@ An adjective or verb names a finding through WordNet's derivation and pertainym 
 
 A finding ruled out is the negation of its formula, with the bearer outside the negation: "She had no fever.", "She does not have a fever.", "She denied fever.", "She is not febrile.", "She is afebrile." and "She was negative for malaria." are all `(not (attribute ?SHE Fever))` (or `Malaria`); "She denies chest pain." is `(not (exists (?P) (and (instance ?P ChestPain) (experiencer ?P ?SHE))))`; "She has a fever without a rash." states the fever and rules the rash out. See `doc/phase3-20261228.md`.
 
+A list of findings ("She has fever, cough and dyspnea.", "She had fever, chills, myalgia, and a headache.") states each member; under a negation ("She had no fever, cough or rash.", "He denied fevers, weight loss, or hemoptysis.") each member is ruled out; "She has a fever or a rash." is a disjunction. See `doc/phase4-20261228.md`.
+
 ### Names SUMO and WordNet don't know
 
 A run of capitalized words that no SUMO term or WordNet entry covers is read as a proper name (`NamedEntities`), and its type is guessed from the name itself:
@@ -1250,7 +1252,7 @@ order, `String.format` rounding, `java.util.regex` matching and `LocalDateTime`.
 - Slots that take a whole sentence (`believes`, `knows` with a formula, `holdsDuring`) only accept terms. "I believe that my wheel is on my car" does not parse yet.
 - Function templates are matched as written, so "2th element of my list" works but "the 2th element of my list" does not.
 - Agreement is accepted, not checked: "I wants" also parses.
-- Noun-phrase coordination ("a book and a pen are on the table") and pronoun anaphora ("it") are not handled yet. "the X" does refer back.
+- Noun-phrase coordination ("a book and a pen are on the table") and pronoun anaphora ("it") are not handled yet, except for lists of clinical findings. "the X" does refer back.
 - A template without `%n`, `%n{}` or `%p{}` has no negated form, so it can't be negated.
 
 ## Licence

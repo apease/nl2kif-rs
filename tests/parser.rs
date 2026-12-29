@@ -136,3 +136,18 @@ fn findings_ruled_out() {
     // a negated sentence about something that is no finding keeps its reading
     contains_all(&run(&["Parser", "-p", sumo_grammar(), "I don't want a book."]).out, &["(not (exists (?B) (and (instance ?B Book) (wants ?I ?B))))"]);
 }
+
+#[test]
+fn lists_of_findings() {
+    let best = |sentence: &str| run(&["Parser", "-p", sumo_grammar(), sentence]).out.lines().next().unwrap_or("").to_string();
+    // every member stated, with a serial comma or without
+    let three = best("She has jaundice, hepatomegaly and splenomegaly.");
+    assert!(three.contains("(attribute ?SHE Jaundice) (attribute ?SHE Hepatomegaly) (attribute ?SHE Splenomegaly)"), "{}", three);
+    let serial = best("She had fever, chills, myalgia, and a headache.");
+    assert!(serial.contains("(instance ?C Chills)") && serial.contains("(instance ?H Headache)") && serial.contains("(attribute ?SHE Myalgia)"), "{}", serial);
+    // a negation rules out every member
+    let none = best("She had no fever, cough or rash.");
+    assert!(none.contains("(not (attribute ?SHE Fever))") && none.contains("(not (attribute ?SHE Rash))") && none.contains("(not (exists (?C) (and (instance ?C Coughing)"), "{}", none);
+    // "or" with no negation: one of them
+    assert!(best("She has a fever or a rash.").contains("(or (attribute ?SHE Fever) (attribute ?SHE Rash))"));
+}
