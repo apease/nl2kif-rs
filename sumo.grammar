@@ -1,5 +1,5 @@
 SUMO-GRAMMAR	1
-# English -> SUO-KIF state transition grammar: 12892 states, 1977 templates, 164463 term phrases, 60638 taxonomy terms
+# English -> SUO-KIF state transition grammar: 12892 states, 1977 templates, 164464 term phrases, 60639 taxonomy terms
 KBOPTION	development	false
 KBOPTION	sumodir	/home/apease/workspace/sumo-nl2kif-master
 KBFILE	sumo	Anatomy.kif	666726c1
@@ -83,7 +83,7 @@ KBFILE	sumo	nlg_supplement_formats.kif	3fa1f8a8
 KBFILE	sumo	pictureList-ImageNet.kif	1c1dac7e
 KBFILE	sumo	pictureList.kif	357192f8
 KBFILE	project	data/extra-formats.kif	f27f6c79
-KBFILE	project	data/extra-terms.kif	5eb0621d
+KBFILE	project	data/extra-terms.kif	2e1651f0
 KBFILE	project	data/tense.kif	92a7082d
 KBFILE	project	data/example.kif	4b2bc275
 TEMPLATE	EnglishWrittenLanguage	muscleOrigin	the &%origin of %1 is %2
@@ -76774,6 +76774,7 @@ TERM	EngurePort	engure port	0.5
 TERM	EnighedPondPort	enighed pond port	0.5
 TERM	EnkhuizenPort	enkhuizen port	0.5
 TERM	EnkopingPort	enkoping port	0.5
+TERM	EnlargedFn	enlarged	0.5
 TERM	EnnicePort	ennice port	0.5
 TERM	EnnistymonPort	ennistymon port	0.5
 TERM	EnnorePort	ennore port	0.5
@@ -320810,6 +320811,7 @@ INSTANCE	AccommodationAndFoodServices	IndustryAttribute
 INSTANCE	OtherServicesExceptPublicAdministration	IndustryAttribute
 INSTANCE	PublicAdministration	IndustryAttribute
 INSTANCE	VaccineFn	UnaryFunction
+INSTANCE	EnlargedFn	UnaryFunction
 INSTANCE	Now	TimeInterval
 INSTANCE	MyWheel	Wheel
 INSTANCE	MyCar	Automobile
@@ -343402,6 +343404,7 @@ RANGESUB	TransitFn	Translocation
 RANGESUB	ShipBerthingFn	ShipBerthing
 RANGESUB	AgentOfOrganismFn	BiologicalAgent
 RANGESUB	VaccineFn	Vaccine
+RANGESUB	EnlargedFn	BodyPart
 DOMAIN	paternalUncle	1	Organism
 DOMAIN	paternalUncle	2	Organism
 DOMAIN	maternalUncle	1	Organism
@@ -347736,3 +347739,4 @@ DOMAINSUB	prohibitedRole	3	Entity
 DOMAINSUB	actionTendency	2	EmotionalBehavioralProcess
 DOMAINSUB	models	2	EngineeringComponent
 DOMAINSUB	VaccineFn	1	Microorganism
+DOMAINSUB	EnlargedFn	1	BodyPart

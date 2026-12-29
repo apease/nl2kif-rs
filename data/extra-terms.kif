@@ -19,12 +19,12 @@
 ; (Medicine.kif), and taking it makes the infection unlikely afterwards.
 ; "an infection" is SUMO's process Infecting, which vaccination prevents; WordNet maps the
 ; word to InfectiousDisease, a class of attributes.
-(termFormat EnglishLanguage Infecting "infection")
+(termFormat EnglishWrittenLanguage Infecting "infection")
 
 (instance VaccineFn UnaryFunction)
 (domainSubclass VaccineFn 1 Microorganism)
 (rangeSubclass VaccineFn Vaccine)
-(documentation VaccineFn EnglishLanguage "(&%VaccineFn ?M) is the class of &%Vaccines against the &%Microorganism ?M: those that train an immune system to recognize and fight ?M.")
+(documentation VaccineFn EnglishWrittenLanguage "(&%VaccineFn ?M) is the class of &%Vaccines against the &%Microorganism ?M: those that train an immune system to recognize and fight ?M.")
 
 (=>
   (and
@@ -39,3 +39,43 @@
         (WhenFn ?I))
       (attribute ?O (InfectionFn ?M)))
     Unlikely))
+
+; Enlarged and swollen body parts. (EnlargedFn ?C) is the class of the parts of class ?C
+; that are enlarged or swollen: (EnlargedFn Heart) the enlarged hearts, (EnlargedFn
+; LymphNode) the swollen lymph nodes. Enlarged means larger than the same part of a
+; comparable organism, not larger than every such part: a 100 pound woman's heart is still
+; smaller than a normal heart of a 200 pound man, while a 200 pound man's enlarged heart is
+; likely larger than the heart of a 180 pound man. So the comparison is with a part of the
+; same class, not enlarged, of an organism of the same species whose weight is
+; approximately the same (approximateValue: equal or nearly so).
+(instance EnlargedFn UnaryFunction)
+(domainSubclass EnlargedFn 1 BodyPart)
+(rangeSubclass EnlargedFn BodyPart)
+(documentation EnlargedFn EnglishWrittenLanguage "(&%EnlargedFn ?C) is the class of the &%BodyParts of class ?C that are enlarged or swollen: larger than the parts of class ?C of other &%Organisms of the same &%BiologicalSpecies and about the same weight, which are not enlarged.")
+
+(=>
+  (subclass ?C BodyPart)
+  (subclass (EnlargedFn ?C) ?C))
+
+(=>
+  (and
+    (instance ?P1 (EnlargedFn ?C))
+    (part ?P1 ?O1)
+    (instance ?O1 Organism)
+    (instance ?P2 ?C)
+    (not
+      (instance ?P2 (EnlargedFn ?C)))
+    (part ?P2 ?O2)
+    (instance ?O2 Organism)
+    (not
+      (equal ?O1 ?O2))
+    (instance ?S BiologicalSpecies)
+    (instance ?O1 ?S)
+    (instance ?O2 ?S)
+    (weight ?O1
+      (MeasureFn ?N1 Kilogram))
+    (weight ?O2
+      (MeasureFn ?N2 Kilogram))
+    (approximateValue ?N1 ?N2))
+  (modalAttribute
+    (larger ?P1 ?P2) Likely))
