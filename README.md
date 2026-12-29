@@ -849,6 +849,8 @@ A finding ruled out is the negation of its formula, with the bearer outside the 
 
 A list of findings ("She has fever, cough and dyspnea.", "She had fever, chills, myalgia, and a headache.") states each member; under a negation ("She had no fever, cough or rash.", "He denied fevers, weight loss, or hemoptysis.") each member is ruled out; "She has a fever or a rash." is a disjunction. See `doc/phase4-20261228.md`.
 
+Modifiers are read with findings: "She presented with fever.", "She complained of a headache.", "She also has a fever.", "A woman with diabetes has a fever.", "She has a fever with chills.", "She has a fever but no rash.", a body site ("She has edema in her legs.": the Edema is `eventLocated` in a `Leg` that is `part` of her), and a duration ("She had a fever for three days.": it holds during a `TimeInterval` with that `duration`). With `translate --drop-modifiers`, a sentence with no reading is read again without the modifier around a word the lexicon does not know, and the dropped words are noted. See `doc/phase5-20261228.md`.
+
 ### Names SUMO and WordNet don't know
 
 A run of capitalized words that no SUMO term or WordNet entry covers is read as a proper name (`NamedEntities`), and its type is guessed from the name itself:

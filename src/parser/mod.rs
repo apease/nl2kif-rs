@@ -83,6 +83,37 @@ impl std::fmt::Display for ParseResult {
 }
 
 //=======================================
+/// Adjectives whose prepositional phrase is their complement, which [`Parser::parse_dropping`]
+/// does not drop: "negative for HSV" does not mean "negative".
+const COMPLEMENT_TAKERS: [&str; 12] =
+    ["negative", "positive", "unremarkable", "remarkable", "significant", "suggestive", "consistent", "compatible", "notable", "free", "allergic", "resistant"];
+
+/// Whether a word starts a modifier that may be dropped when its sentence has no reading
+/// ([`Parser::parse_dropping`]): a preposition, a subordinating conjunction or relative
+/// pronoun, or a sentence adverb (a word ending in -ly, or "also", "still", "again").
+///
+/// * `word` - the word, in lower case
+///
+/// Returns true if it does.
+pub fn is_adjunct_opener(word: &str) -> bool {
+    is_phrase_opener(word) || matches!(word, "also" | "still" | "again") || (word.len() > 4 && word.ends_with("ly") && word.chars().all(|c| c.is_ascii_lowercase()))
+}
+
+/// Whether a word starts a prepositional phrase or subordinate clause: a preposition, a
+/// subordinating conjunction or a relative pronoun.
+///
+/// * `word` - the word, in lower case
+///
+/// Returns true if it does.
+fn is_phrase_opener(word: &str) -> bool {
+    const OPENERS: [&str; 35] = [
+        "with", "to", "in", "for", "at", "by", "from", "after", "during", "since", "into", "over", "under", "within", "before", "following", "on", "about",
+        "through", "throughout", "via", "per", "among", "between", "upon", "despite", "because", "until", "while", "when", "which", "who", "whom", "whose",
+        "where",
+    ];
+    OPENERS.contains(&word)
+}
+
 /// Relations whose names stand as plain arguments where no relation belongs: "weight" in
 /// `(loss ?SHE weight)`, "wavelength" in `(CellPartFn ?X wavelength)`. A relation's name is an
 /// argument only where the argument's declared domain is a kind of relation that it is an
@@ -815,6 +846,9 @@ pub struct Parser {
     pub(crate) now: LocalDateTime,
     pub(crate) dropped: BTreeSet<String>,
     pub(crate) template_relations: Option<HashSet<String>>,
+    /// The pairs of consecutive words in templates' English ("short for"), for
+    /// [`Parser::adjunct_around`].
+    template_bigrams: Option<Rc<HashSet<String>>>,
     pub(crate) in_kinship: bool,
     pub(crate) in_apposition: bool,
     pub(crate) inner_depth: i32,
@@ -856,6 +890,7 @@ impl Parser {
             now: LocalDateTime::now(),
             dropped: BTreeSet::new(),
             template_relations: None,
+            template_bigrams: None,
             in_kinship: false,
             in_apposition: false,
             inner_depth: 0,
@@ -1239,6 +1274,14 @@ impl Parser {
     ///
     /// Returns the words.
     pub fn unknown_words(&self) -> Vec<String> {
+        self.unknown_positions().into_iter().map(|mark| self.toks[mark].clone()).collect()
+    }
+
+    //=======================================
+    /// The positions of the words of the last sentence parsed that the lexicon does not know.
+    ///
+    /// Returns them, in order.
+    fn unknown_positions(&self) -> Vec<usize> {
         let mut out = Vec::new();
         let g = &self.g;
         for mark in 0..self.toks.len() {
@@ -1258,9 +1301,135 @@ impl Parser {
             if !g.word_net_senses('n', word).is_empty() {
                 continue;
             }
-            out.push(self.toks[mark].clone());
+            out.push(mark);
         }
         out
+    }
+
+    //=======================================
+    /// Parse a sentence that has no reading by dropping, one at a time and at most three
+    /// times, the smallest modifier around its first word that the lexicon does not know
+    /// ([`Parser::adjunct_around`]), or a parenthesis if every word is known, until the rest
+    /// has a reading. A word not in the lexicon outside a modifier is not dropped.
+    ///
+    /// * `sentence` - the sentence, just parsed with no reading
+    ///
+    /// Returns the readings of the rest and the words dropped, or None.
+    fn parse_dropping_once(&mut self, sentence: &str) -> Option<(Vec<ParseResult>, Vec<String>)> {
+        let mut dropped: Vec<String> = Vec::new();
+        let bigrams = self.template_bigrams();
+        if self.toks.is_empty() || self.toks.join(" ") != crate::tokenizer::tokenize(sentence).join(" ") {
+            self.parse(sentence);
+        }
+        for _ in 0..3 {
+            // the first word not in the lexicon, or else the first parenthesis
+            let first = match self.unknown_positions().first() {
+                Some(&first) => first,
+                None => (0..self.toks.len()).find(|&i| self.low[i] == "(").map(|open| open + 1).filter(|&inside| inside < self.toks.len())?,
+            };
+            let (begin, end) = self.adjunct_around(first, &bigrams)?;
+            let toks = self.toks.clone();
+            dropped.push(toks[begin..end].join(" "));
+            let rest: Vec<String> = toks[..begin].iter().chain(toks[end..].iter()).cloned().collect();
+            if rest.iter().filter(|tok| tok.chars().any(char::is_alphanumeric)).count() < 2 {
+                return None;
+            }
+            let results = self.parse(&rest.join(" "));
+            if !results.is_empty() {
+                return Some((results, dropped));
+            }
+        }
+        None
+    }
+
+    //=======================================
+    /// [`Parser::parse_dropping_once`], leaving the parser as the parse of the whole sentence
+    /// left it (its words, the words it does not know, the terms it dropped) when that fails.
+    ///
+    /// * `sentence` - the sentence, just parsed with no reading
+    ///
+    /// Returns the readings of the rest and the words dropped, or None.
+    pub fn parse_dropping(&mut self, sentence: &str) -> Option<(Vec<ParseResult>, Vec<String>)> {
+        let saved = (self.toks.clone(), self.low.clone(), self.dropped.clone());
+        let found = self.parse_dropping_once(sentence);
+        if found.is_none() {
+            (self.toks, self.low, self.dropped) = saved;
+        }
+        found
+    }
+
+    //=======================================
+    /// The pairs of consecutive words in the templates' English, positive and negated
+    /// ("short for", "married to"), computed once.
+    ///
+    /// Returns them, as "first second".
+    fn template_bigrams(&mut self) -> Rc<HashSet<String>> {
+        if let Some(found) = &self.template_bigrams {
+            return found.clone();
+        }
+        let mut out = HashSet::default();
+        for template in self.g.templates() {
+            for negated in [false, true] {
+                let words: Vec<Option<String>> = template.expand(negated).into_iter().map(|element| element.word).collect();
+                for pair in words.windows(2) {
+                    if let (Some(first), Some(second)) = (&pair[0], &pair[1]) {
+                        out.insert(format!("{} {}", first, second));
+                    }
+                }
+            }
+        }
+        let out = Rc::new(out);
+        self.template_bigrams = Some(out.clone());
+        out
+    }
+
+    //=======================================
+    /// The smallest modifier of the last sentence parsed that contains a position: a
+    /// parenthesis; a leading phrase before the first comma that starts with a preposition
+    /// ("In April 2021, ..."); a prepositional phrase or subordinate clause, from its first
+    /// word to the next punctuation mark, connective or preposition ("with chills", "in the
+    /// emergency department"); or a sentence adverb ("also", "urgently"). A phrase whose
+    /// first word follows the word before it in some template's English ("short for",
+    /// "married to"), or follows an adjective of [`COMPLEMENT_TAKERS`] ("negative for HSV"),
+    /// is a complement, not a modifier: dropping it would change the meaning.
+    ///
+    /// * `at` - the position
+    /// * `bigrams` - the pairs of consecutive words in templates
+    ///
+    /// Returns its span, or None if the position is in no modifier.
+    fn adjunct_around(&self, at: usize, bigrams: &HashSet<String>) -> Option<(usize, usize)> {
+        let n = self.toks.len();
+        let is_stop = |i: usize| matches!(self.low[i].as_str(), "," | ";" | ":" | "." | "!" | "?" | "and" | "but" | "or" | ")");
+        // a parenthesis
+        if let Some(open) = (0..at).rev().find(|&i| self.low[i] == "(") {
+            if let Some(close) = (at..n).find(|&i| self.low[i] == ")") {
+                if !(open..at).any(|i| self.low[i] == ")") {
+                    return Some((open, close + 1));
+                }
+            }
+        }
+        // a leading phrase before the first comma
+        if let Some(comma) = (0..n).find(|&i| self.low[i] == ",") {
+            if at < comma && is_adjunct_opener(&self.low[0]) {
+                return Some((0, comma + 1));
+            }
+        }
+        // a prepositional phrase or subordinate clause containing the position
+        let opener = (0..=at).rev().take_while(|&i| i == at || !is_stop(i)).find(|&i| is_adjunct_opener(&self.low[i]))?;
+        if opener > 0 && (bigrams.contains(&format!("{} {}", self.low[opener - 1], self.low[opener])) || COMPLEMENT_TAKERS.contains(&self.low[opener - 1].as_str())) {
+            return None;
+        }
+        if opener == 0 && !(at < n && self.low[..at].iter().any(|w| w == ",")) {
+            // the sentence's own first word: only with the clause after a comma
+            return None;
+        }
+        // a sentence adverb is one word; a phrase runs to the next stop or phrase
+        if !is_phrase_opener(&self.low[opener]) {
+            return Some((opener, opener + 1));
+        }
+        let end = (at.max(opener) + 1..n).find(|&i| is_stop(i) || is_phrase_opener(&self.low[i])).unwrap_or(n);
+        let end = if end < n && self.low[end] == "," && opener > 0 && self.low[opener - 1] == "," { end + 1 } else { end };
+        Some((opener, end))
     }
 
     //=======================================

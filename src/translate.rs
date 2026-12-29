@@ -36,6 +36,7 @@ struct Options {
     strict: bool,
     named: bool,
     no_type_check: bool,
+    drop_modifiers: bool,
     no_vampire_qa: bool,
     ask: bool,
     kif_out_file: Option<PathBuf>,
@@ -87,6 +88,7 @@ fn parse_options(args: &[String], grammar: &mut Grammar) -> Result<Options, Stri
         strict: false,
         named: false,
         no_type_check: false,
+        drop_modifiers: false,
         no_vampire_qa: false,
         ask: true,
         kif_out_file: None,
@@ -164,6 +166,7 @@ fn parse_options(args: &[String], grammar: &mut Grammar) -> Result<Options, Stri
                 match args[index].as_str() {
                     "--strict" => options.strict = true,
                     "--no-type-check" => options.no_type_check = true,
+                    "--drop-modifiers" => options.drop_modifiers = true,
                     "--named-individuals" => options.named = true,
                     "--no-vampire-qa" => options.no_vampire_qa = true,
                     "--validate" => options.validate = true,
@@ -223,6 +226,9 @@ pub struct Translator {
     simplifier: Option<Simplifier>,
     sigma: Option<Rc<SigmaRs>>,
     validate: bool,
+    /// Whether a sentence with no reading is read again without a modifier around a word the
+    /// lexicon does not know (--drop-modifiers).
+    fallback: bool,
     check_consistency: bool,
     prover_timeout: u64,
     shown: usize,
@@ -286,6 +292,7 @@ pub fn translate(args: &[String]) -> Result<i32, String> {
         simplifier,
         sigma,
         validate: options.validate,
+        fallback: options.drop_modifiers,
         check_consistency: options.check_consistency,
         prover_timeout: options.prover_timeout,
         shown: options.count,
@@ -650,12 +657,25 @@ impl Translator {
             self.parser.parse(sentence)
         };
         let rejections = self.parser.rejections();
+        // no reading: read it again without the modifier it cannot read
+        let (results, dropped) = match (results.is_empty() && self.fallback).then(|| self.parser.parse_dropping(sentence)).flatten() {
+            Some((found, dropped)) => (found, dropped),
+            None => (results, Vec::new()),
+        };
         report_readings(&results, &rejections);
         if !self.typed_at_prompt {
             println!("{}", sentence);
         }
         self.log("");
         self.log(&format!("== {}", sentence));
+        if !dropped.is_empty() {
+            let text = format!("not translated (words the lexicon does not know): {}", dropped.iter().map(|d| format!("\"{}\"", d)).collect::<Vec<_>>().join(", "));
+            println!("  {}", text);
+            self.log(&format!("   {}", text));
+            if let Some(kif) = self.kif_out.as_mut() {
+                kif.note(sentence, &text);
+            }
+        }
         self.emit(sentence, &results, &rejections);
         let _ = self.log.flush();
     }

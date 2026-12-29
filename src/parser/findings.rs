@@ -27,11 +27,46 @@ fn is_negation(word: &str) -> bool {
     matches!(word, "not" | "no" | "never" | "nor" | "without") || word.ends_with("n't")
 }
 
+/// What a finding read with its body site ("pain in her abdomen") scores above one without:
+/// it explains the place phrase more specifically than a reading of "have" with a place.
+const SITE_BONUS: f64 = 1.0;
+
+/// Sentence adverbs that may stand between a subject and its verb, and are dropped ("She
+/// also has a fever.").
+const SENTENCE_ADVERBS: [&str; 9] = ["also", "still", "again", "then", "later", "subsequently", "initially", "now", "currently"];
+
 /// Possessives and articles that may come before the object of "lost" ("lost her appetite").
 const LOST_DETERMINERS: [&str; 8] = ["her", "his", "their", "my", "your", "its", "the", "some"];
 
 /// A member of a list of findings: the finding, the position of its last word, its prior.
 type Member = (String, usize, f64);
+
+/// One finding of a reading: the symbol, the position of its last word, whether it is ruled
+/// out, and its body site (a class of AnatomicalStructure and the position of its word).
+#[derive(Clone)]
+struct Item {
+    sym: String,
+    at: usize,
+    ruled_out: bool,
+    site: Option<(String, usize)>,
+}
+
+/// A duration: the number, the unit (DayDuration) and the position of the unit's word.
+#[derive(Clone)]
+struct Duration {
+    number: String,
+    unit: String,
+    at: usize,
+}
+
+/// A reading of an object that names findings: the findings, whether one of them holds
+/// rather than all, a duration, and the mean prior of the findings' phrases.
+struct ObjectReading {
+    items: Vec<Item>,
+    disjunction: bool,
+    duration: Option<Duration>,
+    prior: f64,
+}
 
 impl Parser {
     //=======================================
@@ -54,7 +89,9 @@ impl Parser {
                 continue;
             }
             let word = self.low[mark].clone();
+            let next = self.low.get(mark + 1).cloned().unwrap_or_default();
             match word.as_str() {
+                "has" | "have" if next == "had" => self.have_finding(index, mark, mark + 2, end, PAST, false, out),
                 "has" | "have" => self.have_finding(index, mark, mark + 1, end, PRESENT, false, out),
                 "had" => self.have_finding(index, mark, mark + 1, end, PAST, false, out),
                 "feel" | "feels" => self.adjective_finding(index, mark, mark + 1, end, PRESENT, false, out),
@@ -77,6 +114,12 @@ impl Parser {
                 self.taking_drug(index, mark, end, tense, out);
             } else if lemmas.iter().any(|lemma| lemma == "deny") {
                 self.denied_finding(index, mark, end, tense, out);
+            } else if (next == "with" && lemmas.iter().any(|lemma| lemma == "present")) || (next == "of" && lemmas.iter().any(|lemma| lemma == "complain")) {
+                // "presented with F", "complained of F": F of the subject
+                self.have_finding(index, mark, mark + 2, end, tense, false, out);
+            } else if (be_present(&word) || be_past(&word)) && next == "admitted" && self.low.get(mark + 2).map(String::as_str) == Some("with") {
+                // "was admitted with F"
+                self.have_finding(index, mark, mark + 3, end, tense, false, out);
             }
         }
     }
@@ -128,20 +171,75 @@ impl Parser {
     ///
     /// Returns the best two such readings, as instances.
     fn bearers(&mut self, index: usize, mark: usize) -> Vec<TermP> {
+        // a sentence adverb before the verb: "She also has a fever."
+        let mark = if mark > index + 1 && SENTENCE_ADVERBS.contains(&self.low[mark - 1].as_str()) { mark - 1 } else { mark };
+        // "a woman with diabetes": the noun phrase, and the findings after "with"
+        let with = (index + 1..mark).find(|&i| self.low[i] == "with");
+        let head_end = with.unwrap_or(mark);
+        let extra = match with {
+            Some(w) => match self.object_items(w + 1, mark, false) {
+                // not a finding ruled out in the subject ("a woman with diabetes but no fever")
+                Some(readings) if readings.iter().all(|r| r.items.iter().all(|item| !item.ruled_out) && r.duration.is_none()) => readings.into_iter().next(),
+                _ => return Vec::new(),
+            },
+            None => None,
+        };
         let g = self.g.clone();
         let tax = &g.taxonomy;
         let mut out = Vec::new();
-        for term in top(&self.read_term(index, mark, 0), 2) {
+        for term in top(&self.read_term(index, head_end, 0), 2) {
             let fits = match (&term.constant, &term.var_class) {
                 (Some(constant), _) => tax.is_instance(constant, "Organism"),
                 (None, Some(cls)) => tax.is_subclass(cls, "Organism"),
                 _ => false,
             };
-            if fits {
-                out.extend(self.as_instance(Some(&term)));
+            if !fits {
+                continue;
+            }
+            let Some(term) = self.as_instance(Some(&term)) else { continue };
+            match &extra {
+                Some(reading) => out.push(self.with_findings(&term, &reading.items)),
+                None => out.push(term),
             }
         }
         out
+    }
+
+    //=======================================
+    /// A bearer with the findings a "with" phrase gives it ("a woman with diabetes"): the
+    /// findings become conditions on the bearer's referent, or referents of their own.
+    ///
+    /// * `term` - the bearer
+    /// * `items` - the findings
+    ///
+    /// Returns the bearer with them.
+    fn with_findings(&mut self, term: &TermP, items: &[Item]) -> TermP {
+        let mut refs: Vec<RefP> = Vec::new();
+        let mut conds: Vec<String> = Vec::new();
+        let mut added: Vec<RefP> = Vec::new();
+        for item in items {
+            let (more, parts, _) = self.finding_parts(term, &item.sym, item.at);
+            let atoms: Vec<String> = parts.iter().filter_map(|cond| if let Cond::Atom(text) = cond { Some(text.clone()) } else { None }).collect();
+            if item.ruled_out || !more.is_empty() {
+                // a process, or a finding ruled out: its own referent carries the condition
+                for r in more {
+                    added.push(Ref::new(&r.var, r.cls.as_deref(), r.quant, r.definite, r.pos, atoms.clone()));
+                }
+            } else {
+                conds.extend(atoms);
+            }
+        }
+        for r in &term.refs {
+            if r.var == term.kif {
+                let mut all = r.conds.clone();
+                all.extend(conds.iter().cloned());
+                refs.push(Ref::new(&r.var, r.cls.as_deref(), r.quant, r.definite, r.pos, all));
+            } else {
+                refs.push(r.clone());
+            }
+        }
+        refs.extend(added);
+        term7(&term.kif, term.score + 1.0, term.unknown.clone(), refs, term.constant.as_deref(), term.var_class.as_deref(), term.class_under.as_deref())
     }
 
     //=======================================
@@ -204,88 +302,256 @@ impl Parser {
     }
 
     //=======================================
-    /// A reading of findings of a subject: some stated, some ruled out. A finding ruled out is
-    /// `(not ...)` of its formula, with its own instance inside and the bearer outside.
+    /// A reading of findings of a subject: their formulas joined with `and`, or with `or`
+    /// when `disjunction`; a finding ruled out is `(not ...)` of its formula, with its own
+    /// instance (and site) inside and the bearer outside. With a duration, the whole holds
+    /// during a TimeInterval of that duration.
     ///
     /// * `subj` - the bearer
-    /// * `stated` - the findings stated, with the positions of their words
-    /// * `ruled_out` - the findings ruled out, with the positions of their words
+    /// * `items` - the findings
+    /// * `disjunction` - whether one of them holds, rather than all
+    /// * `duration` - the duration, (number, unit, position), if any
     /// * `tense` - the clause's tense
     /// * `score` - the reading's score, before [`INSTANCE_BONUS`]
     ///
     /// Returns the reading.
-    fn findings_reading(&mut self, subj: &TermP, stated: &[(String, usize)], ruled_out: &[(String, usize)], tense: i32, score: f64) -> CSem {
-        let mut refs = subj.refs.clone();
+    #[allow(clippy::too_many_arguments)]
+    fn build_findings(&mut self, subj: &TermP, items: &[Item], disjunction: bool, duration: Option<&Duration>, tense: i32, score: f64) -> CSem {
+        let mut refs: Vec<RefP> = Vec::new();
         let mut body = Vec::new();
+        let mut boxes = Vec::new();
         let mut event = None;
-        let first = stated.first().or(ruled_out.first()).map(|(sym, _)| sym.clone()).unwrap_or_default();
-        let score = if self.g.taxonomy.is_class(&first) { score } else { score + INSTANCE_BONUS };
-        for (sym, at) in stated {
-            let (more, conds, var) = self.finding_parts(subj, sym, *at);
-            refs.extend(more);
-            body.extend(conds);
-            event = event.or(var);
+        let score = match items.first() {
+            Some(item) if !self.g.taxonomy.is_class(&item.sym) => score + INSTANCE_BONUS,
+            _ => score,
+        };
+        for item in items {
+            let (mut more, mut conds, var) = self.finding_parts(subj, &item.sym, item.at);
+            if let Some((part, at)) = &item.site {
+                let site = format!("?@nfs{}", at);
+                self.var_class.insert(site.clone(), self.toks[*at].clone());
+                more.push(Ref::new(&site, Some(part), Quant::Exists, false, 100000 + *at as i64, vec![format!("(part {} {})", site, subj.kif)]));
+                conds.push(Cond::Atom(match &var {
+                    Some(var) => format!("(eventLocated {} {})", var, site),
+                    None => format!("(attribute {} {})", site, item.sym),
+                }));
+            }
+            if disjunction {
+                boxes.push(bx(more, conds));
+            } else if item.ruled_out {
+                body.push(Cond::Not(bx(more, conds)));
+            } else {
+                refs.extend(more);
+                body.extend(conds);
+                event = event.or(var);
+            }
         }
-        for (sym, at) in ruled_out {
-            let (more, conds, _) = self.finding_parts(subj, sym, *at);
-            body.push(Cond::Not(bx(more, conds)));
+        let mut cond: Option<Bx> = None;
+        for b in boxes.into_iter().rev() {
+            cond = Some(match cond {
+                None => b,
+                Some(rest) => bx(Vec::new(), vec![Cond::Or(b, rest)]),
+            });
         }
-        self.csem(refs, body, false, tense, event, false, score, subj.unknown.clone())
+        if let Some(cond) = cond {
+            body.extend(cond.conds.iter().cloned());
+        }
+        let mut all = subj.refs.clone();
+        if let Some(duration) = duration {
+            let time = format!("?@nft{}", duration.at);
+            self.var_class.insert(time.clone(), "T".to_string());
+            all.push(Ref::new(&time, Some("TimeInterval"), Quant::Exists, false, 100000 + duration.at as i64, vec![format!("(duration {} (MeasureFn {} {}))", time, duration.number, duration.unit)]));
+            body = vec![Cond::HoldsDuring(time, bx(refs, body))];
+            event = None;
+        } else {
+            all.extend(refs);
+        }
+        self.csem(all, body, false, tense, event, false, score, subj.unknown.clone())
     }
 
     //=======================================
     /// A reading of one finding of a subject, stated or ruled out.
     fn finding_reading(&mut self, subj: &TermP, sym: &str, at: usize, tense: i32, score: f64, negated: bool) -> CSem {
-        let one = [(sym.to_string(), at)];
-        if negated {
-            self.findings_reading(subj, &[], &one, tense, score)
-        } else {
-            self.findings_reading(subj, &one, &[], tense, score)
-        }
+        let item = Item { sym: sym.to_string(), at, ruled_out: negated, site: None };
+        self.build_findings(subj, &[item], false, None, tense, score)
     }
 
     //=======================================
-    /// "X has (a) F", or with `negated` "X has no F" and "X does not have F": the finding F
-    /// of X, stated or ruled out. "X has F without G" states F and rules G out.
+    /// "X has (a) F", or with `negated` "X has no F" and "X does not have F": the findings of
+    /// the object ([`Parser::object_items`]), stated or ruled out, of X.
     ///
     /// * `index` - the start of the subject
     /// * `mark` - the end of the subject
     /// * `object` - the start of the object
     /// * `end` - the end
     /// * `tense` - the tense
-    /// * `negated` - whether the finding is ruled out
+    /// * `negated` - whether the first findings are ruled out
     /// * `out` - the readings, added to
     #[allow(clippy::too_many_arguments)]
     fn have_finding(&mut self, index: usize, mark: usize, object: usize, end: usize, tense: i32, negated: bool, out: &mut Vec<CSem>) {
-        let without = (object..end).find(|&i| self.low[i] == "without");
-        if without.is_none() && self.list_findings(index, mark, object, end, tense, negated, out) {
-            return;
-        }
-        let first_end = without.unwrap_or(end);
-        let Some(firsts) = self.object_findings(object, first_end) else { return };
-        let seconds = match without {
-            Some(w) if !negated => match self.object_findings(w + 1, end) {
-                Some(found) => found,
-                None => return,
-            },
-            Some(_) => return,
-            None => vec![(String::new(), 0.0)],
-        };
+        let Some(object_readings) = self.object_items(object, end, negated) else { return };
         for subj in self.bearers(index, mark) {
-            for (sym, prior) in &firsts {
-                for (other, _) in &seconds {
-                    let score = subj.score + (end - index) as f64 + FINDING_BONUS + PRIOR_WEIGHT * prior;
-                    let first = [(sym.clone(), first_end - 1)];
-                    let second: Vec<(String, usize)> = if other.is_empty() { Vec::new() } else { vec![(other.clone(), end - 1)] };
-                    let reading = if negated {
-                        self.findings_reading(&subj, &[], &first, tense, score)
-                    } else {
-                        self.findings_reading(&subj, &first, &second, tense, score)
-                    };
-                    out.push(reading);
+            for reading in &object_readings {
+                let sites = reading.items.iter().filter(|item| item.site.is_some()).count() as f64;
+                let score = subj.score + (end - index) as f64 + FINDING_BONUS + PRIOR_WEIGHT * reading.prior + SITE_BONUS * sites;
+                let csem = self.build_findings(&subj, &reading.items, reading.disjunction, reading.duration.as_ref(), tense, score);
+                out.push(csem);
+            }
+        }
+    }
+
+    //=======================================
+    /// The readings of an object that names findings: a finding or a list of them ("fever,
+    /// cough and dyspnea"), then any further findings stated ("with chills", "but a rash")
+    /// or ruled out ("without a rash", "but no rash"), each perhaps at a body site ("a rash
+    /// on her chest", "edema in her legs"), and a final duration ("for three days"). The
+    /// first finding's other senses give further readings; the rest take their best.
+    ///
+    /// * `object` - the start
+    /// * `end` - the end
+    /// * `negated` - whether the first findings are ruled out ("no F")
+    ///
+    /// Returns the readings, or None if a part names no finding.
+    fn object_items(&self, object: usize, end: usize, negated: bool) -> Option<Vec<ObjectReading>> {
+        let (end, duration) = match self.duration(object, end) {
+            Some((at, duration)) => (at, Some(duration)),
+            None => (end, None),
+        };
+        // the segments: (start, end, ruled out)
+        let mut segments: Vec<(usize, usize, bool)> = Vec::new();
+        let mut start = object;
+        let mut ruled_out = negated;
+        let mut i = object;
+        while i < end {
+            let word = self.low[i].as_str();
+            let (skip, next_ruled_out) = match word {
+                "with" => (1, false),
+                "without" => (1, true),
+                "but" if self.low.get(i + 1).map(String::as_str) == Some("no") => (2, true),
+                "but" => (1, false),
+                _ => {
+                    i += 1;
+                    continue;
+                }
+            };
+            if i <= start {
+                return None;
+            }
+            segments.push((start, i, ruled_out));
+            start = i + skip;
+            ruled_out = next_ruled_out;
+            i = start;
+        }
+        if start >= end {
+            return None;
+        }
+        segments.push((start, end, ruled_out));
+        // one segment that is a list: its members
+        if segments.len() == 1 {
+            if let Some((members, disjunction)) = self.finding_list(object, end) {
+                let prior = members.iter().map(|(_, _, prior)| prior).sum::<f64>() / members.len() as f64;
+                let items = members.into_iter().map(|(sym, at, _)| Item { sym, at, ruled_out: negated, site: None }).collect();
+                return Some(vec![ObjectReading { items, disjunction: disjunction && !negated, duration, prior }]);
+            }
+        }
+        let mut firsts: Vec<(Item, f64)> = Vec::new();
+        let mut rest: Vec<Item> = Vec::new();
+        for (number, (begin, until, ruled_out)) in segments.into_iter().enumerate() {
+            let (until, site) = match self.site(begin, until) {
+                Some((at, site)) => (at, Some(site)),
+                None => (until, None),
+            };
+            let found = self.object_findings(begin, until)?;
+            let item = |sym: &str| Item { sym: sym.to_string(), at: until - 1, ruled_out, site: site.clone() };
+            if number == 0 {
+                firsts = found.iter().map(|(sym, prior)| (item(sym), *prior)).collect();
+            } else {
+                let (sym, _) = self.best_finding(&found)?;
+                rest.push(item(&sym));
+            }
+        }
+        Some(
+            firsts
+                .into_iter()
+                .map(|(first, prior)| {
+                    let mut items = vec![first];
+                    items.extend(rest.iter().cloned());
+                    ObjectReading { items, disjunction: false, duration: duration.clone(), prior }
+                })
+                .collect(),
+        )
+    }
+
+    //=======================================
+    /// The best of a phrase's findings: the highest prior, an instance before a class.
+    ///
+    /// * `found` - the findings, with their priors
+    ///
+    /// Returns the best, or None if there are none.
+    fn best_finding(&self, found: &[(String, f64)]) -> Option<(String, f64)> {
+        let tax = &self.g.taxonomy;
+        let weight = |(sym, prior): &(String, f64)| prior + if tax.is_class(sym) { 0.0 } else { INSTANCE_BONUS };
+        found.iter().fold(None::<&(String, f64)>, |best, item| match best {
+            Some(b) if weight(b) >= weight(item) => Some(b),
+            _ => Some(item),
+        }).cloned()
+    }
+
+    //=======================================
+    /// A body site at the end of a finding's phrase: "in/on (her, his, their, the) PART",
+    /// where PART names a class of AnatomicalStructure ("abdomen", "legs").
+    ///
+    /// * `begin` - the start of the phrase
+    /// * `end` - its end
+    ///
+    /// Returns where the finding's words end, and the site's class and the position of its
+    /// word, or None.
+    fn site(&self, begin: usize, end: usize) -> Option<(usize, (String, usize))> {
+        let tax = &self.g.taxonomy;
+        let at = (begin + 1..end).rev().find(|&i| matches!(self.low[i].as_str(), "in" | "on"))?;
+        let part = if at + 2 < end && matches!(self.low[at + 1].as_str(), "her" | "his" | "their" | "the") { at + 2 } else { at + 1 };
+        if part + 1 != end {
+            return None;
+        }
+        let mut forms = vec![self.low[part].clone()];
+        forms.extend(self.singulars(&self.low[part]));
+        for form in forms {
+            for sym in self.g.lookup_term(&form) {
+                if tax.is_class(sym) && tax.is_subclass(sym, "AnatomicalStructure") {
+                    return Some((at, (sym.clone(), part)));
                 }
             }
         }
+        None
+    }
+
+    //=======================================
+    /// A duration at the end of a span: "for NUMBER UNIT" ("for three days", "for 2 weeks").
+    ///
+    /// * `begin` - the start of the span
+    /// * `end` - its end
+    ///
+    /// Returns where the span's other words end, and the duration, or None.
+    fn duration(&self, begin: usize, end: usize) -> Option<(usize, Duration)> {
+        if end < begin + 4 || self.low[end - 3] != "for" {
+            return None;
+        }
+        let word = self.low[end - 2].as_str();
+        let number = match super::clauses::NUMBER_WORDS.iter().position(|w| *w == word) {
+            Some(n) => n.to_string(),
+            None if !word.is_empty() && word.chars().all(|c| c.is_ascii_digit()) => word.to_string(),
+            None => return None,
+        };
+        let unit = match self.low[end - 1].trim_end_matches('s') {
+            "minute" => "MinuteDuration",
+            "hour" => "HourDuration",
+            "day" => "DayDuration",
+            "week" => "WeekDuration",
+            "month" => "MonthDuration",
+            "year" => "YearDuration",
+            _ => return None,
+        };
+        Some((end - 3, Duration { number, unit: unit.to_string(), at: end - 1 }))
     }
 
     //=======================================
@@ -359,73 +625,10 @@ impl Parser {
     }
 
     //=======================================
-    /// Add the reading of a list of findings of a subject: every member stated ("A, B and
-    /// C"), one of them ("A or B"), or with `negated` every member ruled out ("no A, B or C").
-    ///
-    /// * `index` - the start of the subject
-    /// * `mark` - the end of the subject
-    /// * `object` - the start of the list
-    /// * `end` - the end
-    /// * `tense` - the tense
-    /// * `negated` - whether the findings are ruled out
-    /// * `out` - the readings, added to
-    ///
-    /// Returns true if the object is such a list.
-    #[allow(clippy::too_many_arguments)]
-    fn list_findings(&mut self, index: usize, mark: usize, object: usize, end: usize, tense: i32, negated: bool, out: &mut Vec<CSem>) -> bool {
-        let Some((members, disjunction)) = self.finding_list(object, end) else { return false };
-        let pairs: Vec<(String, usize)> = members.iter().map(|(sym, at, _)| (sym.clone(), *at)).collect();
-        let priors: f64 = members.iter().map(|(_, _, prior)| prior).sum::<f64>() / members.len() as f64;
-        for subj in self.bearers(index, mark) {
-            let score = subj.score + (end - index) as f64 + FINDING_BONUS + PRIOR_WEIGHT * priors;
-            let reading = if negated {
-                self.findings_reading(&subj, &[], &pairs, tense, score)
-            } else if disjunction {
-                self.disjoint_findings(&subj, &pairs, tense, score)
-            } else {
-                self.findings_reading(&subj, &pairs, &[], tense, score)
-            };
-            out.push(reading);
-        }
-        true
-    }
-
-    //=======================================
-    /// A reading that a subject has one of some findings: their formulas joined with `or`,
-    /// each with its own instance.
-    fn disjoint_findings(&mut self, subj: &TermP, findings: &[(String, usize)], tense: i32, score: f64) -> CSem {
-        let mut boxes = Vec::new();
-        for (sym, at) in findings {
-            let (more, conds, _) = self.finding_parts(subj, sym, *at);
-            boxes.push(bx(more, conds));
-        }
-        let mut cond = None;
-        for b in boxes.into_iter().rev() {
-            cond = Some(match cond {
-                None => b,
-                Some(rest) => bx(Vec::new(), vec![Cond::Or(b, rest)]),
-            });
-        }
-        let body = cond.map(|b| b.conds.clone()).unwrap_or_default();
-        let refs = subj.refs.clone();
-        self.csem(refs, body, false, tense, None, false, score, subj.unknown.clone())
-    }
-
-    //=======================================
-    /// "X denies (denied) (any) F": the finding F ruled out, as the patient reports; a list is
-    /// ruled out member by member.
+    /// "X denies (denied) (any) F": the findings of the object ruled out, as the patient
+    /// reports; a list member by member.
     fn denied_finding(&mut self, index: usize, mark: usize, end: usize, tense: i32, out: &mut Vec<CSem>) {
-        if self.list_findings(index, mark, mark + 1, end, tense, true, out) {
-            return;
-        }
-        let Some(findings) = self.object_findings(mark + 1, end) else { return };
-        for subj in self.bearers(index, mark) {
-            for (sym, prior) in &findings {
-                let score = subj.score + (end - index) as f64 + FINDING_BONUS + PRIOR_WEIGHT * prior;
-                let reading = self.finding_reading(&subj, sym, end - 1, tense, score, true);
-                out.push(reading);
-            }
-        }
+        self.have_finding(index, mark, mark + 1, end, tense, true, out);
     }
 
     //=======================================

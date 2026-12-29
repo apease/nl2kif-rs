@@ -22,4 +22,5 @@ Build with `make`, or `pdflatex main && pdflatex main`. Needs a TeX Live (or MiK
 | `phase2-20261228.md` | Phase 2 of the clinical-text fixes: "has F", "is ADJ", finding verbs, "lost N" and "takes DRUG" read as findings of a person, with the findings WordNet's links name; the regression results and the clinical tests |
 | `phase3-20261228.md` | Phase 3 of the clinical-text fixes: findings ruled out ("no fever", "does not have", "denies", "not febrile", "afebrile", "negative for", "without") as the negation of the finding's formula |
 | `phase4-20261228.md` | Phase 4 of the clinical-text fixes: lists of findings ("fever, cough and dyspnea"), stated, ruled out member by member, or joined with "or" |
+| `phase5-20261228.md` | Phase 5 of the clinical-text fixes: modifiers read with findings ("presented with", "with", "but no", body sites, durations), and `translate --drop-modifiers`, which drops a modifier the lexicon lacks; its effect on the corpus |
 | `report-clinical-cases-sentences.tsv` | Every sentence of that evaluation with its result, issue tags and reason |

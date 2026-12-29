@@ -2978,7 +2978,7 @@ fn unit_of(word: &str) -> Option<&'static str> {
     })
 }
 
-const NUMBER_WORDS: [&str; 13] = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+pub(crate) const NUMBER_WORDS: [&str; 13] = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
 //=======================================
 /// Whether a verb takes an infinitive complement ("allows John to drive").

@@ -151,3 +151,24 @@ fn lists_of_findings() {
     // "or" with no negation: one of them
     assert!(best("She has a fever or a rash.").contains("(or (attribute ?SHE Fever) (attribute ?SHE Rash))"));
 }
+
+#[test]
+fn findings_with_modifiers() {
+    let best = |sentence: &str| run(&["Parser", "-p", sumo_grammar(), sentence]).out.lines().next().unwrap_or("").to_string();
+    // verbs with a preposition, and a sentence adverb
+    assert!(best("She presented with fever.").starts_with("(exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Fever)))"));
+    assert!(best("She complained of a headache.").contains("(instance ?H Headache)"));
+    assert!(best("She also has a fever.").starts_with("(exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Fever)))"));
+    // a finding of the subject's noun phrase
+    assert!(best("A woman with diabetes has a fever.").contains("(attribute ?W Diabetes) (attribute ?W Fever)"));
+    // further findings stated or ruled out
+    assert!(best("She has a fever but no rash.").contains("(attribute ?SHE Fever) (not (attribute ?SHE Rash))"));
+    let chills = best("She has a fever with chills.");
+    assert!(chills.contains("(instance ?C Chills)") && chills.contains("(attribute ?SHE Fever)"), "{}", chills);
+    // a body site, a part of the bearer
+    let edema = best("She has edema in her legs.");
+    assert!(edema.contains("(instance ?L Leg)") && edema.contains("(part ?L ?SHE)") && edema.contains("(eventLocated ?E ?L)"), "{}", edema);
+    // a duration
+    let fever = best("She had a fever for three days.");
+    assert!(fever.contains("(duration ?T (MeasureFn 3 DayDuration))") && fever.contains("(holdsDuring ?T (attribute ?SHE Fever))"), "{}", fever);
+}

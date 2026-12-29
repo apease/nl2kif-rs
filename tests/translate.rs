@@ -148,3 +148,17 @@ fn translate_no_type_check() {
     let unchecked = run(&[&base[..], &["--no-type-check", "The patient has a fever."]].concat());
     assert!(unchecked.out.contains("windRelativePosition"), "{}", unchecked);
 }
+
+#[test]
+fn translate_drop_modifiers() {
+    // --drop-modifiers: the sentence is read without the phrase around the unknown word, which
+    // is noted; without the option the sentence has no reading
+    let dir = TempDir::new("main");
+    let log = dir.file("t.log");
+    let sentence = "She had a fever throughout the zorbly night.";
+    let base = ["translate", sumo_grammar(), "--no-frontier", "--no-transcript", "--no-ask", "--log", &log];
+    let plain = run(&[&base[..], &[sentence]].concat());
+    assert!(plain.out.contains("no matching template"), "{}", plain);
+    let dropped = run(&[&base[..], &["--drop-modifiers", sentence]].concat());
+    contains_all(&dropped.out, &["not translated (words the lexicon does not know): \"throughout the zorbly night\"", "(attribute ?SHE Fever)"]);
+}

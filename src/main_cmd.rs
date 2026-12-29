@@ -234,6 +234,11 @@ pub const TRANSLATE_USAGE: &str = r#"  translate GRAMMAR [-t TERMFILE]... [-n N]
                                    --strict  reject words that are not known terms
                                    --no-type-check  keep readings whose arguments break a
                                        relation's declared domain (they are thrown out by default)
+                                   --drop-modifiers  read a sentence with no reading again without
+                                       the modifier around a word the lexicon does not know (a
+                                       prepositional phrase, a sentence adverb, a leading phrase,
+                                       a parenthesis); the dropped words are noted, and written as
+                                       a comment in --kif-out
                                    --named-individuals  a first name is one constant (Kim), not ?KIM
                                    --kif-out FILE  also write the translations to a .kif file, each
                                        sentence as a comment, with notes on failures; an input
