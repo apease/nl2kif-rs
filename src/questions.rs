@@ -123,7 +123,9 @@ pub fn looks_like_question(text: &str) -> bool {
     }
     let words = regex::split(stripped, "\\s+");
     let first = jstr::lower(words.first().map(String::as_str).unwrap_or(""));
-    is_wh(&first) || is_unsupported_wh(&first) || first == "when" || (is_auxiliary(&first) && words.len() > 2 && !stripped.ends_with('.'))
+    // "When she arrived, she had a fever." is a statement: a clause and its main clause
+    let when_question = first == "when" && !(stripped.ends_with('.') && (stripped.contains(',') || words.iter().any(|w| jstr::eq_ignore_case(w, "then"))));
+    is_wh(&first) || is_unsupported_wh(&first) || when_question || (is_auxiliary(&first) && words.len() > 2 && !stripped.ends_with('.'))
 }
 
 //=======================================

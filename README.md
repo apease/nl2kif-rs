@@ -855,6 +855,8 @@ An attributive age is read as `age`: "A 45-year-old man has a fever." gives `(ag
 
 With `translate --discourse`, the sentences of a case are about its person: "She has a cough.", "The patient had jaundice." and "There was no lymphadenopathy." after "A woman has a fever." are read as about the woman, and "Her father had hypertension." states `(father ?W ?F)` and the father's finding. A blank line or a line `---` starts a new case. The case's person is a constant, `Patient1`, `Patient2`, ... (from `--first-patient N`), in every formula about them; a line `--- Patient1` starts a case about a patient seen before. Kin after a possessive give SUMO's kinship relations (`father`, `mother`, `sister`, ...). See `doc/phase7-20261229.md`.
 
+Clinical exams and measurements: "Her examination revealed hepatomegaly.", "Her chest X-ray showed pneumonia." and "The patient's neck was stiff." state the finding of her; "Her blood culture grew Salmonella." puts a `Salmonella` `located` in her; "Her temperature was 39 degrees Celsius." and "She has a temperature of 39 C." are `(measure ?SHE (MeasureFn 39 CelsiusDegree))`. A genitive ("John's dog", "the patient's mother") is a noun phrase. Typographic apostrophes, quotes and dashes are read as ASCII, and "39C" as "39 C". See `doc/phase8-20261229.md`.
+
 ### Names SUMO and WordNet don't know
 
 A run of capitalized words that no SUMO term or WordNet entry covers is read as a proper name (`NamedEntities`), and its type is guessed from the name itself:

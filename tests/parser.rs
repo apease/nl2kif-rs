@@ -199,3 +199,39 @@ fn kin_after_a_possessive() {
     assert!(father.contains("(father ?SHE ?F)") && father.contains("(attribute ?F HighBloodPressure)"), "{}", father);
     assert!(best("His sister had a fever.").contains("(sister ?S ?HE)"));
 }
+
+#[test]
+fn genitives() {
+    let best = |sentence: &str| run(&["Parser", "-p", sumo_grammar(), sentence]).out.lines().next().unwrap_or("").to_string();
+    // "OWNER's N": possession, or the relation of a relational noun
+    let dog = best("John's dog barks.");
+    assert!(dog.contains("(possesses ?JOHN ?D)") && dog.contains("(agent ?B ?D)"), "{}", dog);
+    assert!(best("The patient's mother had diabetes.").contains("(mother ?P ?M) (attribute ?M Diabetes)"));
+}
+
+#[test]
+fn exams_measurements_and_modifiers() {
+    let best = |sentence: &str| run(&["Parser", "-p", sumo_grammar(), sentence]).out.lines().next().unwrap_or("").to_string();
+    // a part of the patient with an adjective: the finding "ADJ N" names
+    assert!(best("The patient's neck was stiff.").starts_with("(exists (?P) (and (instance ?P Human) (attribute ?P NeckStiffness)))"));
+    assert!(best("Her neck was not stiff.").contains("(not (attribute ?SHE NeckStiffness))"));
+    // an examination's result, a culture's organism
+    assert!(best("Her examination revealed hepatomegaly.").starts_with("(exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Hepatomegaly)))"));
+    assert!(best("His examination showed no rash.").contains("(not (attribute ?HE Rash))"));
+    let culture = best("Her blood culture grew Salmonella.");
+    assert!(culture.contains("(instance ?S Salmonella)") && culture.contains("(located ?S ?SHE)"), "{}", culture);
+    // measurements, with the unit's spellings
+    assert!(best("Her temperature was 39 degrees Celsius.").contains("(measure ?SHE (MeasureFn 39 CelsiusDegree))"));
+    assert!(best("She has a temperature of 39 C.").contains("(measure ?SHE (MeasureFn 39 CelsiusDegree))"));
+    assert!(best("Her weight was 50 kg.").contains("(weight ?SHE (MeasureFn 50 Kilogram))"));
+    // modifiers of a finding: dropped, or adding the finding their noun names
+    assert!(best("She has inguinal lymphadenopathy.").contains("(attribute ?SHE Lymphadenopathy)"));
+    assert!(best("She has an erythematous rash.").contains("(attribute ?SHE Rash) (attribute ?SHE Erythema)"));
+}
+
+#[test]
+fn leading_when_is_a_condition() {
+    let best = |sentence: &str| run(&["Parser", "-p", sumo_grammar(), sentence]).out.lines().next().unwrap_or("").to_string();
+    assert!(best("If John walks, Mary runs.").starts_with("(=> (and (instance ?JOHN Human)"));
+    assert!(best("When she arrived, she had a fever.").starts_with("(=> (and (instance ?SHE Human) (instance ?A Arriving)"));
+}

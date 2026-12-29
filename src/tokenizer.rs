@@ -18,7 +18,8 @@ const EDGE_PUNCT: &str = ".;:!?\"";
 pub fn tokenize(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let variable = Regex::cached(r#"(\?[A-Za-z][A-Za-z0-9_-]*)([.,;:!?"]*)"#);
-    for raw in regex::split(jstr::trim(text), r"\s+") {
+    let text = fold(text);
+    for raw in regex::split(jstr::trim(&text), r"\s+") {
         if let Some(caps) = if raw.starts_with('?') { variable.full_captures(&raw) } else { None } {
             out.push(caps.group(1).to_string());
             if caps.group(2) == "," {
@@ -49,11 +50,48 @@ pub fn tokenize(text: &str) -> Vec<String> {
             word = strip(&word).to_string();
         }
         if !word.is_empty() {
-            out.push(word);
+            // a number glued to its unit: "39C" -> "39" "C", "2cm" -> "2" "cm"
+            match Regex::cached(r"(?i)(\d+(?:\.\d+)?)(c|f|cm|mm|km|kg|mg|mcg|ug|ml|lb|lbs)").full_captures(&word) {
+                Some(caps) => {
+                    out.push(caps.group(1).to_string());
+                    out.push(caps.group(2).to_string());
+                }
+                None => out.push(word),
+            }
         }
         out.extend(tail);
     }
     join_ages(out)
+}
+
+//=======================================
+/// Fold typographic characters to ASCII: curly apostrophes and quotes, dashes and the
+/// minus sign, the multiplication and micro signs, and spaces other than the ASCII one;
+/// a degree sign before C or F is dropped ("39\u{b0}C" -> "39 C"), and another becomes
+/// " degrees ".
+///
+/// * `text` - the text
+///
+/// Returns the text in ASCII where these characters were.
+pub fn fold(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\u{2018}' | '\u{2019}' | '\u{201B}' | '\u{2032}' | '\u{00B4}' => out.push('\''),
+            '\u{201C}' | '\u{201D}' | '\u{201E}' | '\u{2033}' => out.push('"'),
+            '\u{2010}'..='\u{2015}' | '\u{2212}' => out.push('-'),
+            '\u{00D7}' => out.push('x'),
+            '\u{00B5}' | '\u{03BC}' => out.push('u'),
+            '\u{00A0}' | '\u{2002}'..='\u{200A}' | '\u{202F}' => out.push(' '),
+            '\u{00B0}' => match chars.peek() {
+                Some('C' | 'F' | 'c' | 'f') => out.push(' '),
+                _ => out.push_str(" degrees "),
+            },
+            other => out.push(other),
+        }
+    }
+    out
 }
 
 //=======================================

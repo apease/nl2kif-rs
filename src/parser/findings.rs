@@ -36,6 +36,14 @@ const SITE_BONUS: f64 = 1.0;
 const SENTENCE_ADVERBS: [&str; 9] = ["also", "still", "again", "then", "later", "subsequently", "initially", "now", "currently"];
 
 /// Possessives and articles that may come before the object of "lost" ("lost her appetite").
+/// The head nouns of an examination or test whose result is a finding of the patient.
+const EXAMS: [&str; 34] = [
+    "examination", "exam", "examinations", "x-ray", "radiograph", "radiography", "ct", "scan", "mri", "ultrasound", "ultrasonography", "sonography", "echocardiogram", "echocardiography", "electrocardiogram", "ecg", "ekg", "biopsy", "test", "tests", "testing", "analysis", "urinalysis", "endoscopy", "colonoscopy", "imaging", "angiography", "angiogram", "smear", "workup", "evaluation", "auscultation", "palpation", "film",
+];
+
+/// The verbs by which an examination gives its result.
+const REVEALS: [&str; 7] = ["reveal", "show", "demonstrate", "confirm", "disclose", "detect", "find"];
+
 const LOST_DETERMINERS: [&str; 8] = ["her", "his", "their", "my", "your", "its", "the", "some"];
 
 /// A member of a list of findings: the finding, the position of its last word, its prior.
@@ -83,6 +91,7 @@ impl Parser {
         if negations > 1 {
             return;
         }
+        self.possessed_findings(index, end, negations == 1, out);
         for mark in index + 1..end {
             if negations == 1 {
                 self.ruled_out(index, mark, end, out);
@@ -90,6 +99,9 @@ impl Parser {
             }
             let word = self.low[mark].clone();
             let next = self.low.get(mark + 1).cloned().unwrap_or_default();
+            if matches!(word.as_str(), "has" | "have" | "had") {
+                self.had_measure(index, mark, end, out);
+            }
             match word.as_str() {
                 "has" | "have" if next == "had" => self.have_finding(index, mark, mark + 2, end, PAST, false, out),
                 "has" | "have" => self.have_finding(index, mark, mark + 1, end, PRESENT, false, out),
@@ -464,7 +476,7 @@ impl Parser {
                 Some((at, site)) => (at, Some(site)),
                 None => (until, None),
             };
-            let found = self.object_findings(begin, until)?;
+            let (found, extras) = self.modified_findings(begin, until)?;
             let item = |sym: &str| Item { sym: sym.to_string(), at: until - 1, ruled_out, site: site.clone() };
             if number == 0 {
                 firsts = found.iter().map(|(sym, prior)| (item(sym), *prior)).collect();
@@ -472,6 +484,8 @@ impl Parser {
                 let (sym, _) = self.best_finding(&found)?;
                 rest.push(item(&sym));
             }
+            // the findings its adjectives name ("an erythematous rash": Erythema)
+            rest.extend(extras.iter().map(|(sym, at)| Item { sym: sym.clone(), at: *at, ruled_out, site: site.clone() }));
         }
         Some(
             firsts
@@ -578,6 +592,67 @@ impl Parser {
     }
 
     //=======================================
+    /// The findings of an object noun phrase ([`Parser::object_findings`]), or else of the
+    /// noun phrase without its leading modifiers: a laterality word or an anatomical
+    /// adjective the lexicon lacks ("left-sided", "bilateral", "inguinal"), which is
+    /// dropped, or an adjective whose noun names a finding ("erythematous": Erythema), which
+    /// adds that finding.
+    ///
+    /// * `object` - the start
+    /// * `end` - the end
+    ///
+    /// Returns the phrase's findings and the findings its modifiers add (with the position
+    /// of each modifier), or None if the phrase names no finding.
+    #[allow(clippy::type_complexity)]
+    fn modified_findings(&self, object: usize, end: usize) -> Option<(Vec<(String, f64)>, Vec<(String, usize)>)> {
+        if let Some(found) = self.object_findings(object, end) {
+            return Some((found, Vec::new()));
+        }
+        let mut head = if object + 1 < end && matches!(self.low[object].as_str(), "a" | "an" | "any") { object + 1 } else { object };
+        let mut extras = Vec::new();
+        while head + 1 < end {
+            let word = self.low[head].as_str();
+            if let Some(sym) = self.adjective_noun_finding(word) {
+                extras.push((sym, head));
+            } else if !(matches!(word, "left" | "right" | "bilateral" | "unilateral") || word.ends_with("-sided") || (!self.known_word_at(head) && (word.ends_with("al") || word.ends_with("ar") || word.ends_with("ary")))) {
+                break;
+            }
+            head += 1;
+        }
+        if head == object || head + 1 > end {
+            return None;
+        }
+        let found = self.noun_findings(head, end);
+        (!found.is_empty()).then_some((found, extras))
+    }
+
+    //=======================================
+    /// The finding an adjective names through its noun: the noun its suffix derives from
+    /// ("erythematous": erythema, "cyanotic": cyanosis, "anemic": anemia) when that noun
+    /// names a finding, or the finding WordNet links the adjective to ("febrile": Fever).
+    ///
+    /// * `word` - the adjective, lower case
+    ///
+    /// Returns the finding, or None.
+    fn adjective_noun_finding(&self, word: &str) -> Option<String> {
+        let g = &self.g;
+        let tax = &g.taxonomy;
+        if let Some(sym) = g.findings('a', word).iter().find(|sym| !tax.is_class(sym)) {
+            return Some(sym.clone());
+        }
+        const SUFFIXES: [(&str, &str); 4] = [("atous", "a"), ("otic", "osis"), ("itic", "itis"), ("ic", "ia")];
+        for (suffix, noun_suffix) in SUFFIXES {
+            let Some(stem) = word.strip_suffix(suffix) else { continue };
+            let noun = format!("{}{}", stem, noun_suffix);
+            let found: Vec<String> = g.lookup_term(&noun).iter().filter(|sym| tax.is_finding(sym)).cloned().chain(g.findings('n', &noun).iter().cloned()).collect();
+            if let Some(sym) = found.iter().find(|sym| !tax.is_class(sym)).or(found.first()) {
+                return Some(sym.clone());
+            }
+        }
+        None
+    }
+
+    //=======================================
     /// The members of a list of findings, "A, B(,) and C" or "A, B or C": each the best
     /// finding its noun phrase names (the highest prior; an instance before a class), with
     /// the position of its last word and its prior. The connective must stand before the
@@ -616,15 +691,215 @@ impl Parser {
         let tax = &self.g.taxonomy;
         let mut members = Vec::new();
         for (begin, until) in parts {
-            let found = self.object_findings(begin, until)?;
+            let (found, extras) = self.modified_findings(begin, until)?;
             let weight = |(sym, prior): &(String, f64)| prior + if tax.is_class(sym) { 0.0 } else { INSTANCE_BONUS };
             let best = found.iter().fold(None::<&(String, f64)>, |best, item| match best {
                 Some(b) if weight(b) >= weight(item) => Some(b),
                 _ => Some(item),
             })?;
             members.push((best.0.clone(), until - 1, best.1));
+            members.extend(extras.into_iter().map(|(sym, at)| (sym, at, 1.0)));
         }
         Some((members, disjunction))
+    }
+
+    //=======================================
+    /// The owner of a subject about a part, an examination or a measurement of an
+    /// organism: "her", "his" or "their" before it, or "OWNER's" ("the patient's"); the
+    /// owner must be an organism.
+    ///
+    /// * `index` - the start of the subject
+    /// * `mark` - its end
+    ///
+    /// Returns the best two owners, each with where the rest of the subject starts.
+    fn possessors(&mut self, index: usize, mark: usize) -> Vec<(TermP, usize)> {
+        let mut out = Vec::new();
+        if index + 1 >= mark {
+            return out;
+        }
+        if let Some(pronoun) = possessive_of(&self.low[index]) {
+            if matches!(pronoun, "she" | "he" | "they") {
+                let r = self.deictic(pronoun);
+                out.push((term(&r.var.clone(), KNOWN + 0.5, Vec::new(), vec![r.clone()], None, r.cls.as_deref()), index + 1));
+            }
+            return out;
+        }
+        let Some(at) = (index..mark - 1).find(|&k| self.low[k].len() > 2 && (self.low[k].ends_with("'s") || self.low[k].ends_with("s'"))) else { return out };
+        let g = self.g.clone();
+        let tax = &g.taxonomy;
+        for owner in top(&self.genitive_owner(index, at, 0), 4) {
+            let organism = match (&owner.constant, &owner.var_class) {
+                (Some(constant), _) => tax.is_instance(constant, "Organism"),
+                (None, Some(cls)) => cls == "Organism" || tax.is_subclass(cls, "Organism"),
+                _ => false,
+            };
+            if let Some(owner) = organism.then(|| self.as_instance(Some(&owner))).flatten() {
+                out.push((owner, at + 1));
+            }
+        }
+        out.truncate(2);
+        out
+    }
+
+    //=======================================
+    /// Findings stated of an organism through something of it: "Her neck was stiff."
+    /// (the finding named by "stiff neck"), "Her examination revealed hepatomegaly.", "Her
+    /// blood culture grew Salmonella." (the organism located in her), "Her temperature was
+    /// 39 degrees Celsius." (a measurement).
+    ///
+    /// * `index` - the start
+    /// * `end` - the end
+    /// * `negated` - whether the clause has a negation word
+    /// * `out` - the readings, added to
+    fn possessed_findings(&mut self, index: usize, end: usize, negated: bool, out: &mut Vec<CSem>) {
+        for mark in index + 2..end {
+            let word = self.low[mark].clone();
+            let tense = if self.is_past_form(&word) { PAST } else { PRESENT };
+            let be = be_present(&word) || be_past(&word);
+            let lemmas = self.verb_lemmas(&word);
+            let reveals = lemmas.iter().any(|lemma| REVEALS.contains(&lemma.as_str()));
+            let grows = lemmas.iter().any(|lemma| lemma == "grow");
+            if !be && !reveals && !grows {
+                continue;
+            }
+            for (owner, head) in self.possessors(index, mark) {
+                if head >= mark {
+                    continue;
+                }
+                let words = (end - index) as f64;
+                if be {
+                    let mut adj = mark + 1;
+                    let not = adj < end && self.low[adj] == "not";
+                    if not {
+                        adj += 1;
+                    }
+                    if not != negated {
+                        continue;
+                    }
+                    if !negated {
+                        self.measured_finding(&owner, head, mark, adj, end, tense, out);
+                    }
+                    if adj + 1 == end {
+                        self.part_finding(&owner, head, mark, adj, tense, not, words, out);
+                    }
+                } else if EXAMS.contains(&self.low[mark - 1].as_str()) && reveals {
+                    // "showed no F": the findings ruled out
+                    let (object, ruled_out) = if self.low.get(mark + 1).map(String::as_str) == Some("no") { (mark + 2, true) } else { (mark + 1, false) };
+                    if ruled_out != negated || object >= end {
+                        continue;
+                    }
+                    let Some(readings) = self.object_items(object, end, ruled_out) else { continue };
+                    for reading in &readings {
+                        let score = owner.score + words + FINDING_BONUS + PRIOR_WEIGHT * reading.prior;
+                        let csem = self.build_findings(&owner, &reading.items, reading.disjunction, reading.duration.as_ref(), tense, score);
+                        out.push(csem);
+                    }
+                } else if grows && !negated && matches!(self.low[mark - 1].as_str(), "culture" | "cultures") {
+                    self.cultured(&owner, mark, end, tense, words, out);
+                }
+            }
+        }
+    }
+
+    //=======================================
+    /// "Her neck was (not) stiff": the finding that "ADJ N" names (NeckStiffness), of the
+    /// owner.
+    #[allow(clippy::too_many_arguments)]
+    fn part_finding(&mut self, owner: &TermP, head: usize, mark: usize, adj: usize, tense: i32, not: bool, words: f64, out: &mut Vec<CSem>) {
+        let g = self.g.clone();
+        let tax = &g.taxonomy;
+        let noun = self.join(head, mark);
+        let mut keys = vec![format!("{} {}", self.low[adj], noun)];
+        keys.extend(self.singulars(&self.low[mark - 1]).into_iter().map(|form| format!("{} {}{}", self.low[adj], if mark - head > 1 { format!("{} ", self.join(head, mark - 1)) } else { String::new() }, form)));
+        let mut found: Vec<(String, f64)> = Vec::new();
+        for key in &keys {
+            for sym in g.lookup_term(key) {
+                if tax.is_finding(sym) && !found.iter().any(|(have, _)| have == sym) {
+                    found.push((sym.clone(), g.prior(key, sym)));
+                }
+            }
+        }
+        for (sym, prior) in found {
+            let score = owner.score + words + FINDING_BONUS + PRIOR_WEIGHT * prior;
+            let reading = self.finding_reading(owner, &sym, adj, tense, score, not);
+            out.push(reading);
+        }
+    }
+
+    //=======================================
+    /// "Her blood culture grew Salmonella.": an instance of the microorganism, located in
+    /// the owner.
+    fn cultured(&mut self, owner: &TermP, mark: usize, end: usize, tense: i32, words: f64, out: &mut Vec<CSem>) {
+        let g = self.g.clone();
+        let tax = &g.taxonomy;
+        let begin = if mark + 2 < end && matches!(self.low[mark + 1].as_str(), "a" | "an" | "some") { mark + 2 } else { mark + 1 };
+        let key = self.join(begin, end);
+        let mut keys = vec![key.clone()];
+        keys.extend(self.singulars(&self.low[end - 1]).into_iter().map(|form| format!("{}{}", if end - begin > 1 { format!("{} ", self.join(begin, end - 1)) } else { String::new() }, form)));
+        let mut seen = Vec::new();
+        for key in &keys {
+            for sym in g.lookup_term(key) {
+                if !tax.is_class(sym) || !tax.is_subclass(sym, "Microorganism") || seen.contains(sym) {
+                    continue;
+                }
+                seen.push(sym.clone());
+                let var = format!("?@nfo{}", end - 1);
+                self.var_class.insert(var.clone(), self.toks[end - 1].clone());
+                let mut refs = owner.refs.clone();
+                refs.push(Ref::new(&var, Some(sym), Quant::Exists, false, 100000 + end as i64, Vec::new()));
+                let body = vec![Cond::Atom(format!("(located {} {})", var, owner.kif))];
+                let score = owner.score + words + FINDING_BONUS + PRIOR_WEIGHT * g.prior(key, sym);
+                let csem = self.csem(refs, body, false, tense, None, false, score, owner.unknown.clone());
+                out.push(csem);
+            }
+        }
+    }
+
+    //=======================================
+    /// "Her temperature was 39 degrees Celsius.", "Her weight was 50 kg.": the
+    /// measurement of the owner, when the subject's noun is a quantity measured
+    /// ([`measure_of`]) and the predicate a number with a unit ([`unit_after`]).
+    #[allow(clippy::too_many_arguments)]
+    fn measured_finding(&mut self, owner: &TermP, head: usize, mark: usize, number: usize, end: usize, tense: i32, out: &mut Vec<CSem>) {
+        let Some((rel, kind)) = measure_of(&self.join(head, mark)) else { return };
+        let Some(value) = self.measurement(number, end, kind) else { return };
+        let body = vec![Cond::Atom(format!("({} {} {})", rel, owner.kif, value))];
+        let score = owner.score + (end - head) as f64 + FINDING_BONUS;
+        let csem = self.csem(owner.refs.clone(), body, false, tense, None, false, score, owner.unknown.clone());
+        out.push(csem);
+    }
+
+    //=======================================
+    /// "She has (had) a temperature of 39 C.": the measurement of the subject.
+    fn had_measure(&mut self, index: usize, mark: usize, end: usize, out: &mut Vec<CSem>) {
+        let tense = if self.low[mark] == "had" { PAST } else { PRESENT };
+        let begin = if mark + 1 < end && matches!(self.low[mark + 1].as_str(), "a" | "an") { mark + 2 } else { mark + 1 };
+        let Some(of) = (begin + 1..end).find(|&i| self.low[i] == "of") else { return };
+        let Some((rel, kind)) = measure_of(&self.join(begin, of)) else { return };
+        let Some(value) = self.measurement(of + 1, end, kind) else { return };
+        for subj in self.bearers(index, mark) {
+            let body = vec![Cond::Atom(format!("({} {} {})", rel, subj.kif, value))];
+            let score = subj.score + (end - index) as f64 + FINDING_BONUS;
+            let csem = self.csem(subj.refs.clone(), body, false, tense, None, false, score, subj.unknown.clone());
+            out.push(csem);
+        }
+    }
+
+    //=======================================
+    /// A number and its unit, filling the span: "(MeasureFn 39 CelsiusDegree)".
+    ///
+    /// * `number` - the position of the number
+    /// * `end` - the end of the span
+    /// * `kind` - the kind of unit the quantity needs (temperature, mass, length)
+    ///
+    /// Returns the measure, or None.
+    fn measurement(&self, number: usize, end: usize, kind: &str) -> Option<String> {
+        if number + 1 >= end || !crate::jre::regex::matches(&self.low[number], "\\d+(\\.\\d+)?") {
+            return None;
+        }
+        let unit = self.low[number + 1..end].join(" ");
+        let (unit_kind, sumo) = unit_after(&unit)?;
+        (unit_kind == kind).then(|| format!("(MeasureFn {} {})", self.low[number], sumo))
     }
 
     //=======================================
@@ -761,4 +1036,38 @@ impl Parser {
             }
         }
     }
+}
+
+//=======================================
+/// The relation of a quantity measured of an organism, and the kind of unit it needs.
+///
+/// * `noun` - the quantity's noun, lower case
+///
+/// Returns (relation, kind of unit), or None.
+fn measure_of(noun: &str) -> Option<(&'static str, &'static str)> {
+    Some(match noun {
+        "temperature" | "body temperature" => ("measure", "temperature"),
+        "weight" | "body weight" => ("weight", "mass"),
+        "height" => ("height", "length"),
+        _ => return None,
+    })
+}
+
+//=======================================
+/// The SUMO unit of the words after a number, and its kind: "degrees celsius", "c",
+/// "kg", "pounds", "cm".
+///
+/// * `words` - the words, lower case, joined with spaces
+///
+/// Returns (kind, unit), or None.
+fn unit_after(words: &str) -> Option<(&'static str, &'static str)> {
+    Some(match words {
+        "c" | "celsius" | "degrees celsius" | "degrees c" | "degree celsius" | "degrees centigrade" => ("temperature", "CelsiusDegree"),
+        "f" | "fahrenheit" | "degrees fahrenheit" | "degrees f" | "degree fahrenheit" => ("temperature", "FahrenheitDegree"),
+        "kg" | "kilogram" | "kilograms" | "kilo" | "kilos" => ("mass", "Kilogram"),
+        "lb" | "lbs" | "pound" | "pounds" => ("mass", "PoundMass"),
+        "cm" | "centimeter" | "centimeters" | "centimetre" | "centimetres" => ("length", "Centimeter"),
+        "m" | "meter" | "meters" | "metre" | "metres" => ("length", "Meter"),
+        _ => return None,
+    })
 }

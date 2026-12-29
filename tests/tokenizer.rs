@@ -31,3 +31,13 @@ fn attributive_ages_are_joined() {
     // a plural unit is predicative, not an attributive age
     assert_eq!("Mary\nis\n45\nyears\nold\n", run(&["Tokenizer", "-t", "Mary is 45 years old."]).out);
 }
+
+#[test]
+fn typography_and_units() {
+    // typographic apostrophes, quotes and dashes are folded to ASCII; a degree sign before C
+    // is dropped; a number glued to its unit is split
+    assert_eq!("The\npatient's\ntemperature\nwas\n38.8\nC\n", run(&["Tokenizer", "-t", "The patient\u{2019}s temperature was 38.8\u{b0}C."]).out);
+    assert_eq!("a\n2\ncm\nlump\n-\nred\n", run(&["Tokenizer", "-t", "a 2cm lump \u{2013} \u{201c}red\u{201d}"]).out);
+    // a unit-like suffix that is not a clinical unit stays: "4g"
+    assert_eq!("4g\n", run(&["Tokenizer", "-t", "4g"]).out);
+}

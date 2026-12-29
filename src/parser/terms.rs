@@ -3,7 +3,7 @@
 //! bare plurals, nested function terms and invented constants.
 
 use super::clauses::re;
-use super::sentence::product;
+use super::sentence::{product, top};
 use super::*;
 use crate::grammar::{is_arg_label, State};
 use crate::named_entities;
@@ -525,6 +525,10 @@ impl Parser {
         if depth < self.max_function_depth {
             self.function_terms(index, pos, depth, &mut out);
         }
+        // "the patient's neck", "John's dog", "my mother's car"
+        if len >= 2 && whole.is_empty() {
+            self.genitive(index, pos, depth, &mut out);
+        }
         // invented constant for a bare unknown phrase
         if out.is_empty() && self.allow_unknown_terms && self.inventable(index, pos) {
             let sym = self.camel(index, pos, false);
@@ -533,6 +537,74 @@ impl Parser {
             }
         }
         out
+    }
+
+    //=======================================
+    /// A genitive, "OWNER's N" ("the patient's neck", "John's dog"): the owner is read from
+    /// the words up to its last "'s" (or "s'"), and the noun as after "her": a relational noun
+    /// gives its relation ("the patient's mother": mother), any other one possession. Not
+    /// when the "'s" word and the next are a pair of words of a template.
+    ///
+    /// * `index` - the start
+    /// * `pos` - the end
+    /// * `depth` - the depth of function nesting
+    /// * `out` - the readings, added to
+    fn genitive(&mut self, index: usize, pos: usize, depth: usize, out: &mut Vec<TermP>) {
+        let Some(mark) = (index..pos - 1).rev().find(|&k| self.low[k].len() > 2 && (self.low[k].ends_with("'s") || self.low[k].ends_with("s'"))) else { return };
+        // a template's own words ("the father's brother's daughter of %1") are its, not a genitive
+        if self.template_bigrams().contains(&format!("{} {}", self.low[mark], self.low[mark + 1])) {
+            return;
+        }
+        let owners = top(&self.genitive_owner(index, mark, depth), 2);
+        if owners.is_empty() {
+            return;
+        }
+        let noun = mark + 1;
+        let mut classes: Vec<Nominal> = self.noun_classes(noun, pos).to_vec();
+        let relational = if pos - noun == 1 { relational_of(&self.low[noun]) } else { None };
+        if let Some((cls, _)) = relational {
+            classes = vec![nominal(cls, 1.0, Vec::new())];
+        }
+        let var = format!("?@n{}x{}", index, pos);
+        let known = KNOWN + 0.5 * (pos - index - 1) as f64;
+        for owner in &owners {
+            for nom in &classes {
+                let mut conds = match relational {
+                    Some((_, cond)) => vec![cond.replace("%X", &var).replace("%O", &owner.kif)],
+                    None => vec![format!("(possesses {} {})", owner.kif, var)],
+                };
+                conds.extend(with_var(&nom.conds, &var));
+                let r = Ref::new(&var, Some(&nom.cls), Quant::Def, true, index as i64, conds);
+                self.var_class.insert(var.clone(), self.toks[pos - 1].clone());
+                let mut refs = owner.refs.clone();
+                refs.push(r);
+                out.push(term(&var, known + nom.score + owner.score - KNOWN, owner.unknown.clone(), refs, None, Some(&nom.cls)));
+            }
+        }
+    }
+
+    //=======================================
+    /// The readings of a genitive's owner: the words up to one ending in "'s" (or "s'"), read
+    /// without the ending, with a memo of their own.
+    ///
+    /// * `index` - the start
+    /// * `mark` - the position of the word with the ending
+    /// * `depth` - the depth of function nesting
+    ///
+    /// Returns the readings.
+    pub(crate) fn genitive_owner(&mut self, index: usize, mark: usize, depth: usize) -> Vec<TermP> {
+        let low = self.low[mark].clone();
+        let cut = if low.ends_with("'s") { 2 } else { 1 };
+        let (saved_tok, saved_low, saved_memo) = (self.toks[mark].clone(), self.low.clone(), std::mem::take(&mut self.memo));
+        self.toks[mark] = saved_tok[..saved_tok.len() - cut].to_string();
+        let mut stripped = (*saved_low).clone();
+        stripped[mark] = low[..low.len() - cut].to_string();
+        self.low = Rc::new(stripped);
+        let owners = self.read_term(index, mark + 1, depth).to_vec();
+        self.toks[mark] = saved_tok;
+        self.low = saved_low;
+        self.memo = saved_memo;
+        owners
     }
 
     //=======================================

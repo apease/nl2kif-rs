@@ -573,7 +573,8 @@ impl Parser {
     // ------------------------------------------------------------------ sentence level
 
     //=======================================
-    /// The readings of a span as a sentence: a disjunction, or "if S then S".
+    /// The readings of a span as a sentence: a disjunction, or "if S then S" (also "if S,
+    /// S", "when S then S" and "when S, S").
     ///
     /// * `index` - the start
     /// * `end` - the end
@@ -584,9 +585,9 @@ impl Parser {
             return found.clone();
         }
         let mut out: Vec<Sem> = self.disjunction(index, end).to_vec();
-        if end - index >= 4 && self.low[index] == "if" {
+        if end - index >= 4 && matches!(self.low[index].as_str(), "if" | "when") {
             for mark in index + 2..end - 1 {
-                if self.low[mark] != "then" {
+                if self.low[mark] != "then" && self.low[mark] != "," {
                     continue;
                 }
                 let left = self.sentence(index + 1, mark);

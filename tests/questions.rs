@@ -13,6 +13,9 @@ fn help() {
 fn looks_like_question() {
     assert_eq!("a question\n", run(&["Questions", "-l", "Where did John go?"]).out);
     assert_eq!("not a question\n", run(&["Questions", "-l", "John went home."]).out);
+    // a leading "When" clause of a statement (B12)
+    assert_eq!("not a question\n", run(&["Questions", "-l", "When she arrived, she had a fever."]).out);
+    assert_eq!("a question\n", run(&["Questions", "-l", "When did she arrive"]).out);
 }
 
 #[test]

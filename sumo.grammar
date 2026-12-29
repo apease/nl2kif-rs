@@ -1,5 +1,5 @@
 SUMO-GRAMMAR	1
-# English -> SUO-KIF state transition grammar: 12892 states, 1977 templates, 164465 term phrases, 60640 taxonomy terms
+# English -> SUO-KIF state transition grammar: 12892 states, 1977 templates, 164463 term phrases, 60640 taxonomy terms
 KBOPTION	development	false
 KBOPTION	sumodir	/home/apease/workspace/sumo-nl2kif-master
 KBFILE	sumo	Anatomy.kif	666726c1
@@ -37649,7 +37649,7 @@ TERM	Concussion	mild traumatic brain injury	1	FORMAT
 TERM	InjectedAntibiotic	injected antibiotic	1	FORMAT
 TERM	CarbapenemAntibiotic	carbapenem antibiotic	1	FORMAT
 TERM	Ertapenem	ertapenem	1	FORMAT
-TERM	EpsteinBarrVirus	epstein–barr virus	1	FORMAT
+TERM	EpsteinBarrVirus	epstein-barr virus	1	FORMAT
 TERM	EpsteinBarrVirus	human gammaherpesvirus 4	1	FORMAT
 TERM	EpsteinBarrVirus	ebv	1	FORMAT
 TERM	LymeDisease	lyme disease	1	FORMAT
@@ -37981,7 +37981,8 @@ TERM	Roflumilast	roflumilast	1	FORMAT
 TERM	Daxas	daxas	1	FORMAT
 TERM	Troponin	troponin	1	FORMAT
 TERM	ObsessiveCompulsiveDisorder	ocd	1	FORMAT
-TERM	ObsessiveCompulsiveDisorder	obsessive–compulsive disorder	1	FORMAT
+TERM	ObsessiveCompulsiveDisorder	obsessive-compulsive disorder	1.25	FORMAT
+TERM	PsychologicalDysfunction	obsessive-compulsive disorder	1
 TERM	Escitalopram	escitalopram	1	FORMAT
 TERM	Cipralex	cipralex	1	FORMAT
 TERM	Lexapro	lexapro	1	FORMAT
@@ -39857,7 +39858,7 @@ TERM	InnermostIntercostalsMuscle	innermost intercostals muscle	1	FORMAT
 TERM	SubcostalesMuscle	subcostales muscle	1	FORMAT
 TERM	TransversusThoracisMuscle	transversus thoracis muscle	1	FORMAT
 TERM	LevatoresCostarumMuscle	levatores costarum muscle	1	FORMAT
-TERM	DorsalRamiC8T1T2T3T4T5T6T7T8T9T10T11	dorsal rami – c8 , t1 , t2 , t3 , t4 , t5 , t6 , t7 , t8 , t9 , t10 , t11	1	FORMAT
+TERM	DorsalRamiC8T1T2T3T4T5T6T7T8T9T10T11	dorsal rami - c8 , t1 , t2 , t3 , t4 , t5 , t6 , t7 , t8 , t9 , t10 , t11	1	FORMAT
 TERM	SerratusPosteriorInferiorMuscle	serratus posterior inferior muscle	1	FORMAT
 TERM	SerratusPosteriorSuperiorMuscle	serratus posterior superior muscle	1	FORMAT
 TERM	SecondThrough5ThIntercostalNerves	2nd through 5th intercostal nerves	1	FORMAT
@@ -40114,7 +40115,7 @@ TERM	GastrocnemiusMuscle	gastrocnemius muscle	1	FORMAT
 TERM	TibialNerveFromSciaticNerveSpecificallyNerveRootsS1S2	tibial nerve from sciatic nerve , specifically , nerve roots s1 , s2	1	FORMAT
 TERM	TendoCalcaneus	calcaneal tendon	1	FORMAT
 TERM	SoleusMuscle	soleus muscle	1	FORMAT
-TERM	TibialNerveSpecificallyNerveRootsL5S2	tibial nerve , specifically , nerve roots l5–s2	1	FORMAT
+TERM	TibialNerveSpecificallyNerveRootsL5S2	tibial nerve , specifically , nerve roots l5-s2	1	FORMAT
 TERM	PlantarisMuscle	plantaris muscle	1	FORMAT
 TERM	PopliteusMuscle	popliteus muscle	1	FORMAT
 TERM	BaseOfDistalPhalanxOfHallux	base of distal phalanx of hallux	1	FORMAT
@@ -128409,7 +128410,6 @@ TERM	EpsilonAurigae	epsilon aurigae	1
 TERM	BiologicallyActiveSubstance	epsom salts	0.3333
 TERM	CompoundSubstance	epsom salts	0.6667
 TERM	Epstein	epstein	1
-TERM	EpsteinBarrVirus	epstein-barr virus	1
 TERM	Fish	eptatretus	1
 TERM	Carnivore	eptesicus	1
 TERM	Carnivore	eptesicus fuscus	1
@@ -171574,7 +171574,6 @@ TERM	Human	observer	1
 TERM	Region	observer's meridian	1
 TERM	DiseaseOrSyndrome	obsessive	1
 TERM	DiseaseOrSyndrome	obsessive-compulsive	1
-TERM	PsychologicalDysfunction	obsessive-compulsive disorder	1
 TERM	TraitAttribute	obsessive-compulsive personality	1
 TERM	TraitAttribute	obsessiveness	1
 TERM	TraitAttribute	obsessivity	1
@@ -271499,6 +271498,7 @@ FINDING	a	numb	Numbness
 FINDING	a	obese	Obesity
 FINDING	a	observant	Perception
 FINDING	a	obsessional	Obsession
+FINDING	a	obsessive-compulsive	ObsessiveCompulsiveDisorder
 FINDING	a	ontogenetic	Growth
 FINDING	a	overweight	Overweight
 FINDING	a	pale	Pallor
@@ -272841,6 +272841,7 @@ FINDING	n	obesity	Obesity
 FINDING	n	observance	Perception
 FINDING	n	observation	Perception
 FINDING	n	obsession	Obsession
+FINDING	n	obsessive-compulsive disorder	ObsessiveCompulsiveDisorder
 FINDING	n	obstetrical delivery	Birth
 FINDING	n	obstructive shock	ObstructiveShock
 FINDING	n	odor	Smelling

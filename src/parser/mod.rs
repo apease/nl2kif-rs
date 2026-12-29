@@ -1379,7 +1379,7 @@ impl Parser {
     /// ("short for", "married to"), computed once.
     ///
     /// Returns them, as "first second".
-    fn template_bigrams(&mut self) -> Rc<HashSet<String>> {
+    pub(crate) fn template_bigrams(&mut self) -> Rc<HashSet<String>> {
         if let Some(found) = &self.template_bigrams {
             return found.clone();
         }
