@@ -851,6 +851,8 @@ A list of findings ("She has fever, cough and dyspnea.", "She had fever, chills,
 
 Modifiers are read with findings: "She presented with fever.", "She complained of a headache.", "She also has a fever.", "A woman with diabetes has a fever.", "She has a fever with chills.", "She has a fever but no rash.", a body site ("She has edema in her legs.": the Edema is `eventLocated` in a `Leg` that is `part` of her), and a duration ("She had a fever for three days.": it holds during a `TimeInterval` with that `duration`). With `translate --drop-modifiers`, a sentence with no reading is read again without the modifier around a word the lexicon does not know, and the dropped words are noted. See `doc/phase5-20261228.md`.
 
+An attributive age is read as `age`: "A 45-year-old man has a fever." gives `(age ?M (MeasureFn 45 YearDuration))`, as do "a seventy-one-year-old", "a 15-day-old" (`DayDuration`) and "a 45 year old woman"; "An eight-year-old has a cough." is about a `Human` of that age. "A 45-year-old male" is an `Organism` with the attribute `Male`. See `doc/phase6-20261229.md`.
+
 ### Names SUMO and WordNet don't know
 
 A run of capitalized words that no SUMO term or WordNet entry covers is read as a proper name (`NamedEntities`), and its type is guessed from the name itself:

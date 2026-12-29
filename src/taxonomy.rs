@@ -416,7 +416,7 @@ impl Taxonomy {
         if !self.is_known(cls) && cls != "Entity" {
             return 0;
         }
-        if self.is_subclass(cls, required) {
+        if cls == required || self.is_subclass(cls, required) {
             return 1;
         }
         if self.is_subclass(required, cls) { 0 } else { -1 }

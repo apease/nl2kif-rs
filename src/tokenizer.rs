@@ -53,7 +53,88 @@ pub fn tokenize(text: &str) -> Vec<String> {
         }
         out.extend(tail);
     }
+    join_ages(out)
+}
+
+//=======================================
+/// Join an attributive age written with spaces into one hyphenated word: "45 year old",
+/// "45-year old" and "45 year-old" become "45-year-old". The unit must be singular, as in
+/// an attributive age, so "Mary is 45 years old" is unchanged.
+///
+/// * `tokens` - the tokens
+///
+/// Returns the tokens.
+fn join_ages(tokens: Vec<String>) -> Vec<String> {
+    let unit = |word: &str| matches!(word, "hour" | "day" | "week" | "month" | "year");
+    let mut out: Vec<String> = Vec::with_capacity(tokens.len());
+    let mut i = 0;
+    while i < tokens.len() {
+        let low: Vec<String> = tokens[i..tokens.len().min(i + 3)].iter().map(|t| jstr::lower(t)).collect();
+        let joined = match low.as_slice() {
+            [n, u, old, ..] if old == "old" && unit(u) && number_value(n).is_some() => Some((format!("{}-{}-old", tokens[i], u), 3)),
+            [nu, old, ..] if old == "old" && nu.rsplit_once('-').is_some_and(|(n, u)| unit(u) && number_value(n).is_some()) => Some((format!("{}-old", tokens[i]), 2)),
+            [n, uo, ..] if uo.strip_suffix("-old").is_some_and(unit) && number_value(n).is_some() => Some((format!("{}-{}", tokens[i], low[1]), 2)),
+            _ => None,
+        };
+        match joined {
+            Some((word, used)) => {
+                out.push(word);
+                i += used;
+            }
+            None => {
+                out.push(tokens[i].clone());
+                i += 1;
+            }
+        }
+    }
     out
+}
+
+//=======================================
+/// The age a hyphenated attributive age states ("45-year-old", "eight-year-old",
+/// "seventy-one-year-old", "15-day-old", "1.5-year-old").
+///
+/// * `word` - the word, in lower case
+///
+/// Returns (number, SUMO duration unit), or None.
+pub fn age_of(word: &str) -> Option<(String, &'static str)> {
+    let rest = word.strip_suffix("-old")?;
+    let (number, unit) = rest.rsplit_once('-')?;
+    let unit = match unit.strip_suffix('s').unwrap_or(unit) {
+        "hour" => "HourDuration",
+        "day" => "DayDuration",
+        "week" => "WeekDuration",
+        "month" => "MonthDuration",
+        "year" => "YearDuration",
+        _ => return None,
+    };
+    Some((number_value(number)?, unit))
+}
+
+//=======================================
+/// The value of a number written in digits ("45", "1.5") or in words, zero to
+/// ninety-nine ("eight", "seventy-one").
+///
+/// * `word` - the number, in lower case
+///
+/// Returns the value as SUO-KIF writes it, or None.
+pub fn number_value(word: &str) -> Option<String> {
+    const ONES: [&str; 20] = [
+        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+    ];
+    const TENS: [&str; 8] = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+    if regex::matches(word, "\\d+(\\.\\d+)?") {
+        return Some(word.to_string());
+    }
+    if let Some(n) = ONES.iter().position(|w| *w == word) {
+        return Some(n.to_string());
+    }
+    let (tens, ones) = match word.split_once('-') {
+        Some((tens, ones)) => (tens, ONES[1..10].iter().position(|w| *w == ones)? + 1),
+        None => (word, 0),
+    };
+    let tens = TENS.iter().position(|w| *w == tens)?;
+    Some((20 + 10 * tens + ones).to_string())
 }
 
 //=======================================

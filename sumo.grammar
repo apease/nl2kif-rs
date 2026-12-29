@@ -207747,7 +207747,7 @@ TERM	TelephoneCommunication	three-way calling	1
 TERM	SwitchDevice	three-way switch	1
 TERM	Horse	three-year-old horse	1
 TERM	Epiphany	three kings' day	1
-TERM	Horse	three year old	1
+TERM	Horse	three-year-old	1
 TERM	CurrencyCoin	threepence	1
 TERM	PositiveInteger	threescore	1
 TERM	GroupOfPeople	threesome	0.3333
@@ -211460,7 +211460,7 @@ TERM	Twenty-four	two dozen	1
 TERM	Device	two iron	1
 TERM	TwoKettle	two kettle	1
 TERM	TimeDuration	two weeks	1
-TERM	Horse	two year old	1
+TERM	Horse	two-year-old	1
 TERM	Requesting	twofer	0.6667
 TERM	Certificate	twofer	0.3333
 TERM	CurrencyCoin	twopence	1

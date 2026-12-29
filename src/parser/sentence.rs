@@ -1199,14 +1199,23 @@ impl Parser {
                         }
                     }
                     let mut body = Vec::new();
-                    if !pred.attribute_noun {
+                    let mut refs = subj.refs.clone();
+                    // "She is a woman.": the referent's class narrows to Woman, rather than
+                    // stating both Human and Woman
+                    let narrower = match &only {
+                        Some(only) if !negated && !pred.attribute_noun && subj.kif == only.var => only.cls.as_deref().is_some_and(|wider| wider != cls && self.g.taxonomy.is_subclass(&cls, wider)),
+                        _ => false,
+                    };
+                    if narrower {
+                        refs = vec![Rc::new(Ref { cls: Some(cls.clone()), ..(*refs[0]).clone() })];
+                    } else if !pred.attribute_noun {
                         body.push(Cond::Atom(format!("(instance {} {})", subj.kif, cls)));
                     }
                     for cond in &pred.conds {
                         body.push(Cond::Atom(cond.replace("%V", &subj.kif)));
                     }
                     let physical = self.possibly_physical(subj);
-                    let csem = self.csem(subj.refs.clone(), body, negated, tense, None, !physical, score + 1.0, unknown);
+                    let csem = self.csem(refs, body, negated, tense, None, !physical, score + 1.0, unknown);
                     out.push(csem);
                 }
             }

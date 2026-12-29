@@ -187,15 +187,18 @@ impl Parser {
         let g = self.g.clone();
         let tax = &g.taxonomy;
         let mut out = Vec::new();
-        for term in top(&self.read_term(index, head_end, 0), 2) {
-            let fits = match (&term.constant, &term.var_class) {
+        // the best two readings that are organisms ("a female": Female, not FemaleConnector)
+        let organisms: Vec<TermP> = self
+            .read_term(index, head_end, 0)
+            .iter()
+            .filter(|term| match (&term.constant, &term.var_class) {
                 (Some(constant), _) => tax.is_instance(constant, "Organism"),
-                (None, Some(cls)) => tax.is_subclass(cls, "Organism"),
+                (None, Some(cls)) => cls == "Organism" || tax.is_subclass(cls, "Organism"),
                 _ => false,
-            };
-            if !fits {
-                continue;
-            }
+            })
+            .cloned()
+            .collect();
+        for term in top(&organisms, 2) {
             let Some(term) = self.as_instance(Some(&term)) else { continue };
             match &extra {
                 Some(reading) => out.push(self.with_findings(&term, &reading.items)),

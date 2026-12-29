@@ -10,6 +10,17 @@ use crate::named_entities;
 use crate::template::Element;
 
 //=======================================
+/// The condition an attributive age puts on its noun: "(age %V (MeasureFn 45 YearDuration))".
+///
+/// * `word` - the word, in lower case
+///
+/// Returns the condition, or None if the word is not an age.
+fn age_condition(word: &str) -> Option<String> {
+    let (number, unit) = crate::tokenizer::age_of(word)?;
+    Some(format!("(age %V (MeasureFn {} {}))", number, unit))
+}
+
+//=======================================
 /// How well a token matches a template word (1, or 0.9 for a near form, or 0).
 ///
 /// * `label` - the template word
@@ -824,7 +835,7 @@ impl Parser {
     /// Returns true if it does.
     pub(crate) fn known_word_at(&self, mark: usize) -> bool {
         let word = &self.low[mark];
-        if named_entities::CONNECTIVES.contains(word.as_str()) || !self.g.lookup_term(word).is_empty() {
+        if named_entities::CONNECTIVES.contains(word.as_str()) || !self.g.lookup_term(word).is_empty() || crate::tokenizer::age_of(word).is_some() {
             return true;
         }
         if ['a', 'r'].iter().any(|&pos| !self.g.word_net_senses(pos, word).is_empty()) {
@@ -1004,6 +1015,10 @@ impl Parser {
             let mut accepted = true;
             for begin in index..mid {
                 let word = self.low[begin].clone();
+                if let Some(age) = age_condition(&word) {
+                    adjs.push(vec![(age, 1.0)]);
+                    continue;
+                }
                 let senses = self.attribute_senses('a', &word, "attribute", "%V", &format!("a{}", begin));
                 if senses.is_empty() {
                     accepted = false;
@@ -1031,6 +1046,12 @@ impl Parser {
             }
             mid += 1;
         }
+        // an age alone names a person of that age ("an eight-year-old")
+        if pos == index + 1 && out.is_empty() {
+            if let Some(age) = age_condition(&self.low[index]) {
+                out.push(Nominal { cls: "Human".to_string(), score: 0.0, conds: vec![age], attribute_noun: false });
+            }
+        }
         let out = Rc::new(out);
         self.memo.nominal.insert((index, pos), out.clone());
         out
@@ -1053,7 +1074,7 @@ impl Parser {
 
     //=======================================
     /// The classes a head noun names (its singular forms too); an attribute noun names a
-    /// person or object with the attribute.
+    /// person, organism or object with the attribute.
     ///
     /// * `index` - the start
     /// * `pos` - the end
@@ -1073,7 +1094,16 @@ impl Parser {
                 if self.nameable(sym) && seen.insert(sym.clone()) {
                     out.push((sym.clone(), prior, None));
                 } else if !tax.is_class(sym) && tax.is_instance(sym, "Attribute") && seen.insert(sym.clone()) {
-                    out.push((if tax.is_instance(sym, "SocialRole") { "Human" } else { "Object" }.to_string(), prior, Some(sym.clone())));
+                    // a social role is a person's; a biological attribute ("a male", "a
+                    // diabetic") an organism's
+                    let bearer = if tax.is_instance(sym, "SocialRole") {
+                        "Human"
+                    } else if tax.is_instance(sym, "BiologicalAttribute") {
+                        "Organism"
+                    } else {
+                        "Object"
+                    };
+                    out.push((bearer.to_string(), prior, Some(sym.clone())));
                 }
             }
         }

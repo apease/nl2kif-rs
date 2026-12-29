@@ -172,3 +172,21 @@ fn findings_with_modifiers() {
     let fever = best("She had a fever for three days.");
     assert!(fever.contains("(duration ?T (MeasureFn 3 DayDuration))") && fever.contains("(holdsDuring ?T (attribute ?SHE Fever))"), "{}", fever);
 }
+
+#[test]
+fn ages_of_case_openings() {
+    let best = |sentence: &str| run(&["Parser", "-p", sumo_grammar(), sentence]).out.lines().next().unwrap_or("").to_string();
+    // an attributive age, in digits or words, with its unit
+    let man = best("A 45-year-old man has a fever.");
+    assert!(man.contains("(instance ?M Man)") && man.contains("(age ?M (MeasureFn 45 YearDuration))") && man.contains("(attribute ?M Fever)"), "{}", man);
+    assert!(best("A seventy-one-year-old man has a cough.").contains("(age ?M (MeasureFn 71 YearDuration))"));
+    assert!(best("A 15-day-old girl has a fever.").contains("(MeasureFn 15 DayDuration)"));
+    // an age alone names a person
+    let child = best("An eight-year-old has a cough.");
+    assert!(child.contains("(instance ?E Human)") && child.contains("(age ?E (MeasureFn 8 YearDuration))"), "{}", child);
+    // "male" and "female" name organisms with the attribute, which can have findings
+    let female = best("A 30-year-old female has a cough.");
+    assert!(female.contains("(instance ?F Organism)") && female.contains("(attribute ?F Female)") && female.contains("(instance ?C Coughing)"), "{}", female);
+    // "is a N" narrows the subject's class instead of stating both
+    assert!(best("She is a 30-year-old woman.").starts_with("(exists (?SHE) (and (instance ?SHE Woman) (age ?SHE (MeasureFn 30 YearDuration))))"));
+}
