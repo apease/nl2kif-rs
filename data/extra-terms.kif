@@ -57,25 +57,40 @@
   (subclass ?C BodyPart)
   (subclass (EnlargedFn ?C) ?C))
 
+; The comparison is in two rules, so that each clause is short enough for a prover:
+; sameSpeciesAndWeight holds of two different organisms of the same species whose weights
+; are approximately equal, and the size rule compares body parts of such organisms.
+(instance sameSpeciesAndWeight BinaryPredicate)
+(domain sameSpeciesAndWeight 1 Organism)
+(domain sameSpeciesAndWeight 2 Organism)
+(documentation sameSpeciesAndWeight EnglishWrittenLanguage "(&%sameSpeciesAndWeight ?O1 ?O2) means that ?O1 and ?O2 are different &%Organisms of the same &%BiologicalSpecies whose &%weights are approximately equal (&%approximateValue).")
+
 (=>
   (and
-    (instance ?P1 (EnlargedFn ?C))
-    (part ?P1 ?O1)
     (instance ?O1 Organism)
-    (instance ?P2 ?C)
-    (not
-      (instance ?P2 (EnlargedFn ?C)))
-    (part ?P2 ?O2)
     (instance ?O2 Organism)
     (not
       (equal ?O1 ?O2))
     (instance ?S BiologicalSpecies)
     (instance ?O1 ?S)
     (instance ?O2 ?S)
-    (weight ?O1
+    (weight ?O1 ?W1)
+    (equal ?W1
       (MeasureFn ?N1 Kilogram))
-    (weight ?O2
+    (weight ?O2 ?W2)
+    (equal ?W2
       (MeasureFn ?N2 Kilogram))
     (approximateValue ?N1 ?N2))
+  (sameSpeciesAndWeight ?O1 ?O2))
+
+(=>
+  (and
+    (instance ?P1 (EnlargedFn ?C))
+    (part ?P1 ?O1)
+    (instance ?P2 ?C)
+    (not
+      (instance ?P2 (EnlargedFn ?C)))
+    (part ?P2 ?O2)
+    (sameSpeciesAndWeight ?O1 ?O2))
   (modalAttribute
     (larger ?P1 ?P2) Likely))

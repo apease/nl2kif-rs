@@ -1,5 +1,5 @@
 SUMO-GRAMMAR	1
-# English -> SUO-KIF state transition grammar: 12892 states, 1977 templates, 164464 term phrases, 60639 taxonomy terms
+# English -> SUO-KIF state transition grammar: 12892 states, 1977 templates, 164465 term phrases, 60640 taxonomy terms
 KBOPTION	development	false
 KBOPTION	sumodir	/home/apease/workspace/sumo-nl2kif-master
 KBFILE	sumo	Anatomy.kif	666726c1
@@ -83,7 +83,7 @@ KBFILE	sumo	nlg_supplement_formats.kif	3fa1f8a8
 KBFILE	sumo	pictureList-ImageNet.kif	1c1dac7e
 KBFILE	sumo	pictureList.kif	357192f8
 KBFILE	project	data/extra-formats.kif	f27f6c79
-KBFILE	project	data/extra-terms.kif	2e1651f0
+KBFILE	project	data/extra-terms.kif	f66b4c8c
 KBFILE	project	data/tense.kif	92a7082d
 KBFILE	project	data/example.kif	4b2bc275
 TEMPLATE	EnglishWrittenLanguage	muscleOrigin	the &%origin of %1 is %2
@@ -91268,6 +91268,7 @@ TERM	reliefPlanRouteAvailable	relief plan route available	0.5
 TERM	reliefPlanSupplyHub	relief plan supply hub	0.5
 TERM	requiredFlightFuel	required flight fuel	0.5
 TERM	requiredFlightFuelReserve	required flight fuel reserve	0.5
+TERM	sameSpeciesAndWeight	same species and weight	0.5
 TERM	searchTermIn	search term in	0.5
 TERM	securityQA	security qa	0.5
 TERM	setMonetaryValue	set monetary value	0.5
@@ -320812,6 +320813,7 @@ INSTANCE	OtherServicesExceptPublicAdministration	IndustryAttribute
 INSTANCE	PublicAdministration	IndustryAttribute
 INSTANCE	VaccineFn	UnaryFunction
 INSTANCE	EnlargedFn	UnaryFunction
+INSTANCE	sameSpeciesAndWeight	BinaryPredicate
 INSTANCE	Now	TimeInterval
 INSTANCE	MyWheel	Wheel
 INSTANCE	MyCar	Automobile
@@ -347155,6 +347157,8 @@ DOMAIN	government	2	SymbolicString
 DOMAIN	populationAtTime	1	GeopoliticalArea
 DOMAIN	populationAtTime	2	Integer
 DOMAIN	populationAtTime	3	TimePosition
+DOMAIN	sameSpeciesAndWeight	1	Organism
+DOMAIN	sameSpeciesAndWeight	2	Organism
 DOMAINSUB	connectedBodyPartTypes	1	BodyPart
 DOMAINSUB	connectedBodyPartTypes	2	BodyPart
 DOMAINSUB	connectedBodyPartTypes	3	Organism
