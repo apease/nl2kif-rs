@@ -273806,6 +273806,9 @@ FINDING	v	wonder	Curiosity
 FINDING	v	worry	Headache
 FINDING	v	worry	Worry
 FINDING	v	worry	Worrying
+FINDING	x	afebrile	Fever
+FINDING	x	anicteric	Jaundice
+FINDING	x	nonphotosynthetic	Photosynthesis
 EXCEPTION	n	aardwolves	aardwolf
 EXCEPTION	n	abaci	abacus
 EXCEPTION	n	aboideaux	aboideau

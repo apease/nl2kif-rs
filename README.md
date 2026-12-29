@@ -843,7 +843,9 @@ A finding of a person or animal is an instance of `BiologicalAttribute` (`Fever`
 | She lost weight. / She lost her appetite. | `(attribute ?SHE WeightLoss)` / `LossOfAppetite` |
 | She takes aspirin. | an `Ingesting` with her as `agent` and the aspirin as `patient` |
 
-An adjective or verb names a finding through WordNet's derivation and pertainym links to nouns ("febrile" to "fever"), recorded in the grammar at build time (`nl2kif Grammar -f GRAMMAR a febrile`). A negated adjective ("afebrile") names none, and negated sentences are not read as findings. See `doc/phase2-20261228.md`.
+An adjective or verb names a finding through WordNet's derivation and pertainym links to nouns ("febrile" to "fever"), recorded in the grammar at build time (`nl2kif Grammar -f GRAMMAR a febrile`). See `doc/phase2-20261228.md`.
+
+A finding ruled out is the negation of its formula, with the bearer outside the negation: "She had no fever.", "She does not have a fever.", "She denied fever.", "She is not febrile.", "She is afebrile." and "She was negative for malaria." are all `(not (attribute ?SHE Fever))` (or `Malaria`); "She denies chest pain." is `(not (exists (?P) (and (instance ?P ChestPain) (experiencer ?P ?SHE))))`; "She has a fever without a rash." states the fever and rules the rash out. See `doc/phase3-20261228.md`.
 
 ### Names SUMO and WordNet don't know
 

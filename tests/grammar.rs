@@ -60,8 +60,10 @@ fn findings_of_words() {
     assert_eq!("Syncope\n", findings("v", "faint"));
     // a noun names what its synonyms name: "cough", with "coughing"
     assert!(findings("n", "cough").contains("Coughing\n"));
-    // a negated adjective names nothing; nor does another sense of the noun ("acerbic", bitterness)
+    // a negated adjective names nothing, and rules out its stem's finding (x); nor does
+    // another sense of the noun name one ("acerbic", bitterness)
     assert_eq!("", findings("a", "afebrile"));
+    assert_eq!("Fever\n", findings("x", "afebrile"));
     assert_eq!("", findings("a", "acerbic"));
     // an intentional process is not a finding
     assert_eq!("", findings("v", "walk"));

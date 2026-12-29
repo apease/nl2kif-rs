@@ -2,10 +2,12 @@
 //! "X lost (her) N" and "X takes DRUG". A finding SUMO defines as an instance of
 //! BiologicalAttribute (Fever, Syncope, Confusion) is `(attribute X F)`; one it defines as a
 //! class of BiologicalProcess (Headache, Coughing) is an instance of the class whose
-//! `experiencer` is X ([`crate::taxonomy::Taxonomy::is_finding`]). Negated sentences are
-//! left to the other constructions.
+//! `experiencer` is X ([`crate::taxonomy::Taxonomy::is_finding`]). A finding ruled out
+//! ("She had no fever.", "She denies chest pain.", "She is afebrile.") is the negation of
+//! that formula, with the bearer outside the negation.
 use super::sentence::top;
 use super::*;
+use crate::grammar::ABSENCE;
 
 /// What a finding reading scores above its bearer's reading and the clause's words, so that
 /// it outranks the general readings of "have" (Damaging, possesses, propertyAmenity), of
@@ -15,6 +17,15 @@ const FINDING_BONUS: f64 = 3.0;
 /// What a finding SUMO defines as an instance (Rash, a ClinicalFinding) scores above a class
 /// of process the same phrase names (SkinEruption), which is less specific.
 const INSTANCE_BONUS: f64 = 0.25;
+
+/// Whether a word negates its clause.
+///
+/// * `word` - the word, in lower case
+///
+/// Returns true for not, no, never, nor, without and the contractions with n't.
+fn is_negation(word: &str) -> bool {
+    matches!(word, "not" | "no" | "never" | "nor" | "without") || word.ends_with("n't")
+}
 
 /// Possessives and articles that may come before the object of "lost" ("lost her appetite").
 const LOST_DETERMINERS: [&str; 8] = ["her", "his", "their", "my", "your", "its", "the", "some"];
@@ -27,21 +38,29 @@ impl Parser {
     /// * `end` - the end
     /// * `out` - the readings, added to
     pub(crate) fn finding_clauses(&mut self, index: usize, end: usize, out: &mut Vec<CSem>) {
-        if end < index + 2 || (index..end).any(|i| matches!(self.low[i].as_str(), "not" | "no" | "never" | "nor" | "without")) {
+        if end < index + 2 {
+            return;
+        }
+        let negations = (index..end).filter(|&i| is_negation(&self.low[i])).count();
+        if negations > 1 {
             return;
         }
         for mark in index + 1..end {
+            if negations == 1 {
+                self.ruled_out(index, mark, end, out);
+                continue;
+            }
             let word = self.low[mark].clone();
             match word.as_str() {
-                "has" | "have" => self.have_finding(index, mark, end, PRESENT, out),
-                "had" => self.have_finding(index, mark, end, PAST, out),
-                "feel" | "feels" => self.adjective_finding(index, mark, mark + 1, end, PRESENT, out),
-                "felt" => self.adjective_finding(index, mark, mark + 1, end, PAST, out),
+                "has" | "have" => self.have_finding(index, mark, mark + 1, end, PRESENT, false, out),
+                "had" => self.have_finding(index, mark, mark + 1, end, PAST, false, out),
+                "feel" | "feels" => self.adjective_finding(index, mark, mark + 1, end, PRESENT, false, out),
+                "felt" => self.adjective_finding(index, mark, mark + 1, end, PAST, false, out),
                 _ => {
                     if be_present(&word) {
-                        self.adjective_finding(index, mark, mark + 1, end, PRESENT, out);
+                        self.adjective_finding(index, mark, mark + 1, end, PRESENT, false, out);
                     } else if be_past(&word) {
-                        self.adjective_finding(index, mark, mark + 1, end, PAST, out);
+                        self.adjective_finding(index, mark, mark + 1, end, PAST, false, out);
                     }
                 }
             }
@@ -53,7 +72,47 @@ impl Parser {
                 self.lost_finding(index, mark, end, tense, out);
             } else if lemmas.iter().any(|lemma| lemma == "take") {
                 self.taking_drug(index, mark, end, tense, out);
+            } else if lemmas.iter().any(|lemma| lemma == "deny") {
+                self.denied_finding(index, mark, end, tense, out);
             }
+        }
+    }
+
+    //=======================================
+    /// Add the readings of a clause with one negation word that rules a finding out: "X
+    /// does not (doesn't, did not, didn't) have F", "X has (had) no F", "X has F without G",
+    /// "X is (was, feels, felt) not ADJ", "X is (was) negative for F".
+    ///
+    /// * `index` - the start
+    /// * `mark` - the position of the verb
+    /// * `end` - the end
+    /// * `out` - the readings, added to
+    fn ruled_out(&mut self, index: usize, mark: usize, end: usize, out: &mut Vec<CSem>) {
+        let word = self.low[mark].clone();
+        let next = |k: usize| self.low.get(mark + k).filter(|_| mark + k < end).cloned().unwrap_or_default();
+        let aux_tense = match word.as_str() {
+            "does" | "do" | "doesn't" | "don't" => Some(PRESENT),
+            "did" | "didn't" => Some(PAST),
+            _ => None,
+        };
+        if let Some(tense) = aux_tense {
+            if matches!(word.as_str(), "does" | "do" | "did") && next(1) == "not" && next(2) == "have" {
+                self.have_finding(index, mark, mark + 3, end, tense, true, out);
+            } else if word.ends_with("n't") && next(1) == "have" {
+                self.have_finding(index, mark, mark + 2, end, tense, true, out);
+            }
+            return;
+        }
+        let tense = if word == "had" || be_past(&word) || word == "felt" { PAST } else { PRESENT };
+        if matches!(word.as_str(), "has" | "have" | "had") {
+            if next(1) == "no" {
+                self.have_finding(index, mark, mark + 2, end, tense, true, out);
+            } else {
+                // "X has F without G": the without is in the object
+                self.have_finding(index, mark, mark + 1, end, tense, false, out);
+            }
+        } else if (be_present(&word) || be_past(&word) || matches!(word.as_str(), "feel" | "feels" | "felt")) && next(1) == "not" {
+            self.adjective_finding(index, mark, mark + 2, end, tense, true, out);
         }
     }
 
@@ -122,67 +181,172 @@ impl Parser {
     }
 
     //=======================================
-    /// A finding of a subject: `(attribute X F)`, or an instance of F that X experiences.
+    /// The parts of a finding of a subject: `(attribute X F)`, or an instance of F that X
+    /// experiences (its referent, and its variable).
     ///
     /// * `subj` - the bearer
     /// * `sym` - the finding
     /// * `at` - the position of the word that names it, for the variable
-    /// * `tense` - the clause's tense
-    /// * `score` - the reading's score
     ///
-    /// Returns the reading.
-    fn finding_reading(&mut self, subj: &TermP, sym: &str, at: usize, tense: i32, score: f64) -> CSem {
-        let mut refs = subj.refs.clone();
-        let score = if self.g.taxonomy.is_class(sym) { score } else { score + INSTANCE_BONUS };
+    /// Returns the referents it adds, its conditions, and the instance's variable.
+    fn finding_parts(&mut self, subj: &TermP, sym: &str, at: usize) -> (Vec<RefP>, Vec<Cond>, Option<String>) {
         if self.g.taxonomy.is_class(sym) {
             let var = format!("?@nfd{}", at);
             self.var_class.insert(var.clone(), self.toks[at].clone());
-            refs.push(Ref::new(&var, Some(sym), Quant::Exists, false, 100000 + at as i64, Vec::new()));
-            let body = vec![Cond::Atom(format!("(experiencer {} {})", var, subj.kif))];
-            self.csem(refs, body, false, tense, Some(var), false, score, subj.unknown.clone())
+            let r = Ref::new(&var, Some(sym), Quant::Exists, false, 100000 + at as i64, Vec::new());
+            (vec![r], vec![Cond::Atom(format!("(experiencer {} {})", var, subj.kif))], Some(var))
         } else {
-            let body = vec![Cond::Atom(format!("(attribute {} {})", subj.kif, sym))];
-            self.csem(refs, body, false, tense, None, false, score, subj.unknown.clone())
+            (Vec::new(), vec![Cond::Atom(format!("(attribute {} {})", subj.kif, sym))], None)
         }
     }
 
     //=======================================
-    /// "X has (a) F": the finding F of X.
-    fn have_finding(&mut self, index: usize, mark: usize, end: usize, tense: i32, out: &mut Vec<CSem>) {
-        let begin = if mark + 2 < end + 1 && matches!(self.low[mark + 1].as_str(), "a" | "an") { mark + 2 } else { mark + 1 };
+    /// A reading of findings of a subject: some stated, some ruled out. A finding ruled out is
+    /// `(not ...)` of its formula, with its own instance inside and the bearer outside.
+    ///
+    /// * `subj` - the bearer
+    /// * `stated` - the findings stated, with the positions of their words
+    /// * `ruled_out` - the findings ruled out, with the positions of their words
+    /// * `tense` - the clause's tense
+    /// * `score` - the reading's score, before [`INSTANCE_BONUS`]
+    ///
+    /// Returns the reading.
+    fn findings_reading(&mut self, subj: &TermP, stated: &[(String, usize)], ruled_out: &[(String, usize)], tense: i32, score: f64) -> CSem {
+        let mut refs = subj.refs.clone();
+        let mut body = Vec::new();
+        let mut event = None;
+        let first = stated.first().or(ruled_out.first()).map(|(sym, _)| sym.clone()).unwrap_or_default();
+        let score = if self.g.taxonomy.is_class(&first) { score } else { score + INSTANCE_BONUS };
+        for (sym, at) in stated {
+            let (more, conds, var) = self.finding_parts(subj, sym, *at);
+            refs.extend(more);
+            body.extend(conds);
+            event = event.or(var);
+        }
+        for (sym, at) in ruled_out {
+            let (more, conds, _) = self.finding_parts(subj, sym, *at);
+            body.push(Cond::Not(bx(more, conds)));
+        }
+        self.csem(refs, body, false, tense, event, false, score, subj.unknown.clone())
+    }
+
+    //=======================================
+    /// A reading of one finding of a subject, stated or ruled out.
+    fn finding_reading(&mut self, subj: &TermP, sym: &str, at: usize, tense: i32, score: f64, negated: bool) -> CSem {
+        let one = [(sym.to_string(), at)];
+        if negated {
+            self.findings_reading(subj, &[], &one, tense, score)
+        } else {
+            self.findings_reading(subj, &one, &[], tense, score)
+        }
+    }
+
+    //=======================================
+    /// "X has (a) F", or with `negated` "X has no F" and "X does not have F": the finding F
+    /// of X, stated or ruled out. "X has F without G" states F and rules G out.
+    ///
+    /// * `index` - the start of the subject
+    /// * `mark` - the end of the subject
+    /// * `object` - the start of the object
+    /// * `end` - the end
+    /// * `tense` - the tense
+    /// * `negated` - whether the finding is ruled out
+    /// * `out` - the readings, added to
+    #[allow(clippy::too_many_arguments)]
+    fn have_finding(&mut self, index: usize, mark: usize, object: usize, end: usize, tense: i32, negated: bool, out: &mut Vec<CSem>) {
+        let without = (object..end).find(|&i| self.low[i] == "without");
+        let first_end = without.unwrap_or(end);
+        let Some(firsts) = self.object_findings(object, first_end) else { return };
+        let seconds = match without {
+            Some(w) if !negated => match self.object_findings(w + 1, end) {
+                Some(found) => found,
+                None => return,
+            },
+            Some(_) => return,
+            None => vec![(String::new(), 0.0)],
+        };
+        for subj in self.bearers(index, mark) {
+            for (sym, prior) in &firsts {
+                for (other, _) in &seconds {
+                    let score = subj.score + (end - index) as f64 + FINDING_BONUS + PRIOR_WEIGHT * prior;
+                    let first = [(sym.clone(), first_end - 1)];
+                    let second: Vec<(String, usize)> = if other.is_empty() { Vec::new() } else { vec![(other.clone(), end - 1)] };
+                    let reading = if negated {
+                        self.findings_reading(&subj, &[], &first, tense, score)
+                    } else {
+                        self.findings_reading(&subj, &first, &second, tense, score)
+                    };
+                    out.push(reading);
+                }
+            }
+        }
+    }
+
+    //=======================================
+    /// The findings of an object noun phrase, after an optional article or "any".
+    ///
+    /// * `object` - its start
+    /// * `end` - its end
+    ///
+    /// Returns them, or None if it names none.
+    fn object_findings(&self, object: usize, end: usize) -> Option<Vec<(String, f64)>> {
+        let begin = if object + 1 < end && matches!(self.low[object].as_str(), "a" | "an" | "any") { object + 1 } else { object };
         if begin >= end {
-            return;
+            return None;
         }
-        let findings = self.noun_findings(begin, end);
-        if findings.is_empty() {
-            return;
+        let found = self.noun_findings(begin, end);
+        if found.is_empty() {
+            None
+        } else {
+            Some(found)
         }
+    }
+
+    //=======================================
+    /// "X denies (denied) (any) F": the finding F ruled out, as the patient reports.
+    fn denied_finding(&mut self, index: usize, mark: usize, end: usize, tense: i32, out: &mut Vec<CSem>) {
+        let Some(findings) = self.object_findings(mark + 1, end) else { return };
         for subj in self.bearers(index, mark) {
             for (sym, prior) in &findings {
                 let score = subj.score + (end - index) as f64 + FINDING_BONUS + PRIOR_WEIGHT * prior;
-                let reading = self.finding_reading(&subj, sym, end - 1, tense, score);
+                let reading = self.finding_reading(&subj, sym, end - 1, tense, score, true);
                 out.push(reading);
             }
         }
     }
 
     //=======================================
-    /// "X is/was/felt ADJ": the finding the adjective names ("febrile": Fever). Only a
+    /// "X is/was/felt ADJ": the finding the adjective names ("febrile": Fever), stated, or
+    /// ruled out with `negated` ("not febrile") or by the adjective ("afebrile"). Only a
     /// finding SUMO defines as an attribute: an adjective's link to a process is too loose
-    /// ("red", with "redness", to Inflammation).
-    fn adjective_finding(&mut self, index: usize, mark: usize, adj: usize, end: usize, tense: i32, out: &mut Vec<CSem>) {
+    /// ("red", with "redness", to Inflammation). "X is negative for F" rules F out.
+    #[allow(clippy::too_many_arguments)]
+    fn adjective_finding(&mut self, index: usize, mark: usize, adj: usize, end: usize, tense: i32, negated: bool, out: &mut Vec<CSem>) {
+        if adj + 2 < end && self.low[adj] == "negative" && self.low[adj + 1] == "for" && !negated {
+            let Some(findings) = self.object_findings(adj + 2, end) else { return };
+            for subj in self.bearers(index, mark) {
+                for (sym, prior) in &findings {
+                    let score = subj.score + (end - index) as f64 + FINDING_BONUS + PRIOR_WEIGHT * prior;
+                    let reading = self.finding_reading(&subj, sym, end - 1, tense, score, true);
+                    out.push(reading);
+                }
+            }
+            return;
+        }
         if adj + 1 != end {
             return;
         }
         let g = self.g.clone();
-        let findings: Vec<String> = g.findings('a', &self.low[adj]).iter().filter(|sym| !g.taxonomy.is_class(sym)).cloned().collect();
+        let attributes = |pos: char| -> Vec<String> { g.findings(pos, &self.low[adj]).iter().filter(|sym| !g.taxonomy.is_class(sym)).cloned().collect() };
+        let mut findings: Vec<(String, bool)> = attributes('a').into_iter().map(|sym| (sym, negated)).collect();
+        findings.extend(attributes(ABSENCE).into_iter().map(|sym| (sym, !negated)));
         if findings.is_empty() {
             return;
         }
         for subj in self.bearers(index, mark) {
-            for sym in &findings {
+            for (sym, ruled_out) in &findings {
                 let score = subj.score + (end - index) as f64 + FINDING_BONUS;
-                let reading = self.finding_reading(&subj, sym, adj, tense, score);
+                let reading = self.finding_reading(&subj, sym, adj, tense, score, *ruled_out);
                 out.push(reading);
             }
         }
@@ -212,7 +376,7 @@ impl Parser {
         for subj in self.bearers(index, mark) {
             for sym in &findings {
                 let score = subj.score + (mark + 1 - index) as f64 + FINDING_BONUS;
-                let reading = self.finding_reading(&subj, sym, mark, tense, score);
+                let reading = self.finding_reading(&subj, sym, mark, tense, score, false);
                 out.push(reading);
             }
         }
@@ -239,7 +403,7 @@ impl Parser {
         for subj in self.bearers(index, mark) {
             for sym in &findings {
                 let score = subj.score + (end - index) as f64 + FINDING_BONUS;
-                let reading = self.finding_reading(&subj, sym, end - 1, tense, score);
+                let reading = self.finding_reading(&subj, sym, end - 1, tense, score, false);
                 out.push(reading);
             }
         }

@@ -142,9 +142,9 @@ pub fn load(dir: &Path, grammar: &mut Grammar) -> Result<Stats, String> {
 /// Record the findings that nouns name through their synsets, and that adjectives and
 /// verbs name through WordNet's derivation and pertainym links to nouns: "febrile"
 /// (pertainym of "fever") names Fever, "dizzy" Dizziness, "faint" Syncope. An adjective with
-/// a negative prefix whose stem is an adjective linked to the same noun names nothing:
-/// "afebrile" is the absence of fever, and "anicteric" of jaundice. Side effect: adds to
-/// the grammar.
+/// a negative prefix whose stem is an adjective linked to the same noun rules the finding
+/// out instead ([`crate::grammar::ABSENCE`]): "afebrile" is the absence of fever, and
+/// "anicteric" of jaundice. Side effect: adds to the grammar.
 ///
 /// * `synsets` - the synsets
 /// * `by_key` - each synset's number, keyed "offset:pos"
@@ -184,11 +184,8 @@ fn add_findings(synsets: &[Synset], by_key: &HashMap<String, usize>, first_sense
         let negated = *pos == 'a'
             && NEGATIVE_PREFIXES.iter().any(|prefix| word.strip_prefix(prefix).is_some_and(|stem| stem.len() > 2 && linked.contains(&('a', stem.to_string(), target.clone()))));
         let Some(&noun_index) = by_key.get(target) else { continue };
-        if negated {
-            continue;
-        }
         for sym in synset_findings(&synsets[noun_index], target, first_sense, grammar) {
-            found.push((*pos, word.clone(), sym));
+            found.push((if negated { crate::grammar::ABSENCE } else { *pos }, word.clone(), sym));
         }
     }
     found.sort();

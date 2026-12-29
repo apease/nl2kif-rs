@@ -107,7 +107,7 @@ fn findings_of_adjectives_and_verbs() {
     assert!(best("He fainted.").contains("(attribute ?HE Syncope)"));
     assert!(best("She lost weight.").contains("(attribute ?SHE WeightLoss)"));
     // "afebrile" is not febrile
-    assert!(!best("She is afebrile.").contains("(attribute ?SHE Fever)"));
+    assert!(best("She is afebrile.").contains("(not (attribute ?SHE Fever))"));
     // "died" keeps its event reading
     assert!(best("He died.").contains("(instance ?D Death)"));
 }
@@ -117,4 +117,22 @@ fn taking_a_drug() {
     let output = run(&["Parser", "-p", sumo_grammar(), "She takes aspirin."]);
     let best = output.out.lines().next().unwrap_or("");
     assert!(best.contains("Ingesting") && best.contains("(instance ?A Aspirin)"), "{}", output);
+}
+
+#[test]
+fn findings_ruled_out() {
+    let best = |sentence: &str| run(&["Parser", "-p", sumo_grammar(), sentence]).out.lines().next().unwrap_or("").to_string();
+    let fever_ruled_out = "(exists (?SHE) (and (instance ?SHE Human) (not (attribute ?SHE Fever))))";
+    for sentence in ["She had no fever.", "She does not have a fever.", "She didn't have a fever.", "She denied fever.", "She is not febrile.", "She is afebrile."] {
+        assert!(best(sentence).starts_with(fever_ruled_out), "{}: {}", sentence, best(sentence));
+    }
+    // a process ruled out: its instance inside the negation, the bearer outside
+    let pain = best("She denies chest pain.");
+    assert!(pain.contains("(not (exists (?P) (and (instance ?P ChestPain) (experiencer ?P ?SHE))))"), "{}", pain);
+    // one finding stated, one ruled out
+    let both = best("She has a fever without a rash.");
+    assert!(both.contains("(attribute ?SHE Fever) (not (attribute ?SHE Rash))"), "{}", both);
+    assert!(best("She was negative for malaria.").contains("(not (attribute ?SHE Malaria))"));
+    // a negated sentence about something that is no finding keeps its reading
+    contains_all(&run(&["Parser", "-p", sumo_grammar(), "I don't want a book."]).out, &["(not (exists (?B) (and (instance ?B Book) (wants ?I ?B))))"]);
 }

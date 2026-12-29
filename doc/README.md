@@ -20,4 +20,5 @@ Build with `make`, or `pdflatex main && pdflatex main`. Needs a TeX Live (or MiK
 | `baseline-20261228.md` | The baseline for the clinical-text fixes: the grammar from SUMO master of 2026-12-28, what the new SUMO changes by itself, the test numbers, and the reference set `tests/reference/reference.tsv` with `tools/reference.sh` |
 | `phase1-20261228.md` | Phase 1 of the clinical-text fixes: readings with wrong argument types thrown out, SUMO's own names before WordNet's, multiword names read whole, no relation name as a plain argument; the gate and the reviewed reference-set changes |
 | `phase2-20261228.md` | Phase 2 of the clinical-text fixes: "has F", "is ADJ", finding verbs, "lost N" and "takes DRUG" read as findings of a person, with the findings WordNet's links name; the regression results and the clinical tests |
+| `phase3-20261228.md` | Phase 3 of the clinical-text fixes: findings ruled out ("no fever", "does not have", "denies", "not febrile", "afebrile", "negative for", "without") as the negation of the finding's formula |
 | `report-clinical-cases-sentences.tsv` | Every sentence of that evaluation with its result, issue tags and reason |

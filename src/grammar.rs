@@ -150,6 +150,10 @@ pub const STOPWORDS: [&str; 21] =
 /// phrase, when that reading ties with it or beats it ([`Grammar::prefer_term_formats`]).
 pub const TERM_FORMAT_MARGIN: f64 = 0.25;
 
+/// The part of speech under which [`Grammar::findings`] keeps the findings an adjective rules
+/// out ("afebrile": Fever), beside "a" for those it names.
+pub const ABSENCE: char = 'x';
+
 const MAGIC: &str = "SUMO-GRAMMAR";
 const VERSION: i32 = 1;
 
@@ -388,7 +392,7 @@ impl Grammar {
     /// Record that an adjective or verb names a finding: "febrile" Fever, "faint" Syncope.
     /// Side effect: changes the record.
     ///
-    /// * `pos` - a or v
+    /// * `pos` - n, a, v, or [`ABSENCE`] for an adjective that rules the finding out
     /// * `word` - the word (a verb's lemma)
     /// * `symbol` - the finding
     pub fn add_finding(&mut self, pos: char, word: &str, symbol: &str) {
