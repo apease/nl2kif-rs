@@ -933,6 +933,12 @@ impl Parser {
         let g = self.g.clone();
         let attributes = |pos: char| -> Vec<String> { g.findings(pos, &self.low[adj]).iter().filter(|sym| !g.taxonomy.is_class(sym)).cloned().collect() };
         let mut findings: Vec<(String, bool)> = attributes('a').into_iter().map(|sym| (sym, negated)).collect();
+        // an attribute SUMO names with the adjective itself ("jaundiced": Jaundice)
+        for sym in g.lookup_term(&self.low[adj]) {
+            if g.is_term_format(&self.low[adj], sym) && !g.taxonomy.is_class(sym) && g.taxonomy.is_finding(sym) && !findings.iter().any(|(have, _)| have == sym) {
+                findings.push((sym.clone(), negated));
+            }
+        }
         findings.extend(attributes(ABSENCE).into_iter().map(|sym| (sym, !negated)));
         if findings.is_empty() {
             return;

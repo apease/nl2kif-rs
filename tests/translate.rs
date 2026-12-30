@@ -192,3 +192,17 @@ fn translate_discourse() {
     let numbered = run_with(&[], "A man has a rash.\n", &[&base[..], &["--first-patient", "27"]].concat());
     assert!(numbered.out.contains("(and (instance Patient27 Man) (attribute Patient27 Rash))"), "{}", numbered);
 }
+
+#[test]
+fn translate_adjective_named_finding() {
+    // an attribute SUMO names with the adjective itself is a finding of "X is ADJ"
+    let dir = TempDir::new("main");
+    let log = dir.file("t.log");
+    let names = dir.file("names.kif");
+    std::fs::write(&names, "(termFormat EnglishWrittenLanguage Jaundice \"jaundiced\")\n").unwrap();
+    let base = ["translate", sumo_grammar(), "-t", &names, "--no-frontier", "--no-transcript", "--no-ask", "--log", &log];
+    let output = run(&[&base[..], &["He is jaundiced."]].concat());
+    assert!(output.out.contains("(exists (?HE) (and (instance ?HE Human) (attribute ?HE Jaundice)))"), "{}", output);
+    let negated = run(&[&base[..], &["He is not jaundiced."]].concat());
+    assert!(negated.out.contains("(not (attribute ?HE Jaundice))"), "{}", negated);
+}
