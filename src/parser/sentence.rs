@@ -912,6 +912,10 @@ impl Parser {
         if self.is_relative_time(index, end) {
             return vec![self.last_or_next(index)];
         }
+        let parts = self.part_of_day_phrase(index, end);
+        if !parts.is_empty() {
+            return parts;
+        }
         let mut out = Vec::new();
         let score = 1.5 * (end - index) as f64;
         let from = if is_time_preposition(&self.low[index]) && end - index >= 2 {
@@ -926,6 +930,102 @@ impl Parser {
                 None => out.push(DateSpec { cls, extra: None, score, wrap: None }),
                 Some(bar) => out.push(DateSpec { cls: cls[..bar].to_string(), extra: None, score, wrap: Some(cls[bar + 1..].to_string()) }),
             }
+        }
+        out
+    }
+
+    //=======================================
+    /// The readings of a span as a part of a day. "in" takes a part of any day ("in the
+    /// morning", "in the early morning", "at night"); "on" takes a part of a particular day,
+    /// one a date names ("on the morning of June 8, 2025", "on the evening of the 8th") or
+    /// one a description picks out ("on a cold morning"). "on the morning" and "in the
+    /// morning of DATE" have no reading. "early" and "late" narrow the time within the part
+    /// of the day, so they are read as the part itself.
+    ///
+    /// * `index` - the start (the preposition)
+    /// * `end` - the end
+    ///
+    /// Returns the time phrases.
+    fn part_of_day_phrase(&mut self, index: usize, end: usize) -> Vec<DateSpec> {
+        let words: Vec<String> = self.low[index..end].iter().filter(|word| *word != ",").cloned().collect();
+        let words: Vec<&str> = words.iter().map(String::as_str).collect();
+        let score = 1.5 * (end - index) as f64;
+        let of_day = |func: &str, extra: Option<String>, score: f64| DateSpec { cls: "Day".to_string(), extra, score, wrap: Some(format!("({} %T)", func)) };
+        match words.as_slice() {
+            // scored as "in the night", over the place readings of WordNet's other nights (Nox)
+            ["at", "night"] => return vec![of_day("EveningFn", None, score + 1.5)],
+            ["in", "the", part] | ["in", "the", "early" | "late", part] => return part_of_day(part).map(|func| of_day(func, None, score)).into_iter().collect(),
+            _ => {}
+        }
+        if words.len() < 3 || words[0] != "on" {
+            return Vec::new();
+        }
+        if words[1] == "the" && words.len() > 4 && words[3] == "of" {
+            let Some(func) = part_of_day(words[2]) else { return Vec::new() };
+            let of = index + (1..end - index).find(|&at| self.low[index + at] == "of").unwrap_or(0);
+            return self.named_day(of + 1, end).into_iter().map(|cls| DateSpec { cls, extra: None, score, wrap: Some(format!("({} %T)", func)) }).collect();
+        }
+        let Some(func) = part_of_day(words[words.len() - 1]) else { return Vec::new() };
+        if !matches!(words[1], "a" | "an" | "the" | "that" | "one") || (words.len() == 3 && words[1] == "the") || words.len() > 6 {
+            return Vec::new();
+        }
+        let target = format!("({} %T)", func);
+        let mut choices = Vec::new();
+        for (at, word) in words[2..words.len() - 1].iter().enumerate() {
+            if *word == "and" {
+                continue;
+            }
+            let senses = self.attribute_senses('a', word, "attribute", &target, &format!("d{}x{}", index, at));
+            if senses.is_empty() {
+                return Vec::new();
+            }
+            choices.push(senses);
+        }
+        product(&choices)
+            .into_iter()
+            .map(|combo| {
+                let conds: Vec<&str> = combo.iter().map(|(cond, _)| cond.as_str()).collect();
+                let extra = match conds.len() {
+                    0 => None,
+                    1 => Some(conds[0].to_string()),
+                    _ => Some(format!("(and {})", conds.join(" "))),
+                };
+                let priors: f64 = combo.iter().map(|(_, prior)| 1.0 + PRIOR_WEIGHT * prior).sum();
+                of_day(func, extra, score + priors)
+            })
+            .collect()
+    }
+
+    //=======================================
+    /// The classes of a span naming one day: a date or weekday the other time phrases read,
+    /// or a day of a month without its year ("June 8", "the 8th").
+    ///
+    /// * `begin` - the start
+    /// * `until` - the end
+    ///
+    /// Returns the classes.
+    fn named_day(&self, begin: usize, until: usize) -> Vec<String> {
+        let mut out: Vec<String> = self.date_expr(begin, until).into_iter().filter(|cls| cls.starts_with("(DayFn ") || weekday_index(&cls.to_lowercase()).is_some()).collect();
+        if !out.is_empty() {
+            return out;
+        }
+        let words: Vec<&str> = self.low[begin..until].iter().map(String::as_str).filter(|word| *word != ",").collect();
+        let ordinal = |word: &str| -> Option<u32> {
+            if !crate::jre::regex::matches(word, "\\d{1,2}(st|nd|rd|th)?") {
+                return None;
+            }
+            re("\\D").replace_all(word, "").parse().ok().filter(|day| (1..=31).contains(day))
+        };
+        let month_of = |word: &str| month_index(word).map(|mid| MONTHS[mid]);
+        let (day, month) = match words.as_slice() {
+            ["the", day] => (ordinal(day), Some("Month")),
+            ["the", day, "of", month] => (ordinal(day), month_of(month)),
+            [first, second] if month_of(first).is_some() => (ordinal(second), month_of(first)),
+            [first, second] => (ordinal(first), month_of(second)),
+            _ => (None, None),
+        };
+        if let (Some(day), Some(month)) = (day, month) {
+            out.push(format!("(DayFn {} {})", day, month));
         }
         out
     }

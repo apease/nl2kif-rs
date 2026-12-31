@@ -235,3 +235,26 @@ fn leading_when_is_a_condition() {
     assert!(best("If John walks, Mary runs.").starts_with("(=> (and (instance ?JOHN Human)"));
     assert!(best("When she arrived, she had a fever.").starts_with("(=> (and (instance ?SHE Human) (instance ?A Arriving)"));
 }
+
+#[test]
+fn parts_of_days() {
+    let best = |sentence: &str| run(&["Parser", "-p", sumo_grammar(), sentence]).out.lines().next().unwrap_or("").to_string();
+    // "in" (and "at night"): a part of any day; "early" and "late" stay within it
+    for sentence in ["John will work in the morning.", "John walked in the early morning."] {
+        let reading = best(sentence);
+        assert!(reading.contains("(instance ?T Day)") && reading.contains("(MorningFn ?T))"), "{}", reading);
+    }
+    assert!(best("John walked at night.").contains("(during (WhenFn ?W) (EveningFn ?T))"));
+    // "on": a part of the day a date names, with or without its year or month
+    assert!(best("John woke on the morning of January 3, 2027.").contains("(instance ?T (DayFn 3 (MonthFn January (YearFn 2027))))"));
+    assert!(best("John woke on the morning of June 8.").contains("(instance ?T (DayFn 8 June))"));
+    assert!(best("John woke on the morning of the 8th.").contains("(instance ?T (DayFn 8 Month))"));
+    // "on": a part of a day a description picks out, the attribute on that part
+    let cold = best("On a cold morning, John was grumpy.");
+    assert!(cold.contains("(attribute (MorningFn ?T) ColdTemperature)") && cold.contains("(holdsDuring (MorningFn ?T)"), "{}", cold);
+    // the preposition of the other kind of time gives no part of a day
+    assert!(!best("John woke in the morning of the 8th.").contains("MorningFn"));
+    assert!(!best("John worked on the morning.").contains("MorningFn"));
+    // a weekday's part of the day is read as before
+    assert!(best("John worked on Monday morning.").contains("(instance ?T Monday)"));
+}
