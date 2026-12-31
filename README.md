@@ -64,6 +64,44 @@ A house employs a man.
   => (exists (?H ?M) (and (instance ?H Group) (instance ?M Man) (employs ?H ?M)))
 ```
 
+## Installing with one command
+
+On macOS (Apple Silicon or Intel) or Linux (x86_64), paste this into Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/apease/nl2kif-rs/main/install.sh | bash
+```
+
+It downloads the latest release (the `nl2kif` program, the SUMO grammar `sumo.grammar`
+and the `data/` files beside it, about 5 MB), checks its SHA-256 sum, and installs it in
+one folder with no administrator password: `~/Library/Application Support/nl2kif` on
+macOS, `~/.local/share/nl2kif` on Linux. It puts the command `nl2kif` in `~/.local/bin`
+and, if that folder is not on your PATH, adds it in `~/.zshrc`, `~/.bashrc` and
+`~/.profile` (open a new Terminal window afterwards). It picks the build for your
+computer's chip itself. Then translate, naming the grammar the installer prints:
+
+```bash
+nl2kif translate "$HOME/Library/Application Support/nl2kif/sumo.grammar" "John walks to a store."
+```
+
+(on Linux the grammar is `~/.local/share/nl2kif/sumo.grammar`). Running the installer
+again updates it, and
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/apease/nl2kif-rs/main/install.sh | bash -s -- --uninstall
+```
+
+removes it. The macOS program is signed ad hoc on the Mac (Apple Silicon needs a
+signature to run it) and not with an Apple Developer ID; Gatekeeper does not check it,
+because files downloaded with `curl` are not marked as downloaded.
+
+The installed program translates on its own. Checking translations with sigma-rs, chat
+mode, the LLM simplifier and building a grammar from another SUMO checkout need a clone of
+this repository and `start.sh` (below). To publish a release, commit the grammar you want
+shipped and run `tools/release.sh vYYYY.MM.DD` on `main`; `.github/workflows/release.yml`
+then builds `nl2kif` for each platform, installs it with `install.sh` to check it, and
+attaches the archives.
+
 ## Quick start: start.sh
 
 ```

@@ -1,0 +1,118 @@
+# Builds the nl2kif archives that install.sh downloads, for each platform, and
+# attaches them to the release.
+#
+# tools/release.sh publishes a release vYYYY.MM.DD. Publishing starts this
+# workflow, which uploads, for each platform:
+#
+#   nl2kif-YYYY.MM.DD-darwin-arm64.tar.gz   (macos-15, Apple Silicon)
+#   nl2kif-YYYY.MM.DD-darwin-x64.tar.gz     (macos-15-intel, Intel)
+#   nl2kif-YYYY.MM.DD-linux-x64-gnu.tar.gz  (ubuntu-22.04, so it runs on older glibc)
+#
+# each with a .sha256, holding nl2kif, the committed sumo.grammar and data/.
+# The macOS program is signed ad hoc (codesign -s -), which Apple Silicon needs
+# to run it; install.sh signs it again on the user's Mac. Nothing is signed with
+# an Apple Developer ID: install.sh downloads with curl, which macOS does not
+# quarantine, so Gatekeeper does not check the files.
+#
+# Run it by hand (Actions > Release > Run workflow) to rebuild a release's
+# archives.
+
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The vYYYY.MM.DD release to build archives for
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  nl2kif:
+    name: nl2kif / ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            label: darwin-arm64
+          - os: macos-15-intel
+            label: darwin-x64
+          - os: ubuntu-22.04
+            label: linux-x64-gnu
+    steps:
+      - name: Resolve the release tag
+        shell: bash
+        run: echo "RELEASE_TAG=${{ inputs.tag || github.event.release.tag_name }}" >> "${GITHUB_ENV}"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.label }}
+
+      - name: Build nl2kif
+        run: cargo build --release --locked
+
+      - name: Strip, and sign for macOS
+        shell: bash
+        run: |
+          set -euo pipefail
+          strip target/release/nl2kif
+          if [ "${RUNNER_OS}" = macOS ]; then
+            codesign --force --sign - target/release/nl2kif
+          fi
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(tools/package.sh "${RELEASE_TAG#v}" "${{ matrix.label }}" target/release/nl2kif dist)"
+          echo "ARCHIVE=${archive}" >> "${GITHUB_ENV}"
+
+      - name: Install it with install.sh, and translate a sentence
+        # HOME is a scratch folder, so the installer's PATH lines go there.
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HOME="${RUNNER_TEMP}/home"
+          mkdir -p "${HOME}"
+          NL2KIF_VERSION="${RELEASE_TAG}" NL2KIF_BASE_URL="file://${PWD}/dist" bash install.sh
+          if [ "${RUNNER_OS}" = macOS ]; then
+            prefix="${HOME}/Library/Application Support/nl2kif"
+            codesign --verify "${prefix}/nl2kif"
+          else
+            prefix="${HOME}/.local/share/nl2kif"
+          fi
+          "${HOME}/.local/bin/nl2kif" translate "${prefix}/sumo.grammar" --no-frontier --no-transcript \
+            "John walks to a store." > "${RUNNER_TEMP}/out.txt"
+          cat "${RUNNER_TEMP}/out.txt"
+          grep -q "(instance ?S Store)" "${RUNNER_TEMP}/out.txt"
+
+      - name: Upload to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in 1 2 3; do
+            if gh release upload "${RELEASE_TAG}" "${ARCHIVE}" "${ARCHIVE}.sha256" --clobber; then
+              exit 0
+            fi
+            echo "upload attempt $i failed; retrying in 20s" >&2
+            sleep 20
+          done
+          exit 1
