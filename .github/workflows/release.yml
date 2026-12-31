@@ -4,7 +4,7 @@
 # tools/release.sh publishes a release vYYYY.MM.DD. Publishing starts this
 # workflow, which uploads, for each platform:
 #
-#   nl2kif-YYYY.MM.DD-darwin-arm64.tar.gz   (macos-14, Apple Silicon)
+#   nl2kif-YYYY.MM.DD-darwin-arm64.tar.gz   (Apple Silicon, cross-built on macos-15-intel)
 #   nl2kif-YYYY.MM.DD-darwin-x64.tar.gz     (macos-15-intel, Intel)
 #   nl2kif-YYYY.MM.DD-linux-x64-gnu.tar.gz  (ubuntu-22.04, so it runs on older glibc)
 #
@@ -13,6 +13,11 @@
 # to run it; install.sh signs it again on the user's Mac. Nothing is signed with
 # an Apple Developer ID: install.sh downloads with curl, which macOS does not
 # quarantine, so Gatekeeper does not check the files.
+#
+# The Apple Silicon program is cross-built on an Intel runner: GitHub's macOS
+# arm64 runners were too short of capacity to take the job (macos-15), or no
+# longer offered (macos-14). An Intel Mac cannot run it, so that leg checks the
+# archive (an arm64 program, signed) instead of installing it and translating.
 #
 # Run it by hand (Actions > Release > Run workflow) to rebuild a release's
 # archives.
@@ -43,12 +48,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
-            label: darwin-arm64
           - os: macos-15-intel
+            target: aarch64-apple-darwin
+            label: darwin-arm64
+            runs: false
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
             label: darwin-x64
+            runs: true
           - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
             label: linux-x64-gnu
+            runs: true
     steps:
       - name: Resolve the release tag
         shell: bash
@@ -59,32 +70,36 @@ jobs:
           ref: ${{ env.RELEASE_TAG }}
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
 
       - uses: Swatinem/rust-cache@v2
         with:
           key: release-${{ matrix.label }}
 
       - name: Build nl2kif
-        run: cargo build --release --locked
+        run: cargo build --release --locked --target ${{ matrix.target }}
 
       - name: Strip, and sign for macOS
         shell: bash
         run: |
           set -euo pipefail
-          strip target/release/nl2kif
+          bin="target/${{ matrix.target }}/release/nl2kif"
+          strip "${bin}"
           if [ "${RUNNER_OS}" = macOS ]; then
-            codesign --force --sign - target/release/nl2kif
+            codesign --force --sign - "${bin}"
           fi
 
       - name: Package
         shell: bash
         run: |
           set -euo pipefail
-          archive="$(tools/package.sh "${RELEASE_TAG#v}" "${{ matrix.label }}" target/release/nl2kif dist)"
+          archive="$(tools/package.sh "${RELEASE_TAG#v}" "${{ matrix.label }}" "target/${{ matrix.target }}/release/nl2kif" dist)"
           echo "ARCHIVE=${archive}" >> "${GITHUB_ENV}"
 
       - name: Install it with install.sh, and translate a sentence
         # HOME is a scratch folder, so the installer's PATH lines go there.
+        if: matrix.runs
         shell: bash
         run: |
           set -euo pipefail
@@ -101,6 +116,17 @@ jobs:
             "John walks to a store." > "${RUNNER_TEMP}/out.txt"
           cat "${RUNNER_TEMP}/out.txt"
           grep -q "(instance ?S Store)" "${RUNNER_TEMP}/out.txt"
+
+      - name: Check the cross-built archive
+        if: ${{ !matrix.runs }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -xzf "${ARCHIVE}" -C "${RUNNER_TEMP}"
+          stage="${RUNNER_TEMP}/$(basename "${ARCHIVE}" .tar.gz)"
+          test -f "${stage}/sumo.grammar" && test -f "${stage}/data/ProcessTypes.csv"
+          test "$(lipo -archs "${stage}/nl2kif")" = arm64
+          codesign --verify "${stage}/nl2kif"
 
       - name: Upload to the release
         shell: bash
