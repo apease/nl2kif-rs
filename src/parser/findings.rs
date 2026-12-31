@@ -46,8 +46,27 @@ const REVEALS: [&str; 7] = ["reveal", "show", "demonstrate", "confirm", "disclos
 
 const LOST_DETERMINERS: [&str; 8] = ["her", "his", "their", "my", "your", "its", "the", "some"];
 
-/// A member of a list of findings: the finding, the position of its last word, its prior.
-type Member = (String, usize, f64);
+/// Words that tell how severe, how widespread, how long-lasting or of what character a
+/// finding is, without changing which finding it is: "a high fever" is Fever, "generalized
+/// weakness" Weakness, "sinus tachycardia" (a fast rhythm from the heart's own pacemaker)
+/// Tachycardia. Before a finding's name they are dropped.
+const FINDING_QUALIFIERS: [&str; 43] = [
+    "sinus",
+    "mild", "moderate", "severe", "high", "low-grade", "high-grade", "intense", "profound", "marked", "significant", "slight", "generalized", "general", "diffuse", "localized", "widespread", "acute", "subacute", "sudden", "progressive", "worsening", "persistent", "intermittent", "recurrent", "occasional", "frequent", "constant", "chronic", "new", "recent", "prolonged", "transient", "episodic", "dry", "productive", "nonproductive", "watery", "sharp", "dull", "throbbing", "unintentional", "unexplained",
+];
+
+/// A member of a list of findings: the finding, the position of its last word, its prior,
+/// and its body site.
+type Member = (String, usize, f64, Option<(String, usize)>);
+
+/// The findings a noun phrase names ([`Parser::modified_findings`]): its own, with their
+/// priors; the findings its adjectives add, with the position of each; and the site a noun
+/// before it names.
+struct Modified {
+    found: Vec<(String, f64)>,
+    extras: Vec<(String, usize)>,
+    site: Option<(String, usize)>,
+}
 
 /// One finding of a reading: the symbol, the position of its last word, whether it is ruled
 /// out, and its body site (a class of AnatomicalStructure and the position of its word).
@@ -464,8 +483,8 @@ impl Parser {
         // one segment that is a list: its members
         if segments.len() == 1 {
             if let Some((members, disjunction)) = self.finding_list(object, end) {
-                let prior = members.iter().map(|(_, _, prior)| prior).sum::<f64>() / members.len() as f64;
-                let items = members.into_iter().map(|(sym, at, _)| Item { sym, at, ruled_out: negated, site: None }).collect();
+                let prior = members.iter().map(|(_, _, prior, _)| prior).sum::<f64>() / members.len() as f64;
+                let items = members.into_iter().map(|(sym, at, _, site)| Item { sym, at, ruled_out: negated, site }).collect();
                 return Some(vec![ObjectReading { items, disjunction: disjunction && !negated, duration, prior }]);
             }
         }
@@ -476,7 +495,8 @@ impl Parser {
                 Some((at, site)) => (at, Some(site)),
                 None => (until, None),
             };
-            let (found, extras) = self.modified_findings(begin, until)?;
+            let Modified { found, extras, site: before } = self.modified_findings(begin, until)?;
+            let site = site.or(before);
             let item = |sym: &str| Item { sym: sym.to_string(), at: until - 1, ruled_out, site: site.clone() };
             if number == 0 {
                 firsts = found.iter().map(|(sym, prior)| (item(sym), *prior)).collect();
@@ -524,22 +544,28 @@ impl Parser {
     /// Returns where the finding's words end, and the site's class and the position of its
     /// word, or None.
     fn site(&self, begin: usize, end: usize) -> Option<(usize, (String, usize))> {
-        let tax = &self.g.taxonomy;
         let at = (begin + 1..end).rev().find(|&i| matches!(self.low[i].as_str(), "in" | "on"))?;
         let part = if at + 2 < end && matches!(self.low[at + 1].as_str(), "her" | "his" | "their" | "the") { at + 2 } else { at + 1 };
         if part + 1 != end {
             return None;
         }
-        let mut forms = vec![self.low[part].clone()];
-        forms.extend(self.singulars(&self.low[part]));
-        for form in forms {
-            for sym in self.g.lookup_term(&form) {
-                if tax.is_class(sym) && tax.is_subclass(sym, "AnatomicalStructure") {
-                    return Some((at, (sym.clone(), part)));
-                }
-            }
-        }
-        None
+        self.part_class(part, false).map(|sym| (at, (sym, part)))
+    }
+
+    //=======================================
+    /// The class of AnatomicalStructure a word names, in its own form or a singular one
+    /// ("abdomen", "legs": Leg).
+    ///
+    /// * `at` - the position of the word
+    /// * `named` - whether the word must be one of SUMO's own names for the class, not only a
+    ///   WordNet sense ("abdominal" is a noun for an abdominal muscle in WordNet)
+    ///
+    /// Returns the class, or None.
+    fn part_class(&self, at: usize, named: bool) -> Option<String> {
+        let tax = &self.g.taxonomy;
+        let mut forms = vec![self.low[at].clone()];
+        forms.extend(self.singulars(&self.low[at]));
+        forms.iter().find_map(|form| self.g.lookup_term(form).iter().find(|sym| tax.is_class(sym) && tax.is_subclass(sym, "AnatomicalStructure") && (!named || self.g.is_term_format(form, sym))).cloned())
     }
 
     //=======================================
@@ -593,29 +619,36 @@ impl Parser {
 
     //=======================================
     /// The findings of an object noun phrase ([`Parser::object_findings`]), or else of the
-    /// noun phrase without its leading modifiers: a laterality word or an anatomical
-    /// adjective the lexicon lacks ("left-sided", "bilateral", "inguinal"), which is
-    /// dropped, or an adjective whose noun names a finding ("erythematous": Erythema), which
-    /// adds that finding.
+    /// noun phrase without its leading modifiers: a laterality word, an anatomical adjective
+    /// the lexicon lacks ("left-sided", "bilateral", "inguinal") or a qualifier
+    /// ([`FINDING_QUALIFIERS`]: "high", "generalized", "dry"), which is dropped; a noun that
+    /// names a part ("leg cramps"), which is the finding's site; or an adjective whose noun
+    /// names a finding ("erythematous": Erythema), which adds that finding.
     ///
     /// * `object` - the start
     /// * `end` - the end
     ///
-    /// Returns the phrase's findings and the findings its modifiers add (with the position
-    /// of each modifier), or None if the phrase names no finding.
-    #[allow(clippy::type_complexity)]
-    fn modified_findings(&self, object: usize, end: usize) -> Option<(Vec<(String, f64)>, Vec<(String, usize)>)> {
+    /// Returns the phrase's findings, or None if it names no finding.
+    fn modified_findings(&self, object: usize, end: usize) -> Option<Modified> {
         if let Some(found) = self.object_findings(object, end) {
-            return Some((found, Vec::new()));
+            return Some(Modified { found, extras: Vec::new(), site: None });
         }
         let mut head = if object + 1 < end && matches!(self.low[object].as_str(), "a" | "an" | "any") { object + 1 } else { object };
         let mut extras = Vec::new();
+        let mut site = None;
         while head + 1 < end {
-            let word = self.low[head].as_str();
-            if let Some(sym) = self.adjective_noun_finding(word) {
-                extras.push((sym, head));
-            } else if !(matches!(word, "left" | "right" | "bilateral" | "unilateral") || word.ends_with("-sided") || (!self.known_word_at(head) && (word.ends_with("al") || word.ends_with("ar") || word.ends_with("ary")))) {
+            if head > object && !self.noun_findings(head, end).is_empty() {
                 break;
+            }
+            let word = self.low[head].as_str();
+            if !FINDING_QUALIFIERS.contains(&word) {
+                if let Some(sym) = self.adjective_noun_finding(word) {
+                    extras.push((sym, head));
+                } else if let Some(part) = self.part_class(head, true).filter(|_| site.is_none()) {
+                    site = Some((part, head));
+                } else if !(matches!(word, "left" | "right" | "bilateral" | "unilateral") || word.ends_with("-sided") || (!self.known_word_at(head) && (word.ends_with("al") || word.ends_with("ar") || word.ends_with("ary")))) {
+                    break;
+                }
             }
             head += 1;
         }
@@ -623,7 +656,7 @@ impl Parser {
             return None;
         }
         let found = self.noun_findings(head, end);
-        (!found.is_empty()).then_some((found, extras))
+        (!found.is_empty()).then_some(Modified { found, extras, site })
     }
 
     //=======================================
@@ -691,14 +724,14 @@ impl Parser {
         let tax = &self.g.taxonomy;
         let mut members = Vec::new();
         for (begin, until) in parts {
-            let (found, extras) = self.modified_findings(begin, until)?;
+            let Modified { found, extras, site } = self.modified_findings(begin, until)?;
             let weight = |(sym, prior): &(String, f64)| prior + if tax.is_class(sym) { 0.0 } else { INSTANCE_BONUS };
             let best = found.iter().fold(None::<&(String, f64)>, |best, item| match best {
                 Some(b) if weight(b) >= weight(item) => Some(b),
                 _ => Some(item),
             })?;
-            members.push((best.0.clone(), until - 1, best.1));
-            members.extend(extras.into_iter().map(|(sym, at)| (sym, at, 1.0)));
+            members.push((best.0.clone(), until - 1, best.1, site.clone()));
+            members.extend(extras.into_iter().map(|(sym, at)| (sym, at, 1.0, site.clone())));
         }
         Some((members, disjunction))
     }
@@ -803,14 +836,29 @@ impl Parser {
 
     //=======================================
     /// "Her neck was (not) stiff": the finding that "ADJ N" names (NeckStiffness), of the
-    /// owner.
+    /// owner. A level ("elevated", "decreased") is read as "high" or "low", and a substance
+    /// as in the blood: "Her sodium was low." is the finding "low blood sodium" names.
     #[allow(clippy::too_many_arguments)]
     fn part_finding(&mut self, owner: &TermP, head: usize, mark: usize, adj: usize, tense: i32, not: bool, words: f64, out: &mut Vec<CSem>) {
         let g = self.g.clone();
         let tax = &g.taxonomy;
+        let level = match self.low[adj].as_str() {
+            "elevated" | "increased" | "raised" => "high",
+            "decreased" | "reduced" | "depressed" => "low",
+            other => other,
+        };
         let noun = self.join(head, mark);
-        let mut keys = vec![format!("{} {}", self.low[adj], noun)];
-        keys.extend(self.singulars(&self.low[mark - 1]).into_iter().map(|form| format!("{} {}{}", self.low[adj], if mark - head > 1 { format!("{} ", self.join(head, mark - 1)) } else { String::new() }, form)));
+        let before_last = if mark - head > 1 { format!("{} ", self.join(head, mark - 1)) } else { String::new() };
+        let mut nouns = vec![noun.clone()];
+        nouns.extend(self.singulars(&self.low[mark - 1]).into_iter().map(|form| format!("{}{}", before_last, form)));
+        if matches!(level, "high" | "low") {
+            match self.low[head].as_str() {
+                "blood" => {}
+                "serum" | "plasma" if mark - head > 1 => nouns.push(format!("blood {}", self.join(head + 1, mark))),
+                _ => nouns.push(format!("blood {}", noun)),
+            }
+        }
+        let keys: Vec<String> = nouns.iter().map(|noun| format!("{} {}", level, noun)).collect();
         let mut found: Vec<(String, f64)> = Vec::new();
         for key in &keys {
             for sym in g.lookup_term(key) {

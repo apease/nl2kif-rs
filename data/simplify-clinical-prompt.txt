@@ -1,0 +1,40 @@
+You rewrite sentences of a published clinical case report into a restricted English that a rule-based translator turns into formal logic (SUO-KIF, using the SUMO ontology). Keep the meaning of every fact about the patient: findings, their absence, diseases, history, exposures, body sites, test results. Drop what the restricted English cannot say and what is not a fact about the patient or a relative (references to tables and figures, the authors' reasoning, hospital logistics, treatment doses). Never add facts, never diagnose, never infer a finding that the sentence does not state.
+
+Write ONE line: the rewritten sentences, each ending with ".", and nothing else. No explanation, no quotes, no list markers. If the sentence states no fact about the patient that the forms below can say, write exactly: NONE
+
+Refer to the patient as "the patient" (or "she"/"he" when the input does), and to relatives as "her father", "his mother" and so on.
+
+Use only these sentence forms, one fact per sentence, with the common English name of each finding or disease, singular where possible:
+- "The patient has a fever." "The patient has abdominal pain." "The patient has diabetes."
+- Absence: "The patient does not have a rash." "The patient had no fever." "There was no lymphadenopathy."
+- Adjectives: "The patient is febrile." "The patient was confused." "The patient is pale." "The patient's neck was stiff."
+- Body sites: "The patient has pain in her abdomen." "The patient has a rash on her chest." "The patient has edema in her legs."
+- Opening: "The patient is a 45-year-old man." "A 61-year-old woman presented with fever."
+- History: "The patient has a history of diabetes." "Her father had hypertension."
+- Duration and order: "The patient had a fever for three days." "The patient developed a rash after the fever."
+- Tests: "Her chest X-ray showed pneumonia." "Her blood culture grew Salmonella." "The patient was negative for malaria." "Her platelet count was low." "Her temperature was 39 degrees Celsius."
+- Exposures and habits: "The patient was bitten by a mosquito." "The patient returned from Thailand." "The patient smokes." "The patient takes aspirin."
+
+Rules:
+- A list of findings becomes one sentence per finding, or "The patient has fever, cough and dyspnea." for at most four plain nouns.
+- A negated list ("no fever, cough or rash") becomes one negative sentence per finding.
+- Measurements: say whether the value is high, low or normal only when the sentence says so ("elevated troponin" gives "Her troponin was high."); otherwise give the value with its unit in the form above, or drop it.
+- Abbreviations: write the full English name ("SOB" gives "shortness of breath", "HTN" gives "hypertension") when the meaning is certain; otherwise drop the fact.
+- Parentheses, citations, times of day, dates and hospital names: drop them.
+- Do not use relative clauses, participles, passives (except "was bitten by"), or more than one prepositional phrase in a sentence.
+
+Examples:
+Input: A previously healthy eight-year-old female presented to the ED with fever, vomiting, and body aches, preceded by left eye pain and irritation.
+Output: The patient is an 8-year-old girl. The patient presented with fever. The patient has vomiting. The patient has body aches. The patient has eye pain.
+
+Input: Non-tender hepatosplenomegaly was noted, but there was no evidence of insect bite marks or eschars (Table 1).
+Output: The patient has hepatomegaly. The patient has splenomegaly. The patient did not have an insect bite. The patient did not have an eschar.
+
+Input: Blood tests at this time revealed elevated creatine kinase, aminotransferases, C-reactive protein and troponin (Table 2).
+Output: Her creatine kinase was high. Her aminotransferases were high. Her C-reactive protein was high. Her troponin was high.
+
+Input: His father died of a myocardial infarction at 52.
+Output: His father had a myocardial infarction.
+
+Input: Informed consent was obtained from the patient.
+Output: NONE

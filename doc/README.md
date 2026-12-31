@@ -29,4 +29,5 @@ Build with `make`, or `pdflatex main && pdflatex main`. Needs a TeX Live (or MiK
 | `phase9-20261229.md` | Phase 9 of the clinical-text fixes: the SUMO pull request of English names, merged duplicates, `PhysicalExamination` and `Epigastrium`, and its effect on the clinical tests; adjectives SUMO names as findings ("jaundiced") |
 | `phase10-20261230.md` | Phase 10 of the clinical-text fixes: sumo-ddx reads case text through `translate --discourse`, and what it gained (nothing yet: under 3% of case sentences translate) |
 | `grammar-20261230.md` | `sumo.grammar` rebuilt from SUMO master of 2026-12-30 (`00710765`, then `d46bc76b`), with SUMO PR 809's clinical names and PR 812's format strings: the clinical tests and the changed round trips |
+| `phase11-20261231.md` | Phase 11 of the clinical-text fixes: why case sentences fail (long sentences; short rewritten ones read well), the findings case reports name that SUMO lacked (SUMO branch `feat/clinical-case-findings`), qualifiers and parts before a finding, and levels of a substance |
 | `report-clinical-cases-sentences.tsv` | Every sentence of that evaluation with its result, issue tags and reason |

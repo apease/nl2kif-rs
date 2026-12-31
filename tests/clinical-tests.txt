@@ -317,3 +317,57 @@ She smokes.
 # note: today: some IntentionalProcess
 She takes aspirin.
 => (exists (?SHE ?A ?T) (and (instance ?SHE Human) (instance ?A Aspirin) (instance ?T Ingesting) (agent ?T ?SHE) (patient ?T ?A)))
+
+## category: 15. Qualifiers of a finding and levels of a substance
+## options: --tense ignore --process-types none
+# note: a qualifier tells how severe, how widespread or of what character a finding is, and is dropped
+She has a high fever.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Fever)))
+She has generalized weakness.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Weakness)))
+She has a dry cough.
+=> (exists (?SHE ?C) (and (instance ?SHE Human) (instance ?C Coughing) (experiencer ?C ?SHE)))
+She had watery diarrhea.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Diarrhea)))
+# note: the longest name after the qualifiers is read ("abdominal pain"), not "abdominal" as a site
+She has diffuse abdominal pain.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE AbdominalPain)))
+He has sinus tachycardia.
+=> (exists (?HE ?T) (and (instance ?HE Human) (instance ?T Tachycardia) (experiencer ?T ?HE)))
+She had no high fever.
+=> (exists (?SHE) (and (instance ?SHE Human) (not (attribute ?SHE Fever))))
+# note: a noun SUMO names a part with, before the finding, is its site
+She has leg cramps.
+=> (exists (?SHE ?L) (and (instance ?SHE Human) (instance ?L Leg) (part ?L ?SHE) (attribute ?SHE MuscleSpasm) (attribute ?L MuscleSpasm)))
+# note: "decreased" is read as "low": the finding "low platelet count" names
+Her platelet count was decreased.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Thrombocytopenia)))
+
+## category: 16. Findings case reports name
+## options: --tense ignore --process-types none
+# note: needs SUMO branch feat/clinical-case-findings (MedicalConditions.kif section 259)
+She has night sweats.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE NightSweats)))
+She has rigors.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Rigors)))
+She has hepatosplenomegaly.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Hepatosplenomegaly)))
+She has abdominal tenderness.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE AbdominalTenderness)))
+She has rectal bleeding.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Hematochezia)))
+She has tachypnea.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Tachypnea)))
+He has altered mental status.
+=> (exists (?HE) (and (instance ?HE Human) (attribute ?HE AlteredMentalStatus)))
+She has convulsions.
+=> (exists (?SHE ?C) (and (instance ?SHE Human) (instance ?C Seizure) (experiencer ?C ?SHE)))
+# note: a level of a substance is read as in the blood: "low blood sodium"
+Her sodium was low.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Hyponatremia)))
+Her serum sodium was low.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Hyponatremia)))
+Her white blood cell count was elevated.
+=> (exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Leukocytosis)))
+His blood glucose was high.
+=> (exists (?HE) (and (instance ?HE Human) (attribute ?HE Hyperglycemia)))

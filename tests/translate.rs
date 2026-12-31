@@ -206,3 +206,34 @@ fn translate_adjective_named_finding() {
     let negated = run(&[&base[..], &["He is not jaundiced."]].concat());
     assert!(negated.out.contains("(not (attribute ?HE Jaundice))"), "{}", negated);
 }
+
+#[test]
+fn translate_finding_qualifiers_and_sites() {
+    // a qualifier before a finding's name is dropped; a part's name before it is its site
+    let dir = TempDir::new("main");
+    let log = dir.file("t.log");
+    let base = ["translate", sumo_grammar(), "--no-frontier", "--no-transcript", "--no-ask", "--log", &log, "--process-types", "none"];
+    let high = run(&[&base[..], &["She has a high fever."]].concat());
+    assert!(high.out.contains("(exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Fever)))"), "{}", high);
+    let longest = run(&[&base[..], &["She has diffuse abdominal pain."]].concat());
+    assert!(longest.out.contains("(attribute ?SHE AbdominalPain)"), "{}", longest);
+    let site = run(&[&base[..], &["She has leg cramps."]].concat());
+    assert!(site.out.contains("(instance ?L Leg) (part ?L ?SHE) (attribute ?SHE MuscleSpasm)"), "{}", site);
+    // "abdominal" is a WordNet noun for a muscle, not a name SUMO gives a part
+    let unnamed = run(&[&base[..], &["She has abdominal tenderness."]].concat());
+    assert!(!unnamed.out.contains("Muscle"), "{}", unnamed);
+}
+
+#[test]
+fn translate_substance_levels() {
+    // "elevated" and "decreased" are levels, and a substance's level is the one in the blood
+    let dir = TempDir::new("main");
+    let log = dir.file("t.log");
+    let base = ["translate", sumo_grammar(), "--no-frontier", "--no-transcript", "--no-ask", "--log", &log, "--process-types", "none"];
+    let decreased = run(&[&base[..], &["Her platelet count was decreased."]].concat());
+    assert!(decreased.out.contains("(attribute ?SHE Thrombocytopenia)"), "{}", decreased);
+    let blood = run(&[&base[..], &["Her potassium was elevated."]].concat());
+    assert!(blood.out.contains("(instance ?E Hyperkalemia) (experiencer ?E ?SHE)"), "{}", blood);
+    let serum = run(&[&base[..], &["Her serum potassium was high."]].concat());
+    assert!(serum.out.contains("Hyperkalemia"), "{}", serum);
+}
