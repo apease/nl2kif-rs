@@ -41,4 +41,24 @@ Simplify a sentence & \texttt{Simplifier:\allowbreak{}:\allowbreak{}process} →
 
 \textbf{Build.} \texttt{.\allowbreak{}/\allowbreak{}build.\allowbreak{}sh} runs \texttt{cargo\ build\ -\/-release\ -\/-offline} when the sources changed (44 s from clean: one codegen unit with link-time optimization) and builds \texttt{sumo.\allowbreak{}grammar} when it is missing or stale; \texttt{.\allowbreak{}/\allowbreak{}build.\allowbreak{}sh\ -\/-install\ \textasciitilde{}/\allowbreak{}.\allowbreak{}local/\allowbreak{}bin} copies the 3.2 MB binary. To embed, add the crate as a dependency (section 9) and ship \texttt{sumo.\allowbreak{}grammar} and \texttt{data/\allowbreak{}}.
 
+\textbf{Installing.} Users who only want to translate install a release with one command, on macOS (Apple Silicon or Intel) or Linux (x86\_64), with no Rust and no administrator password:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{curl -fsSL https://raw.githubusercontent.com/apease/nl2kif-rs/main/install.sh | bash}
+\end{Highlighting}
+\end{Shaded}
+
+\texttt{install.\allowbreak{}sh} picks the build for the computer's chip, downloads it from the newest GitHub release (\texttt{nl2kif}, \texttt{sumo.\allowbreak{}grammar} and \texttt{data/\allowbreak{}} beside it, about 5 MB), checks its SHA-256 sum, and installs it in one folder: \texttt{\textasciitilde{}/\allowbreak{}Library/\allowbreak{}Application\ Support/\allowbreak{}nl2kif} on macOS, \texttt{\textasciitilde{}/\allowbreak{}.\allowbreak{}local/\allowbreak{}share/\allowbreak{}nl2kif} on Linux. It links \texttt{nl2kif} into \texttt{\textasciitilde{}/\allowbreak{}.\allowbreak{}local/\allowbreak{}bin}, adds that folder to \texttt{PATH} in the shell startup files if it is missing, and prints a first command:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{nl2kif translate "$HOME/Library/Application Support/nl2kif/sumo.grammar" "John walks to a store."}
+\end{Highlighting}
+\end{Shaded}
+
+Running it again updates the installation; \texttt{bash\ -s\ -\/-\ -\/-uninstall} after the pipe removes it. On macOS it signs \texttt{nl2kif} ad hoc (\texttt{codesign\ -s\ -}), which Apple Silicon requires; there is no Apple Developer ID signature, and none is needed, because a file \texttt{curl} downloads is not quarantined, so Gatekeeper does not check it. The installed program translates on its own; checking translations with sigma-rs, chat mode, the language-model simplifier and building grammars need a clone and \texttt{start.\allowbreak{}sh}.
+
+A release is published with \texttt{tools/\allowbreak{}release.\allowbreak{}sh\ vYYYY.MM.DD} on \texttt{main}, which ships the committed \texttt{sumo.\allowbreak{}grammar}. \texttt{.\allowbreak{}github/\allowbreak{}workflows/\allowbreak{}release.\allowbreak{}yml} then builds \texttt{nl2kif} for the three platforms with \texttt{tools/\allowbreak{}package.\allowbreak{}sh}, installs the Intel and Linux archives with \texttt{install.\allowbreak{}sh} and translates a sentence to check them, and attaches the archives. The Apple Silicon program is cross-built on an Intel runner, because GitHub's macOS arm64 runners were short of capacity; its archive is checked (an arm64 program, signed) rather than run.
+
 \textbf{External processes.} sigma-rs (\texttt{sumo} binary), Vampire, and a language model (the provider's Messages API through \texttt{curl}, Ollama or an OpenAI-compatible server over plain HTTP, or a shell command). All are optional: \texttt{Parser} needs only a \texttt{Grammar}.
