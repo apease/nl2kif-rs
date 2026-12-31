@@ -4,7 +4,7 @@
 # tools/release.sh publishes a release vYYYY.MM.DD. Publishing starts this
 # workflow, which uploads, for each platform:
 #
-#   nl2kif-YYYY.MM.DD-darwin-arm64.tar.gz   (macos-15, Apple Silicon)
+#   nl2kif-YYYY.MM.DD-darwin-arm64.tar.gz   (macos-14, Apple Silicon)
 #   nl2kif-YYYY.MM.DD-darwin-x64.tar.gz     (macos-15-intel, Intel)
 #   nl2kif-YYYY.MM.DD-linux-x64-gnu.tar.gz  (ubuntu-22.04, so it runs on older glibc)
 #
@@ -43,7 +43,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-14
             label: darwin-arm64
           - os: macos-15-intel
             label: darwin-x64
