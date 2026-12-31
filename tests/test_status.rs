@@ -70,8 +70,8 @@ fn template_round_trips() {
     // NL2KIF, with SUMO of 2026-11-25; SUMO master of 2026-12-28 has more templates (2858
     // passed), and 12 more pass since SUMO's own names outrank WordNet's and no relation name
     // stands as a plain argument; SUMO master of 2026-12-30 adds MedicalConditions.kif's
-    // condition relations (2877 passed)
+    // condition relations, with distinct format strings since SUMO PR 812 (2876 passed)
     let output = run(&["selftest", sumo_grammar()]);
     let last = output.out.lines().last().unwrap_or("");
-    assert!(last.starts_with("2877 passed, 74 share their wording with another relation, 74 read better as another template"), "{}", last);
+    assert!(last.starts_with("2876 passed, 74 share their wording with another relation, 75 read better as another template"), "{}", last);
 }
