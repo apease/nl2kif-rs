@@ -78,6 +78,30 @@ lymphadenopathy", and what is left describes some object.
 
 sumo-ddx's DDXPlus sentences translate as before.
 
+## sumo-ddx's ranking
+
+sumo-ddx's evaluation (corpus of its commit `cd7273f`, 498 PMC cases of which 364 are
+read from text, and 279 DDXPlus cases), top 5 of all rows:
+
+| Reader | PMC before | PMC now | DDXPlus before | DDXPlus now |
+|---|---|---|---|---|
+| nl2kif-rs alone | 44 | 44 | 14 | 14 |
+| nl2kif-rs, lexical on the rest | 89 | 89 | 89 | 89 |
+| both on every sentence | 90 | 90 | 100 | 100 |
+| with `--drop-modifiers`: nl2kif-rs alone | 44 | 45 | 14 | 14 |
+| with `--drop-modifiers`: lexical on the rest | 87 | 88 | 89 | 89 |
+| with `--drop-modifiers`: both | 90 | 90 | 100 | 100 |
+
+Without `--drop-modifiers` the facts of two cases change, both for the better: "There was
+no pallor, icterus, cyanosis, or edema." now rules out cyanosis and jaundice, which the
+lexical reader had read as present. With it, nl2kif-rs alone now gives a present finding to 59 PMC
+cases it gave none (11 of them now rank the diagnosis, tularemia 5th), but with the lexical reader
+on the rest they also lose findings: a sentence shortened by dropping replaces its lexical
+reading, which named more ("he complained of fever, chills, malaise, headaches, ..." keeps
+only fever and chills, and Lassa fever falls from 8th to 93rd), and "tenderness" gives
+`CompanionateLove`. So the ranking does not yet improve: as phase 5 found, a shortened
+sentence's reading should be added to the lexical reading, not replace it.
+
 ## Tests
 
 | | Before | Now |
