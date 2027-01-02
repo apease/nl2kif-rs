@@ -237,8 +237,9 @@ pub const TRANSLATE_USAGE: &str = r#"  translate GRAMMAR [-t TERMFILE]... [-n N]
                                    --drop-modifiers  read a sentence with no reading again without
                                        the modifier around a word the lexicon does not know (a
                                        prepositional phrase, a sentence adverb, a leading phrase,
-                                       a parenthesis); the dropped words are noted, and written as
-                                       a comment in --kif-out
+                                       a parenthesis, or else a member of a list or a clause after
+                                       a comma or "and"); the dropped words are noted, and written
+                                       as a comment in --kif-out
                                    --discourse  keep the referents of earlier sentences: pronouns,
                                        "the patient", possessives ("her father") and a finding
                                        with no bearer ("There was no rash.") refer to them; a

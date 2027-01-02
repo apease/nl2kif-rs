@@ -390,12 +390,15 @@ impl Discourse {
     ///
     /// Returns the rewrite, or None if nothing was resolved.
     pub fn resolve_with(&mut self, sentence: &str, parser: &mut Parser, tense: &str, scorer: &mut Scorer) -> Option<Rewrite> {
+        let mut state = Resolving { words: regex::split(jstr::strip(sentence), "\\s+"), done: Vec::new(), changed: false };
+        if let Some(rewrite) = self
+            .bearer_of_finding(&state.words, parser, scorer)
+            .or_else(|| self.bearer_of_exam(&state.words, parser, scorer))
+        {
+            return Some(rewrite);
+        }
         if self.boxes.is_empty() {
             return None;
-        }
-        let mut state = Resolving { words: regex::split(jstr::strip(sentence), "\\s+"), done: Vec::new(), changed: false };
-        if let Some(rewrite) = self.bearer_of_finding(&state.words, parser, scorer) {
-            return Some(rewrite);
         }
         let mut index = 0;
         while index < state.words.len() {
@@ -661,13 +664,166 @@ impl Discourse {
         if !forms.iter().any(|form| self.g.lookup_term(form).iter().any(|sym| tax.is_finding(sym)) || !self.g.findings('n', form).is_empty()) {
             return None;
         }
-        let patient = self.patient()?;
+        self.given_to_patient(
+            |person| {
+                format!(
+                    "{} {} {}",
+                    jstr::capitalize(person),
+                    have,
+                    words[2..].join(" ")
+                )
+            },
+            "(the bearer of the finding)",
+            parser,
+            scorer,
+        )
+    }
+
+    //=======================================
+    /// A rewrite that gives a finding or an examination to the case's person: the
+    /// person's phrase ("the woman") in the sentence, or "the patient" when the case has no
+    /// person yet, who then becomes its person; the rewrite must have a reading about the
+    /// person.
+    ///
+    /// * `text` - the rewritten sentence, given the person's phrase
+    /// * `pronoun` - what the resolution is called
+    /// * `parser` - the parser
+    /// * `scorer` - scores the rewrite
+    ///
+    /// Returns the rewrite, or None.
+    fn given_to_patient(
+        &self,
+        text: impl Fn(&str) -> String,
+        pronoun: &str,
+        parser: &mut Parser,
+        scorer: &mut Scorer,
+    ) -> Option<Rewrite> {
+        let Some(patient) = self.patient() else {
+            let sentence = text("the patient");
+            return parser
+                .parse(&sentence)
+                .iter()
+                .any(|result| invented(result).is_empty())
+                .then(|| Rewrite {
+                    sentence,
+                    resolutions: Vec::new(),
+                });
+        };
         let referent = &self.referents[patient];
-        let text = format!("{} {} {}", jstr::capitalize(&referent.phrase()), have, words[2..].join(" "));
-        if scorer(parser, &text, referent).is_nan() {
+        let sentence = text(&referent.phrase());
+        if scorer(parser, &sentence, referent).is_nan() {
             return None;
         }
-        Some(Rewrite { sentence: text, resolutions: vec![Resolution { pronoun: "(the bearer of the finding)".to_string(), referent: patient, drs: self.box_of(patient), rivals: Vec::new(), possessive: false }] })
+        Some(Rewrite {
+            sentence,
+            resolutions: vec![Resolution {
+                pronoun: pronoun.to_string(),
+                referent: patient,
+                drs: self.box_of(patient),
+                rivals: Vec::new(),
+                possessive: false,
+            }],
+        })
+    }
+
+    //=======================================
+    /// Give an examination stated with no owner to the case's person: "Neurological
+    /// examination revealed flaccid paralysis." becomes "The woman's neurological
+    /// examination revealed flaccid paralysis.", if the subject before the verb of the result
+    /// (reveal, show, demonstrate, ...) names an examination ([`crate::parser::EXAMS`]: its
+    /// last word, or its word before "of", as in "CT of the chest"), has no owner and no
+    /// comma, and the rewrite's best reading is a finding of the person, not an examination
+    /// the person has ([`Discourse::given_to_patient`]).
+    ///
+    /// * `words` - the sentence's words
+    /// * `parser` - the parser
+    /// * `scorer` - scores the rewrite
+    ///
+    /// Returns the rewrite, or None.
+    fn bearer_of_exam(
+        &self,
+        words: &[String],
+        parser: &mut Parser,
+        scorer: &mut Scorer,
+    ) -> Option<Rewrite> {
+        let bare =
+            |word: &str| jstr::lower(&regex::replace_all(word, "^[(\\[]+|[.,;:!?)\\]]+$", ""));
+        let verb = (1..words.len().min(12)).find(|&i| {
+            let word = bare(&words[i]);
+            !matches!(
+                bare(&words[i - 1]).as_str(),
+                "is" | "are" | "was" | "were" | "be" | "been" | "has" | "have" | "had"
+            ) && parser
+                .verb_lemmas(&word)
+                .iter()
+                .any(|lemma| crate::parser::REVEALS.contains(&lemma.as_str()))
+                && (word.ends_with("ed")
+                    || word.ends_with('s')
+                    || matches!(word.as_str(), "showed" | "found"))
+        })?;
+        let subject = &words[..verb];
+        if subject.iter().any(|word| {
+            word.ends_with(',')
+                || word.ends_with(';')
+                || word.contains("'s")
+                || word.contains("\u{2019}s")
+        }) {
+            return None;
+        }
+        let first = bare(&subject[0]);
+        if crate::parser::possessive_of(&first).is_some()
+            || matches!(first.as_str(), "our" | "this" | "that" | "these" | "those")
+            || crate::parser::is_adjunct_opener(&first)
+        {
+            return None;
+        }
+        // the subject's words outside parentheses ("computed tomography (CT) of the head")
+        let mut depth = 0;
+        let mut outside: Vec<String> = Vec::new();
+        for word in subject {
+            depth += word.matches('(').count();
+            if depth == 0 {
+                outside.push(bare(word));
+            }
+            depth -= word.matches(')').count().min(depth);
+        }
+        let noun = match outside.iter().position(|word| word == "of") {
+            Some(of) if of > 0 => &outside[of - 1],
+            Some(_) => return None,
+            None => outside.last()?,
+        };
+        if !crate::parser::EXAMS.contains(&noun.as_str()) {
+            return None;
+        }
+        let mut rest: Vec<String> = subject.to_vec();
+        if matches!(first.as_str(), "the" | "a" | "an") {
+            rest.remove(0);
+        }
+        // "Neurological" at the start of the sentence, not "CT"
+        if let Some(word) = rest.first_mut() {
+            let mut chars = word.chars();
+            if chars.next().is_some_and(char::is_uppercase) && chars.all(|c| !c.is_uppercase()) {
+                *word = jstr::lower(word);
+            }
+        }
+        if rest.is_empty() {
+            return None;
+        }
+        let text = |person: &str| {
+            format!(
+                "{}'s {} {}",
+                jstr::capitalize(person),
+                rest.join(" "),
+                words[verb..].join(" ")
+            )
+        };
+        // the result must be a finding of the person, not the examination the person has
+        // ("Computed tomography confirmed the diagnosis.")
+        let best = parser.parse(&text("the patient")).into_iter().next()?;
+        if best.kif.contains("(possesses ") {
+            return None;
+        }
+        self.given_to_patient(text, "(the person examined)", parser, scorer)
     }
 
     //=======================================

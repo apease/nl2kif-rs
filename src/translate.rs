@@ -729,23 +729,31 @@ impl Translator {
     ///
     /// * `sentence` - the sentence
     fn show(&mut self, sentence: &str) {
-        // with --discourse: the sentence as its references resolve ("The woman has a cough.")
         let tense = discourse::tense_of(sentence, &self.parser);
-        let rewrite = match self.discourse.as_mut() {
-            Some(discourse) => discourse.resolve(sentence, &mut self.parser, &tense),
-            None => None,
-        };
-        let text = rewrite.as_ref().map_or(sentence.to_string(), |rewrite| rewrite.sentence.clone());
-        let mut results = {
+        let (mut rewrite, mut results) = {
             let _task = progress::start(&format!("translating \"{}\"", abbreviate(sentence, 40)));
-            self.parser.parse(&text)
+            read_resolved(&mut self.discourse, &mut self.parser, sentence, &tense)
         };
-        if let (Some(discourse), Some(rewrite)) = (self.discourse.as_ref(), rewrite.as_ref()) {
-            results = discourse::keeping(results, &rewrite.resolutions, discourse);
-            results = results.into_iter().filter_map(|result| discourse.apply_possessives(&result.kif, &rewrite.resolutions).map(|kif| ParseResult { kif, ..result })).collect();
-        }
         let rejections = self.parser.rejections();
-        let patient = self.add_to_case(sentence, &results, rewrite.as_ref(), &tense);
+        // no reading: read it again without the modifier it cannot read, with its references
+        // resolved as for any other sentence
+        let mut read = sentence.to_string();
+        let mut dropped = Vec::new();
+        if results.is_empty() && self.fallback {
+            let discourse = &mut self.discourse;
+            let mut reader = |parser: &mut Parser, text: &str| {
+                let (resolved, readings) = read_resolved(discourse, parser, text, &tense);
+                (!readings.is_empty()).then_some((resolved, readings))
+            };
+            if let Some(((resolved, readings), words, rest)) =
+                self.parser.parse_dropping_with(sentence, &mut reader)
+            {
+                (rewrite, results) = (resolved, readings);
+                read = rest;
+                dropped = words;
+            }
+        }
+        let patient = self.add_to_case(&read, &results, rewrite.as_ref(), &tense);
         if let Some((cls, own, id)) = &patient {
             for result in results.iter_mut() {
                 if let Some(kif) = discourse::with_constant(&result.kif, cls, own, id) {
@@ -753,11 +761,6 @@ impl Translator {
                 }
             }
         }
-        // no reading: read it again without the modifier it cannot read
-        let (results, dropped) = match (results.is_empty() && self.fallback).then(|| self.parser.parse_dropping(sentence)).flatten() {
-            Some((found, dropped)) => (found, dropped),
-            None => (results, Vec::new()),
-        };
         report_readings(&results, &rejections);
         if !self.typed_at_prompt {
             println!("{}", sentence);
@@ -1207,4 +1210,42 @@ impl Translator {
             answerer::Kind::Error => println!("  (not answered: {})", reply.detail),
         }
     }
+}
+
+//=======================================
+/// Read a sentence with its references resolved (with --discourse: "The woman has a
+/// cough." for "She has a cough.").
+///
+/// * `discourse` - the case so far, with --discourse
+/// * `parser` - the parser
+/// * `sentence` - the sentence
+/// * `tense` - its tense
+///
+/// Returns the rewrite, if any, and the readings that keep its resolutions.
+fn read_resolved(
+    discourse: &mut Option<Discourse>,
+    parser: &mut Parser,
+    sentence: &str,
+    tense: &str,
+) -> (Option<discourse::Rewrite>, Vec<ParseResult>) {
+    let rewrite = match discourse.as_mut() {
+        Some(discourse) => discourse.resolve(sentence, parser, tense),
+        None => None,
+    };
+    let text = rewrite
+        .as_ref()
+        .map_or(sentence.to_string(), |rewrite| rewrite.sentence.clone());
+    let mut results = parser.parse(&text);
+    if let (Some(discourse), Some(rewrite)) = (discourse.as_ref(), rewrite.as_ref()) {
+        results = discourse::keeping(results, &rewrite.resolutions, discourse);
+        results = results
+            .into_iter()
+            .filter_map(|result| {
+                discourse
+                    .apply_possessives(&result.kif, &rewrite.resolutions)
+                    .map(|kif| ParseResult { kif, ..result })
+            })
+            .collect();
+    }
+    (rewrite, results)
 }

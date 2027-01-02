@@ -13,6 +13,7 @@
 
 mod clauses;
 mod findings;
+pub(crate) use findings::{EXAMS, REVEALS};
 mod modal;
 mod render;
 mod sentence;
@@ -87,6 +88,26 @@ impl std::fmt::Display for ParseResult {
 /// does not drop: "negative for HSV" does not mean "negative".
 const COMPLEMENT_TAKERS: [&str; 12] =
     ["negative", "positive", "unremarkable", "remarkable", "significant", "suggestive", "consistent", "compatible", "notable", "free", "allergic", "resistant"];
+
+/// Words joined into a sentence again: a space between words, none before a comma, full
+/// stop, semicolon, colon or closing parenthesis, nor after an opening one.
+///
+/// * `words` - the words
+///
+/// Returns the sentence.
+fn joined(words: &[String]) -> String {
+    let mut out = String::new();
+    for word in words {
+        if !out.is_empty()
+            && !matches!(word.as_str(), "," | "." | ";" | ":" | "!" | "?" | ")")
+            && !out.ends_with('(')
+        {
+            out.push(' ');
+        }
+        out.push_str(word);
+    }
+    out
+}
 
 /// Whether a word starts a modifier that may be dropped when its sentence has no reading
 /// ([`Parser::parse_dropping`]): a preposition, a subordinating conjunction or relative
@@ -1323,39 +1344,83 @@ impl Parser {
     }
 
     //=======================================
-    /// Parse a sentence that has no reading by dropping, one at a time and at most three
+    /// Read a sentence that has no reading by dropping, one at a time and at most six
     /// times, the smallest modifier around its first word that the lexicon does not know
-    /// ([`Parser::adjunct_around`]), or a parenthesis if every word is known, until the rest
-    /// has a reading. A word not in the lexicon outside a modifier is not dropped.
+    /// ([`Parser::adjunct_around`]), or else the member of a list that holds the word
+    /// ([`Parser::member_around`]), or a parenthesis if every word is known, until the rest
+    /// has a reading. A word not in the lexicon outside a modifier or list member is not
+    /// dropped.
     ///
     /// * `sentence` - the sentence, just parsed with no reading
+    /// * `read` - reads each rest: its readings, or None
     ///
-    /// Returns the readings of the rest and the words dropped, or None.
-    fn parse_dropping_once(&mut self, sentence: &str) -> Option<(Vec<ParseResult>, Vec<String>)> {
+    /// Returns the readings of the rest, the words dropped and the rest, or None.
+    fn parse_dropping_once<T>(
+        &mut self,
+        sentence: &str,
+        read: &mut dyn FnMut(&mut Parser, &str) -> Option<T>,
+    ) -> Option<(T, Vec<String>, String)> {
         let mut dropped: Vec<String> = Vec::new();
         let bigrams = self.template_bigrams();
-        if self.toks.is_empty() || self.toks.join(" ") != crate::tokenizer::tokenize(sentence).join(" ") {
-            self.parse(sentence);
-        }
-        for _ in 0..3 {
+        let mut text = sentence.to_string();
+        for _ in 0..6 {
+            if self.toks.is_empty()
+                || self.toks.join(" ") != crate::tokenizer::tokenize(&text).join(" ")
+            {
+                self.parse(&text);
+            }
             // the first word not in the lexicon, or else the first parenthesis
             let first = match self.unknown_positions().first() {
                 Some(&first) => first,
-                None => (0..self.toks.len()).find(|&i| self.low[i] == "(").map(|open| open + 1).filter(|&inside| inside < self.toks.len())?,
+                None => (0..self.toks.len())
+                    .find(|&i| self.low[i] == "(")
+                    .map(|open| open + 1)
+                    .filter(|&inside| inside < self.toks.len())?,
             };
-            let (begin, end) = self.adjunct_around(first, &bigrams)?;
-            let toks = self.toks.clone();
+            let (begin, end, connective) = match self.adjunct_around(first, &bigrams) {
+                Some((begin, end)) => (begin, end, None),
+                None => self.member_around(first)?,
+            };
+            let mut toks = self.toks.clone();
             dropped.push(toks[begin..end].join(" "));
-            let rest: Vec<String> = toks[..begin].iter().chain(toks[end..].iter()).cloned().collect();
-            if rest.iter().filter(|tok| tok.chars().any(char::is_alphanumeric)).count() < 2 {
+            if let Some(comma) = connective {
+                toks[comma] = "and".to_string();
+            }
+            let rest: Vec<String> = toks[..begin]
+                .iter()
+                .chain(toks[end..].iter())
+                .cloned()
+                .collect();
+            if rest
+                .iter()
+                .filter(|tok| tok.chars().any(char::is_alphanumeric))
+                .count()
+                < 2
+            {
                 return None;
             }
-            let results = self.parse(&rest.join(" "));
-            if !results.is_empty() {
-                return Some((results, dropped));
+            text = joined(&rest);
+            if let Some(found) = read(self, &text) {
+                return Some((found, dropped, text));
             }
         }
         None
+    }
+
+    //=======================================
+    /// [`Parser::parse_dropping_with`] with the parser's own readings.
+    ///
+    /// * `sentence` - the sentence, just parsed with no reading
+    ///
+    /// Returns the readings of the rest, the words dropped and the rest, or None.
+    pub fn parse_dropping(
+        &mut self,
+        sentence: &str,
+    ) -> Option<(Vec<ParseResult>, Vec<String>, String)> {
+        self.parse_dropping_with(sentence, &mut |parser: &mut Parser, text: &str| {
+            let results = parser.parse(text);
+            (!results.is_empty()).then_some(results)
+        })
     }
 
     //=======================================
@@ -1363,15 +1428,106 @@ impl Parser {
     /// left it (its words, the words it does not know, the terms it dropped) when that fails.
     ///
     /// * `sentence` - the sentence, just parsed with no reading
+    /// * `read` - reads each rest: its readings, or None (with --discourse, as its references
+    ///   resolve)
     ///
-    /// Returns the readings of the rest and the words dropped, or None.
-    pub fn parse_dropping(&mut self, sentence: &str) -> Option<(Vec<ParseResult>, Vec<String>)> {
+    /// Returns the readings of the rest, the words dropped and the rest, or None.
+    pub fn parse_dropping_with<T>(
+        &mut self,
+        sentence: &str,
+        read: &mut dyn FnMut(&mut Parser, &str) -> Option<T>,
+    ) -> Option<(T, Vec<String>, String)> {
+        if self.toks.is_empty()
+            || self.toks.join(" ") != crate::tokenizer::tokenize(sentence).join(" ")
+        {
+            self.parse(sentence);
+        }
         let saved = (self.toks.clone(), self.low.clone(), self.dropped.clone());
-        let found = self.parse_dropping_once(sentence);
+        let found = self.parse_dropping_once(sentence, read);
         if found.is_none() {
             (self.toks, self.low, self.dropped) = saved;
         }
         found
+    }
+
+    //=======================================
+    /// The member of a list, or the clause after a comma, semicolon or "and", that contains a
+    /// position of the last sentence parsed: "glucose 67 mg/dL" in "revealed leukopenia,
+    /// glucose 67 mg/dL and anemia". The member runs from the comma, semicolon or "and"
+    /// before it (or from the verb or preposition that opens the list: has, had, with,
+    /// without, including, or a verb of [`REVEALS`]) to the next one. Dropping it leaves a
+    /// list of the other members: the "and" before a last member moves to the comma before
+    /// it. Not a member of a list with "or", nor one with a negation word, whose dropping
+    /// would change what the rest says, nor the whole object.
+    ///
+    /// * `at` - the position
+    ///
+    /// Returns the span to drop, and the position of a comma that becomes "and", or None.
+    fn member_around(&self, at: usize) -> Option<(usize, usize, Option<usize>)> {
+        let n = self.toks.len();
+        let is_separator = |i: usize| matches!(self.low[i].as_str(), "," | ";" | "and");
+        let is_end = |i: usize| {
+            matches!(
+                self.low[i].as_str(),
+                "." | "!" | "?" | ":" | "(" | ")" | "or" | "but"
+            )
+        };
+        let opens = |i: usize| {
+            let word = self.low[i].as_str();
+            matches!(
+                word,
+                "has" | "have" | "had" | "with" | "without" | "including" | "included" | "includes"
+            ) || (i > 0
+                && self
+                    .verb_lemmas(word)
+                    .iter()
+                    .any(|lemma| REVEALS.contains(&lemma.as_str())))
+        };
+        let left = (0..at)
+            .rev()
+            .find(|&i| is_separator(i) || is_end(i) || opens(i))?;
+        if is_end(left) {
+            return None;
+        }
+        let right = (at + 1..n)
+            .find(|&i| is_separator(i) || is_end(i))
+            .unwrap_or(n);
+        if right < n && self.low[right] == "or" {
+            return None;
+        }
+        let (begin, end, connective) = if is_separator(left) {
+            let begin = if self.low[left] == "and" && left > 0 && self.low[left - 1] == "," {
+                left - 1
+            } else {
+                left
+            };
+            // the list's "and" goes with the member: the comma before the new last member takes it
+            let connective = if self.low[left] == "and" {
+                (0..begin)
+                    .rev()
+                    .take_while(|&i| {
+                        !is_end(i) && !opens(i) && !matches!(self.low[i].as_str(), "and" | ";")
+                    })
+                    .find(|&i| self.low[i] == ",")
+            } else {
+                None
+            };
+            (begin, right, connective)
+        } else {
+            if right >= n || !is_separator(right) {
+                return None;
+            }
+            (left + 1, right + 1, None)
+        };
+        if (begin..end).any(|i| {
+            matches!(
+                self.low[i].as_str(),
+                "no" | "not" | "without" | "never" | "nor"
+            ) || self.low[i].ends_with("n't")
+        }) {
+            return None;
+        }
+        Some((begin, end, connective))
     }
 
     //=======================================

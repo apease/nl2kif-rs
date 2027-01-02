@@ -164,6 +164,52 @@ fn translate_drop_modifiers() {
 }
 
 #[test]
+fn translate_discourse_drop_modifiers() {
+    // an examination with no owner is the patient's; with --drop-modifiers a list member or
+    // a clause the lexicon cannot read is dropped, and the rest is read about the patient
+    let dir = TempDir::new("main");
+    let log = dir.file("t.log");
+    let base = [
+        "translate",
+        sumo_grammar(),
+        "--no-frontier",
+        "--no-transcript",
+        "--no-ask",
+        "--log",
+        &log,
+        "--discourse",
+        "--process-types",
+        "none",
+        "--drop-modifiers",
+    ];
+    let input = "--- Case_x\nThe patient is a 49-year-old woman.\nNeurological examination revealed flaccid paralysis.\nLaboratory investigations revealed leukopenia, glucose 67 mg/dL and anemia.\nShe had fever and the zorblet was negative.\nHer examination revealed no zorbs, rash and jaundice.\nComputed tomography confirmed the diagnosis.\n";
+    let output = run_with(&[], input, &base);
+    contains_all(
+        &output.out,
+        &[
+            "read as: The woman's neurological examination revealed flaccid paralysis. ((the person examined) = the woman)",
+            "(and (instance Case_x Woman) (attribute Case_x FlaccidParalysis))",
+            "not translated (words the lexicon does not know): \", glucose 67 mg/dL\"",
+            "(and (instance Case_x Woman) (attribute Case_x Leukopenia) (attribute Case_x Anemia))",
+            "not translated (words the lexicon does not know): \"and the zorblet was negative\"",
+            "(and (instance Case_x Woman) (attribute Case_x Fever))",
+        ],
+    );
+    // a member with "no" is not dropped: the rest would state what was ruled out
+    assert!(
+        !output.out.contains("(attribute Case_x Rash)"),
+        "{}",
+        output
+    );
+    // a result that is no finding is not given to the patient
+    assert!(
+        !output.out.contains("The woman's computed tomography"),
+        "{}",
+        output
+    );
+}
+
+#[test]
 fn translate_discourse() {
     // --discourse: the sentences of a case are about its person, a constant; a blank line
     // starts a new case with a new person, and "--- ID" a case about a person seen before

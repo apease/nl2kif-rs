@@ -35,15 +35,15 @@ const SITE_BONUS: f64 = 1.0;
 /// also has a fever.").
 const SENTENCE_ADVERBS: [&str; 9] = ["also", "still", "again", "then", "later", "subsequently", "initially", "now", "currently"];
 
-/// Possessives and articles that may come before the object of "lost" ("lost her appetite").
 /// The head nouns of an examination or test whose result is a finding of the patient.
-const EXAMS: [&str; 34] = [
-    "examination", "exam", "examinations", "x-ray", "radiograph", "radiography", "ct", "scan", "mri", "ultrasound", "ultrasonography", "sonography", "echocardiogram", "echocardiography", "electrocardiogram", "ecg", "ekg", "biopsy", "test", "tests", "testing", "analysis", "urinalysis", "endoscopy", "colonoscopy", "imaging", "angiography", "angiogram", "smear", "workup", "evaluation", "auscultation", "palpation", "film",
+pub(crate) const EXAMS: [&str; 47] = [
+    "examination", "exam", "examinations", "exams", "x-ray", "radiograph", "radiography", "ct", "tomography", "scan", "mri", "ultrasound", "ultrasonography", "sonography", "echocardiogram", "echocardiography", "electrocardiogram", "ecg", "ekg", "biopsy", "test", "tests", "testing", "analysis", "urinalysis", "endoscopy", "colonoscopy", "imaging", "angiography", "angiogram", "smear", "workup", "work-up", "evaluation", "auscultation", "palpation", "film", "investigation", "investigations", "study", "studies", "results", "panel", "puncture", "assessment", "labs", "findings",
 ];
 
 /// The verbs by which an examination gives its result.
-const REVEALS: [&str; 7] = ["reveal", "show", "demonstrate", "confirm", "disclose", "detect", "find"];
+pub(crate) const REVEALS: [&str; 7] = ["reveal", "show", "demonstrate", "confirm", "disclose", "detect", "find"];
 
+/// Possessives and articles that may come before the object of "lost" ("lost her appetite").
 const LOST_DETERMINERS: [&str; 8] = ["her", "his", "their", "my", "your", "its", "the", "some"];
 
 /// Words that tell how severe, how widespread, how long-lasting or of what character a
@@ -815,7 +815,7 @@ impl Parser {
                     if adj + 1 == end {
                         self.part_finding(&owner, head, mark, adj, tense, not, words, out);
                     }
-                } else if EXAMS.contains(&self.low[mark - 1].as_str()) && reveals {
+                } else if reveals && self.is_exam(head, mark) {
                     // "showed no F": the findings ruled out
                     let (object, ruled_out) = if self.low.get(mark + 1).map(String::as_str) == Some("no") { (mark + 2, true) } else { (mark + 1, false) };
                     if ruled_out != negated || object >= end {
@@ -832,6 +832,22 @@ impl Parser {
                 }
             }
         }
+    }
+
+    //=======================================
+    /// Whether a subject names an examination or test: its last word is one of [`EXAMS`]
+    /// ("her chest x-ray"), or the word before its "of" is ("her CT of the chest").
+    ///
+    /// * `head` - the start of the subject, after its owner
+    /// * `mark` - its end
+    ///
+    /// Returns true if it does.
+    pub(crate) fn is_exam(&self, head: usize, mark: usize) -> bool {
+        let noun = match (head + 1..mark).find(|&i| self.low[i] == "of") {
+            Some(of) => of - 1,
+            None => mark - 1,
+        };
+        EXAMS.contains(&self.low[noun].as_str())
     }
 
     //=======================================

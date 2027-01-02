@@ -218,6 +218,12 @@ fn exams_measurements_and_modifiers() {
     // an examination's result, a culture's organism
     assert!(best("Her examination revealed hepatomegaly.").starts_with("(exists (?SHE) (and (instance ?SHE Human) (attribute ?SHE Hepatomegaly)))"));
     assert!(best("His examination showed no rash.").contains("(not (attribute ?HE Rash))"));
+    // an examination of a part, and other nouns of tests
+    assert!(best("Her CT of the chest showed pulmonary edema.")
+        .contains("(attribute ?SHE PulmonaryEdema)"));
+    assert!(
+        best("Her laboratory investigations revealed anemia.").contains("(attribute ?SHE Anemia)")
+    );
     let culture = best("Her blood culture grew Salmonella.");
     assert!(culture.contains("(instance ?S Salmonella)") && culture.contains("(located ?S ?SHE)"), "{}", culture);
     // measurements, with the unit's spellings
