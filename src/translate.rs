@@ -809,7 +809,10 @@ impl Translator {
         self.discourse_sentences += 1;
         let resolutions = rewrite.map_or(Vec::new(), |rewrite| rewrite.resolutions.clone());
         let discourse = self.discourse.as_mut().unwrap();
-        let added = discourse.add(self.discourse_sentences, sentence, &best.kif, &best.heads, tense, &self.parser, &resolutions)?;
+        // the head nouns are looked for in the sentence as its references resolve ("The
+        // patient has pain ...", not "She has pain ...", where "pain" could name the person)
+        let text = rewrite.map_or(sentence, |rewrite| rewrite.sentence.as_str());
+        let added = discourse.add(self.discourse_sentences, text, &best.kif, &best.heads, tense, &self.parser, &resolutions)?;
         if self.case_patient.is_none() {
             let found = self.discourse.as_ref().unwrap().patient()?;
             let id = self.patient_id();

@@ -544,7 +544,14 @@ impl Discourse {
         let lower = jstr::lower(word);
         // "her" before a noun is possessive; at the start of a sentence, where it cannot be
         // an object, also before a noun that is a verb too ("Her father had ...")
-        let her_possessive = |next: &str| !regex::matches(next, "(?i)[.,;:!?]?") && (self.is_noun_ahead(next) || (index == 0 && !self.g.lookup_term(&regex::replace_all(&jstr::lower(next), "[.,;:!?]+$", "")).is_empty()));
+        // a plural noun counts by its singular ("Her symptoms ...")
+        let forms = |next: &str| {
+            let bare = regex::replace_all(&jstr::lower(next), "[.,;:!?]+$", "");
+            let mut all = parser.singulars_of(&bare);
+            all.insert(0, bare);
+            all
+        };
+        let her_possessive = |next: &str| !regex::matches(next, "(?i)[.,;:!?]?") && forms(next).iter().any(|form| self.is_noun_ahead(form) || (index == 0 && !self.g.lookup_term(form).is_empty()));
         let possessive = matches!(lower.as_str(), "his" | "its" | "their") || (jstr::eq_ignore_case(word, "her") && index + 1 < state.words.len() && her_possessive(&state.words[index + 1]));
         let reflexive = lower.ends_with("self") || lower.ends_with("selves");
         let mut rivals = Vec::new();
@@ -930,7 +937,10 @@ impl Discourse {
         if plural {
             head = head.map(|h| self.singular(&h, parser));
         }
-        if let Some(known) = self.earlier(facts.name.as_deref(), &cls, head.as_deref(), resolved) {
+        // a head only guessed from the sentence's words does not keep a term from being a
+        // referent resolved in it ("Her pain is heavy.": "heavy" names a person in WordNet)
+        let compared = if heads.get(item).is_some() { head.as_deref() } else { None };
+        if let Some(known) = self.earlier(facts.name.as_deref(), &cls, compared, resolved) {
             let referent = &mut self.referents[known];
             referent.last_mention = sentence;
             for cond in &facts.own {

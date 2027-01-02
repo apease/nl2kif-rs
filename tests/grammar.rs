@@ -52,6 +52,15 @@ fn term_formats_outrank_word_net() {
 }
 
 #[test]
+fn word_preferences() {
+    // data/word-preferences.csv makes a symbol a phrase's first reading...
+    assert!(run(&["Grammar", "-t", sumo_grammar(), "television"]).out.starts_with("TelevisionSet\t1.5\n"));
+    // ...and a prior of 0 takes a reading away: "pain" is not WordNet's bothersome person
+    let pain = run(&["Grammar", "-t", sumo_grammar(), "pain"]);
+    assert!(pain.out.contains("Pain\t") && !pain.out.contains("Human\t"), "{}", pain);
+}
+
+#[test]
 fn findings_of_words() {
     let findings = |pos: &str, word: &str| run(&["Grammar", "-f", sumo_grammar(), pos, word]).out;
     // a pertainym or derivation link to a noun that names a finding

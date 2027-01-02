@@ -194,6 +194,42 @@ fn translate_discourse() {
 }
 
 #[test]
+fn translate_discourse_keeps_the_patient() {
+    // later sentences of a case stay about its patient: "Her" before a plural noun is
+    // possessive, and "pain" (a WordNet sense names a person) is not the patient's head noun
+    let dir = TempDir::new("main");
+    let log = dir.file("t.log");
+    let base = [
+        "translate",
+        sumo_grammar(),
+        "--no-frontier",
+        "--no-transcript",
+        "--no-ask",
+        "--log",
+        &log,
+        "--discourse",
+        "--process-types",
+        "none",
+    ];
+    let input = "--- Case_x\nThe patient is a 49-year-old female.\nShe has pain in the chest.\nShe has pain in her knee.\nHer symptoms are worse at night.\nShe has pain in the knee.\nHer pain is heavy.\nShe has diabetes.\n";
+    let output = run_with(&[], input, &base);
+    contains_all(
+        &output.out,
+        &[
+            "read as: The patient has pain in her knee. (She = the patient)",
+            "read as: Her symptoms are worse at night. (Her = the patient)",
+            "(possesses Case_x ?G)",
+            "read as: The patient has pain in the knee. (She = the patient, the knee = the knee)",
+            "(part ?K Case_x) (experiencer ?P2 Case_x)",
+            "(instance ?P Pain) (possesses Case_x ?P)",
+            "(and (instance Case_x Human) (attribute Case_x Diabetes))",
+        ],
+    );
+    // "heavy" and "pain" name persons in WordNet; neither is the patient or a new person
+    assert!(!output.out.contains("= the pain") && !output.out.contains("= the heavy") && !output.out.contains("weight"), "{}", output);
+}
+
+#[test]
 fn translate_adjective_named_finding() {
     // an attribute SUMO names with the adjective itself is a finding of "X is ADJ"
     let dir = TempDir::new("main");

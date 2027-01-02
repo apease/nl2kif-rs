@@ -463,8 +463,8 @@ impl Grammar {
     }
 
     //=======================================
-    /// Make a symbol the first reading of a phrase, with a given prior. Side effect: changes
-    /// the lexicon.
+    /// Make a symbol the first reading of a phrase, with a given prior, or with a prior of 0
+    /// take the reading away. Side effect: changes the lexicon.
     ///
     /// * `symbol` - the symbol
     /// * `phrase` - the phrase
@@ -476,6 +476,11 @@ impl Grammar {
         }
         let symbols = self.lexicon.entry_or_insert_with(key.clone(), Vec::new);
         symbols.retain(|s| s != symbol);
+        // a prior of 0 (or less) takes the reading away
+        if prior <= 0.0 {
+            self.priors.remove(&format!("{}\t{}", key, symbol));
+            return;
+        }
         symbols.insert(0, symbol.to_string());
         self.priors.insert(format!("{}\t{}", key, symbol), prior);
     }

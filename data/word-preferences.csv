@@ -1,5 +1,6 @@
 # Word-sense preferences: PHRASE,SUMO_SYMBOL,PRIOR (WordNet's priors are 0..1).
 # Read whenever the grammar is loaded; a preference outranks WordNet's frequencies.
+# A PRIOR of 0 takes the reading away from the phrase.
 #
 # "television" is the set, not its receiver component (TelevisionReceiver is an
 # EngineeringComponent): "The television is on." -> TelevisionSet
@@ -24,3 +25,6 @@ neck,Tube,0.3
 # the "mouth" of a bottle or cave is its opening; WordNet maps that sense to Hole,
 # which SUMO lacks
 mouth,HoleRegion,0.3
+# "pain" is the finding; WordNet's informal sense of a bothersome person ("a pain in the
+# neck") maps to Human, which read "Her pain is heavy." as a statement about a person's weight
+pain,Human,0
