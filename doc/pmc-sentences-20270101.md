@@ -102,6 +102,10 @@ only fever and chills, and Lassa fever falls from 8th to 93rd), and "tenderness"
 `CompanionateLove`. So the ranking does not yet improve: as phase 5 found, a shortened
 sentence's reading should be added to the lexical reading, not replace it.
 
+sumo-ddx's fallback reader now does this (its `docs/report.md`, "Shortened sentences read
+lexically too"): with `--drop-modifiers` and these changes, its PMC top 5 is 89, as
+without `--drop-modifiers`, and DDXPlus's is 89.
+
 ## Tests
 
 | | Before | Now |
